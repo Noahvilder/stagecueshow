@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CartPad, Show } from "@/lib/show/types";
 import { ioName } from "@/lib/show/types";
 import { slotLabel, slotRef, slots } from "@/lib/show/patch";
-import { PAD_COLORS, keyTaken, padForKey } from "@/lib/show/cart";
+import { PAD_COLORS, keyTaken, padForKey, padKeyLabel } from "@/lib/show/cart";
 
 interface Props {
   show: Show;
@@ -14,23 +14,35 @@ interface Props {
   onFire: (p: CartPad) => void;
   onStop: (id: string) => void;
   onAddFiles: (files: File[]) => void;
+  /** Fullscreen soundboard: bigger pads, countdown and stop-all. */
+  big?: boolean;
+  runs?: Map<string, { elapsed: number; duration: number | null }>;
+  onStopAll?: () => void;
+  onClose?: () => void;
 }
+
+const left = (r?: { elapsed: number; duration: number | null }) => {
+  if (!r || r.duration == null || !isFinite(r.duration)) return null;
+  const s = Math.max(0, Math.ceil(r.duration - r.elapsed));
+  return `-${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+};
 
 const inp = "w-full rounded border border-border bg-background px-2 py-1 text-sm";
 
 /** Soundboard grid: tap a pad to play, tap again to stop. Each pad has its own output. */
-export function CartPanel({ show, pads, setPads, locked, outputs, playing, onFire, onStop, onAddFiles }: Props) {
+export function CartPanel({ show, pads, setPads, locked, outputs, playing, onFire, onStop, onAddFiles, big, runs, onStopAll, onClose }: Props) {
   const [edit, setEdit] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const hit = (p: CartPad) => (playing.has(p.id) ? onStop(p.id) : onFire(p));
   const hitRef = useRef(hit); hitRef.current = hit;
   const padsRef = useRef(pads); padsRef.current = pads;
+  const bigRef = useRef(!!big); bigRef.current = !!big;
 
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement | null;
       if (e.ctrlKey || e.metaKey || e.altKey || (t && (t.isContentEditable || /INPUT|TEXTAREA|SELECT/.test(t.tagName)))) return;
-      const p = padForKey(padsRef.current, e.key);
+      const p = padForKey(padsRef.current, e.key, bigRef.current);
       if (p) { e.preventDefault(); e.stopPropagation(); hitRef.current(p); }
     };
     window.addEventListener("keydown", on, true);
@@ -42,21 +54,33 @@ export function CartPanel({ show, pads, setPads, locked, outputs, playing, onFir
   const aSlots = slots(show, "audio");
 
   return (
-    <div className="flex h-full flex-col gap-2 p-2"
+    <div className={`flex h-full flex-col gap-2 ${big ? "p-4" : "p-2"}`}
       onDragOver={(e) => { if (!locked && e.dataTransfer.types.includes("Files")) e.preventDefault(); }}
       onDrop={(e) => { if (locked) return; e.preventDefault(); onAddFiles(Array.from(e.dataTransfer.files)); }}>
-      <div className="grid flex-1 auto-rows-[minmax(4.5rem,1fr)] grid-cols-[repeat(auto-fill,minmax(7rem,1fr))] gap-2 overflow-auto">
-        {pads.map((p) => {
+      {big && (
+        <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border pb-3 sm:flex">
+          <h2 className="min-w-0 truncate text-xl font-bold">🎛️ Lydbræt</h2>
+          <div className="flex shrink-0 gap-2 sm:ml-auto">
+            <button onClick={onStopAll} className="rounded-lg bg-destructive px-4 py-2 font-bold text-destructive-foreground">■ Stop alle</button>
+            <button onClick={onClose} className="rounded-lg border border-border px-4 py-2 font-semibold hover:bg-accent">Luk fuldskærm</button>
+          </div>
+        </div>
+      )}
+      <div className={`grid flex-1 gap-2 overflow-auto ${big ? "auto-rows-[minmax(8rem,1fr)] grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3" : "auto-rows-[minmax(4.5rem,1fr)] grid-cols-[repeat(auto-fill,minmax(7rem,1fr))]"}`}>
+        {pads.map((p, i) => {
           const on = playing.has(p.id);
+          const key = padKeyLabel(pads, i, !!big);
+          const t = on ? left(runs?.get(p.id)) : null;
           return (
             <div key={p.id} className="relative">
               <button onClick={() => hit(p)} title={on ? "Stop jingle" : "Afspil jingle"}
                 style={{ borderColor: p.color || "var(--border)", background: on ? p.color || "var(--go)" : undefined }}
                 className={`flex h-full w-full flex-col items-start justify-between rounded-lg border-2 bg-secondary p-2 text-left font-semibold transition ${on ? "animate-pulse text-background" : "hover:bg-accent"} ${edit === p.id ? "ring-2 ring-ring" : ""}`}>
-                <span className="line-clamp-2 text-sm">{p.name || p.fileName || "Tom"}</span>
+                <span className={`line-clamp-2 ${big ? "text-lg" : "text-sm"}`}>{p.name || p.fileName || "Tom"}</span>
+                {t && <span className={`font-mono font-bold tabular-nums ${big ? "text-3xl" : "text-sm"}`}>{t}</span>}
                 <span className="flex w-full justify-between text-xs opacity-75">
                   <span className="truncate">{p.outputId.startsWith("#") ? slotLabel(Number(p.outputId.slice(1)), aSlots[Number(p.outputId.slice(1)) - 1], "audio") : (outputs.find((o) => o.id === p.outputId)?.label ?? "PA")}</span>
-                  {p.key && <kbd className="rounded bg-background/60 px-1 uppercase">{p.key}</kbd>}
+                  {key && <kbd className={`rounded bg-background/60 px-1 uppercase ${big ? "text-base" : ""}`}>{key}</kbd>}
                 </span>
               </button>
               {!locked && <button onClick={() => setEdit(edit === p.id ? null : p.id)} className="absolute right-1 top-1 rounded bg-background/70 px-1 text-xs" title="Redigér jingle" aria-label="Redigér jingle">✎</button>}

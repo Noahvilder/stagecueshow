@@ -19,6 +19,6 @@
 - [ ] Visuel kontrol af indstillinger og cue-faner i eget show (venter: kontoen har allerede tre registrerede pult-enheder; ingen enheder fjernet).
 - [x] Fase 1: Pro / Teater & Skole, Akt/Scene og trinvis oprettelse/redigering; testet med GO, jingleafspilning, frem/tilbage, annullering og genåbning.
 - [ ] Fase 2: Live Band & Koncert med sætlistefokus, BPM/takt-puls, auto-stop ved sanggrænser og afprøvning.
-- [ ] Fase 3: Radiovært & Podcast med fuldskærms-lydbræt.
+- [x] Fase 3: Lydbræt i fuldskærm (store pads, nedtælling, Stop alle, taltaster 1-0); tests består, ikke afprøvet visuelt.
 - [ ] Fase 4: Konference & Event med talertimer og faste afviklingsknapper.
 - [ ] Selvstændig DMX-fane og lokal fixture-import (sat på pause efter aftale).

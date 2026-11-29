@@ -112,6 +112,7 @@ export function ShowControl({ showId }: { showId: string }) {
   const [lastMidi, setLastMidi] = useState<MidiIn | null>(null);
   const [locked, setLocked] = useState(false);
   const [mode, setMode] = useState<WorkspaceMode>("pro");
+  const [cartFull, setCartFull] = useState(false);
   const guided = mode === "theatre";
   const [autoStop, setAutoStop] = useState(true);
   useEffect(() => { setAutoStop(localStorage.getItem("stagecue.autostop") !== "0"); }, []);
@@ -791,6 +792,7 @@ export function ShowControl({ showId }: { showId: string }) {
           { label: "🕒 Timecode (MTC / LTC)…", onClick: () => setTcOpen(true) },
           { label: "💡 DMX Monitor", onClick: () => { setWin("dmx", { open: true, min: false }); focusWin("dmx"); } },
           { label: "🎛️ Lydbræt (jingles)", onClick: () => { setWin("cart", { open: true, min: false }); focusWin("cart"); } },
+          { label: "⛶ Lydbræt i fuldskærm", onClick: () => setCartFull(true) },
           { label: "🔍 Find & erstat…", keys: "Ctrl+H", onClick: () => setFrOpen(true), disabled: locked },
           { label: "📋 Importér setliste…", onClick: () => setImportOpen(true), disabled: locked },
           { label: "⌨️ Genveje…", keys: "Ctrl+K", onClick: () => setKeysOpen(true) },
@@ -1144,6 +1146,7 @@ export function ShowControl({ showId }: { showId: string }) {
 <PedalPanel map={pedals} learning={learning} last={lastMidi} onLearn={setLearning} onClear={(k) => setPedals((m) => { const n = { ...m }; delete n[k]; return n; })} />
 </FloatingWindow>
 <FloatingWindow locked={locked} title={"Lydbræt (jingles)"} state={wins.cart} onChange={(p) => setWin("cart", p)} onFocus={() => focusWin("cart")}>
+{!cartFull && <><button onClick={() => setCartFull(true)} className="mx-2 mt-2 rounded border border-border px-2 py-1 text-xs font-semibold hover:bg-accent">⛶ Fuldskærm</button>
 <CartPanel show={show} pads={show.cart ?? []} locked={locked} outputs={outputs} playing={new Set(active.map((r) => r.cueId))}
   setPads={(fn) => setShow((s) => ({ ...s, cart: fn(s.cart ?? []) }))}
   onFire={(p) => { trackFeature("cart.fire"); void engine().execute(p); }}
@@ -1153,8 +1156,20 @@ export function ShowControl({ showId }: { showId: string }) {
     const made: CartPad[] = [];
     for (const f of audio) { const id = uid(); await putAudio(id, f); made.push({ ...(newCue("audio", show.cueDefaults) as CartPad), id: uid(), name: f.name.replace(/\.[^.]+$/, ""), fileId: id, fileName: f.name }); }
     if (made.length) setShow((s) => ({ ...s, cart: [...(s.cart ?? []), ...made] }));
-  }} />
+  }} /></>}
 </FloatingWindow>
+{cartFull && <div className="fixed inset-0 z-[60] bg-background" role="dialog" aria-label="Lydbræt fuldskærm">
+<CartPanel big runs={new Map(active.map((r) => [r.cueId, { elapsed: r.elapsed, duration: r.duration }]))} onStopAll={() => (show.cart ?? []).forEach((p) => engine().stopCue(p.id))} onClose={() => setCartFull(false)} show={show} pads={show.cart ?? []} locked={locked} outputs={outputs} playing={new Set(active.map((r) => r.cueId))}
+  setPads={(fn) => setShow((s) => ({ ...s, cart: fn(s.cart ?? []) }))}
+  onFire={(p) => { trackFeature("cart.fire"); void engine().execute(p); }}
+  onStop={(id) => engine().stopCue(id)}
+  onAddFiles={async (files) => {
+    const audio = files.filter((f) => f.type.startsWith("audio/") || AUDIO_EXT.test(f.name));
+    const made: CartPad[] = [];
+    for (const f of audio) { const id = uid(); await putAudio(id, f); made.push({ ...(newCue("audio", show.cueDefaults) as CartPad), id: uid(), name: f.name.replace(/\.[^.]+$/, ""), fileId: id, fileName: f.name }); }
+    if (made.length) setShow((s) => ({ ...s, cart: [...(s.cart ?? []), ...made] }));
+  }} />
+</div>}
 <FloatingWindow locked={locked} title={"DMX Monitor"} state={wins.dmx} onChange={(p) => setWin("dmx", p)} onFocus={() => focusWin("dmx")}>
 <DmxMonitor show={show} />
 </FloatingWindow>
