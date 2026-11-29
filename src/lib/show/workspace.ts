@@ -49,3 +49,15 @@ export function guidedCueError(cue: Cue, pendingAudio = false): string | null {
   if (cue.type === "group" && !cue.children.length) return "Tilføj mindst ét cue til gruppen.";
   return null;
 }
+export type SpeakerPhase = "green" | "yellow" | "red" | "over";
+/** Traffic light for a speaker: yellow at `yellow` seconds left, red at `red` seconds left, "over" past zero. */
+export function speakerPhase(remaining: number, yellow = 120, red = 30): SpeakerPhase {
+  if (remaining < 0) return "over";
+  if (remaining <= red) return "red";
+  if (remaining <= yellow) return "yellow";
+  return "green";
+}
+export function speakerClock(remaining: number): string {
+  const s = Math.abs(Math.trunc(remaining)), m = Math.floor(s / 60);
+  return `${remaining < 0 ? "+" : ""}${m}:${String(s % 60).padStart(2, "0")}`;
+}

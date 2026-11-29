@@ -60,3 +60,18 @@ describe("Classic auto-stop", () => {
     expect(workspacePlayback(show, "pro", true).map((c) => c.follow)).toEqual(["auto", "auto", "auto"]);
   });
 });
+
+import { speakerClock, speakerPhase } from "./workspace";
+describe("speaker timer", () => {
+  it("goes green, yellow, red, then over time", () => {
+    expect(speakerPhase(300)).toBe("green");
+    expect(speakerPhase(120)).toBe("yellow");
+    expect(speakerPhase(30)).toBe("red");
+    expect(speakerPhase(0)).toBe("red");
+    expect(speakerPhase(-1)).toBe("over");
+  });
+  it("shows overtime with a plus", () => {
+    expect(speakerClock(65)).toBe("1:05");
+    expect(speakerClock(-12)).toBe("+0:12");
+  });
+});
