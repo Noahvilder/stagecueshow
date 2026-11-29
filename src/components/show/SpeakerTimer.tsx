@@ -4,13 +4,16 @@ import { dmx } from "@/lib/show/dmx";
 
 const COLORS = { green: "bg-emerald-600", yellow: "bg-amber-500", red: "bg-red-600", over: "bg-red-700 animate-pulse" } as const;
 
-export function SpeakerTimer({ onStopAll, locked }: { onStopAll: () => void; locked: boolean }) {
+export type SpeakerRun = { limit: number; used: number; startedAt: number | null } | null;
+
+export function SpeakerTimer({ onStopAll, locked, onRun }: { onStopAll: () => void; locked: boolean; onRun?: (r: SpeakerRun) => void }) {
   const [open, setOpen] = useState(false);
   const [minutes, setMinutes] = useState(10);
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [used, setUsed] = useState(0);
   const [, tick] = useState(0);
   useEffect(() => { if (startedAt === null) return; const t = setInterval(() => tick((n) => n + 1), 250); return () => clearInterval(t); }, [startedAt]);
+  useEffect(() => { onRun?.(startedAt === null && used === 0 ? null : { limit: minutes * 60, used, startedAt }); }, [minutes, used, startedAt]); // eslint-disable-line react-hooks/exhaustive-deps
   const elapsed = used + (startedAt !== null ? (Date.now() - startedAt) / 1000 : 0);
   const remaining = minutes * 60 - elapsed;
   const phase = speakerPhase(remaining);

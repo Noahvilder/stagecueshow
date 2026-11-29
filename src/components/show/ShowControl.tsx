@@ -54,7 +54,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { CueWizard } from "./CueWizard";
 import { readWorkspaceMode, saveGuidedCue, workspacePlayback, type WorkspaceMode } from "@/lib/show/workspace";
 import { BandPanel } from "./BandPanel";
-import { SpeakerTimer } from "./SpeakerTimer";
+import { SpeakerTimer, type SpeakerRun } from "./SpeakerTimer";
 
 type WinKey = "stage" | "transport" | "list" | "inspector" | "pedal" | "remote" | "midimon" | "cart" | "dmx";
 const WIN_KEY = "stagecue.windows.v1";
@@ -728,7 +728,9 @@ export function ShowControl({ showId }: { showId: string }) {
   const lastGoEl = lastGo ? (now - lastGo) / 1000 : null;
   const liveCue = liveId ? flat.find((c) => c.id === liveId) : undefined;
   const liveReveal = revealedAt(liveCue, lastGoEl ?? 0);
+  const [speakerRun, setSpeakerRun] = useState<SpeakerRun>(null);
   const remoteState = useMemo<RemoteState>(() => ({
+    speaker: speakerRun ? { remaining: speakerRun.limit - speakerRun.used - (speakerRun.startedAt !== null ? (Date.now() - speakerRun.startedAt) / 1000 : 0), running: speakerRun.startedAt !== null } : null,
     showName: show.name,
     currentId: liveId,
     goId: lastGo,
@@ -740,7 +742,7 @@ export function ShowControl({ showId }: { showId: string }) {
     muted,
     locked,
     songs: show.songs.map((s) => ({ id: s.id, name: s.name, cues: s.cues.map((c) => ({ id: c.id, name: c.name, type: c.type, color: cueColor(show, c), ...monitorFields(c, c.id === liveId ? liveReveal : 0), stikord: c.stikord ?? "", hasAudio: c.type === "audio" && !!c.fileId, ...(c.click ? { click: c.click } : {}) })) })),
-  }), [show, standbyId, active, midiPorts, muted, locked, liveId, liveReveal, lastGo]);
+  }), [show, standbyId, active, midiPorts, muted, locked, liveId, liveReveal, lastGo, speakerRun]);
   const onRemote = (c: RemoteCmd) => {
     if (c.t === "go") go();
     else if (c.t === "panic") panic();
@@ -951,7 +953,7 @@ export function ShowControl({ showId }: { showId: string }) {
   const jump = (d: -1 | 1) => { const t = show.songs[si + d]; if (t?.cues[0]) { setStandbyId(t.cues[0].id); setSelectedSongId(t.id); } };
   return <div className="border-b border-border"><BandPanel song={song} nextSong={show.songs[si + 1]} elapsed={mainRun?.elapsed ?? 0} running={!!mainRun} click={song?.cues.find((c) => c.click)?.click} autoStop={autoStop} onAutoStop={(v) => { setAutoStop(v); localStorage.setItem("stagecue.autostop", v ? "1" : "0"); }} onSong={jump} previous={si > 0} next={si < show.songs.length - 1} locked={locked} /></div>;
 })()}
-<SpeakerTimer locked={locked} onStopAll={hardStop} />
+<SpeakerTimer locked={locked} onStopAll={hardStop} onRun={setSpeakerRun} />
 <StageView show={show} flat={flat} standby={standby ?? null} standbyIdx={standbyIdx} warn={!!mainRun && mainRun.duration! - mainRun.elapsed <= 10} size={noteSize} setSize={setNoteSize} onNotes={(v) => standby && updateCue(standby.id, { notes: v })} />
 </FloatingWindow>
 <FloatingWindow docked={guided} dockedClassName="min-h-96 lg:col-start-2 lg:row-start-2" locked={locked} title={"Transport"} state={workspaceState("transport")} onChange={(p) => setWin("transport", p)} onFocus={() => focusWin("transport")}>

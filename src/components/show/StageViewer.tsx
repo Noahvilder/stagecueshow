@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Peer as PeerT } from "peerjs";
+import { speakerClock, speakerPhase } from "@/lib/show/workspace";
 import { PEER_PREFIX, isValidCode, normCode, type HostMsg, type RemoteCmd, type RemoteState } from "@/lib/show/remote";
 import { parseChordPro } from "@/lib/show/chordpro";
 import { monitorBody, stickyIndex } from "@/lib/show/monitors";
@@ -215,6 +216,7 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
       <main ref={mainRef} className="min-h-0 flex-1 overflow-auto px-6 py-4">
         {!online && <div className="mb-2 text-destructive">○ Forbindelse tabt – viser sidst kendte show, prøver igen…</div>}
         {stale && <div className="mb-2 animate-pulse text-standby">◐ Venter på signal fra pulten…</div>}
+        {state?.speaker && (() => { const r = state.speaker.remaining - (state.speaker.running && lastSeen ? (tick - lastSeen) / 1000 : 0); const ph = speakerPhase(r); return <div data-testid="monitor-speaker-clock" className={`mb-3 rounded-md py-4 text-center font-mono text-7xl font-black text-white ${{ green: "bg-emerald-600", yellow: "bg-amber-500", red: "bg-red-600", over: "bg-red-700 animate-pulse" }[ph]}`}>{speakerClock(r)}</div>; })()}
         {cur?.click && state?.goId && state.running.includes(cur.id) && <ClickHud click={cur.click} goId={state.goId} goAgoMs={state.goAgoMs ?? 0} />}
         {viewMode === "lyrics"
           ? (body(stickyCue) ? <ChordText src={body(stickyCue)} transpose={transpose} size={SIZES[size] ?? "text-4xl"} /> : <div className="text-3xl text-muted-foreground">Ingen tekst på dette cue</div>)

@@ -14,6 +14,8 @@ export interface RemoteState {
   running: string[];
   muted?: boolean;
   locked?: boolean;
+  /** Speaker timer: seconds left when sent, and whether it is counting. */
+  speaker?: { remaining: number; running: boolean } | null;
    songs: { id: string; name: string; cues: { id: string; name: string; type: CueType; color: string; notes: string; monitorNotes?: Record<string, string>; text?: string; stikord?: string; hasAudio?: boolean; click?: ClickInfo }[] }[];
 }
 export type RemoteCmd =
