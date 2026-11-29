@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyShow, newCue, parseShow } from "./logic";
-import { guidedCueError, readWorkspaceMode, saveGuidedCue } from "./workspace";
+import { guidedCueError, readWorkspaceMode, saveGuidedCue, workspacePlayback } from "./workspace";
+import type { Cue, Show } from "./types";
 
 describe("shared show in Pro and Teater & Skole", () => {
   it("defaults older installations to Pro", () => {
@@ -46,5 +47,16 @@ describe("shared show in Pro and Teater & Skole", () => {
     const saved = saveGuidedCue(show, cue, false, old.id, "two");
     expect(saved.songs[0]?.cues).toEqual([old]);
     expect(saved.songs[1]?.cues).toEqual([cue]);
+  });
+});
+describe("Classic auto-stop", () => {
+  const mk = (id: string, follow: "manual" | "auto") => ({ id, type: "wait", name: id, duration: 1, follow } as unknown as Cue);
+  const show = { songs: [{ id: "a", name: "A", cues: [mk("1", "auto"), mk("2", "auto")] }, { id: "b", name: "B", cues: [mk("3", "auto")] }] } as unknown as Show;
+  it("stops at the last cue of each song in Classic", () => {
+    expect(workspacePlayback(show, "band", true).map((c) => c.follow)).toEqual(["auto", "manual", "manual"]);
+  });
+  it("keeps saved follows when auto-stop is off or in Advanced", () => {
+    expect(workspacePlayback(show, "band", false).map((c) => c.follow)).toEqual(["auto", "auto", "auto"]);
+    expect(workspacePlayback(show, "pro", true).map((c) => c.follow)).toEqual(["auto", "auto", "auto"]);
   });
 });

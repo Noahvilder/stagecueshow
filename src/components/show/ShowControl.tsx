@@ -52,7 +52,8 @@ import { PEDAL_LABEL, matchPedal, midiInLabel, parseMidiIn, type MidiIn, type Pe
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CueWizard } from "./CueWizard";
-import { readWorkspaceMode, saveGuidedCue, type WorkspaceMode } from "@/lib/show/workspace";
+import { readWorkspaceMode, saveGuidedCue, workspacePlayback, type WorkspaceMode } from "@/lib/show/workspace";
+import { BandPanel } from "./BandPanel";
 
 type WinKey = "stage" | "transport" | "list" | "inspector" | "pedal" | "remote" | "midimon" | "cart" | "dmx";
 const WIN_KEY = "stagecue.windows.v1";
@@ -112,6 +113,8 @@ export function ShowControl({ showId }: { showId: string }) {
   const [locked, setLocked] = useState(false);
   const [mode, setMode] = useState<WorkspaceMode>("pro");
   const guided = mode === "theatre";
+  const [autoStop, setAutoStop] = useState(true);
+  useEffect(() => { setAutoStop(localStorage.getItem("stagecue.autostop") !== "0"); }, []);
   const [guide, setGuide] = useState<{ cue: Cue | null; editing: boolean; sceneId: string } | null>(null);
   const [sceneOpen, setSceneOpen] = useState(false);
   const [sceneName, setSceneName] = useState("");
@@ -207,6 +210,7 @@ export function ShowControl({ showId }: { showId: string }) {
 
   const withLayout = (): Show => ({ ...show, layout: { wins: Object.fromEntries(Object.entries(wins).map(([k, v]) => [k, { ...v, popped: false }])), snap, goGuard, timeMode, timeFmt, noteSize, pedals } });
   const flat = useMemo(() => flatten(show), [show]);
+  const playFlat = useMemo(() => workspacePlayback(show, mode, autoStop), [show, mode, autoStop]);
   useEffect(() => { dmx.configure(show.dmx); }, [show.dmx]);
   const standbyIdx = flat.findIndex((c) => c.id === standbyId);
   const standby = standbyIdx >= 0 ? flat[standbyIdx] : null;
@@ -322,22 +326,22 @@ export function ShowControl({ showId }: { showId: string }) {
     if (!acceptGo(lastGoAt.current, t, goGuard)) return;
     trackFeature("pult.go", true);
     lastGoAt.current = t;
-    engine().go(flat, standbyIdx);
-    setLiveId(flat[standbyIdx]!.id);
+    engine().go(playFlat, standbyIdx);
+    setLiveId(playFlat[standbyIdx]!.id);
     setLastGo(performance.now());
-    const n = nextStandbyIndex(flat, standbyIdx);
-    setStandbyId(n >= 0 ? flat[n]!.id : null);
-  }, [flat, standbyIdx, backup, goGuard]);
+    const n = nextStandbyIndex(playFlat, standbyIdx);
+    setStandbyId(n >= 0 ? playFlat[n]!.id : null);
+  }, [playFlat, standbyIdx, backup, goGuard]);
 
   /** Timecode trigger: fire a specific cue as if it were on standby. */
   const fireById = (id: string) => {
     const i = flat.findIndex((c) => c.id === id);
     if (i < 0 || backup) return;
-    engine().go(flat, i);
+    engine().go(playFlat, i);
     setLiveId(id);
     setLastGo(performance.now());
-    const n = nextStandbyIndex(flat, i);
-    setStandbyId(n >= 0 ? flat[n]!.id : null);
+    const n = nextStandbyIndex(playFlat, i);
+    setStandbyId(n >= 0 ? playFlat[n]!.id : null);
   };
 
   // Esc = smooth emergency fade; Esc twice quickly = instant hard cut.
@@ -827,7 +831,7 @@ export function ShowControl({ showId }: { showId: string }) {
       {/* top bar */}
       <header className="flex flex-wrap items-center gap-3 border-b border-border bg-card px-4 py-2">
         <span className="font-mono text-sm font-bold tracking-widest text-go">STAGECUE</span>
-        <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">Arbejdstilstand<select aria-label="Arbejdstilstand" disabled={locked || !!guide} value={mode} onChange={(e) => changeMode(readWorkspaceMode(e.target.value))} className="max-w-full rounded border border-input bg-background px-2 py-1.5 text-sm text-foreground"><option value="pro">Pro</option><option value="theatre">Teater & Skole</option></select></label>
+        <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">Arbejdstilstand<select aria-label="Arbejdstilstand" disabled={locked || !!guide} value={mode} onChange={(e) => changeMode(readWorkspaceMode(e.target.value))} className="max-w-full rounded border border-input bg-background px-2 py-1.5 text-sm text-foreground"><option value="theatre">Simple</option><option value="band">Classic</option><option value="pro">Advanced</option></select></label>
         <input
           className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none focus:bg-input"
           value={show.name}
@@ -938,6 +942,12 @@ export function ShowControl({ showId }: { showId: string }) {
 
 <div className={guided ? "relative grid min-h-0 flex-1 gap-px overflow-auto bg-border lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)] lg:grid-rows-[minmax(15rem,1fr)_minmax(20rem,1fr)]" : "relative min-h-0 flex-1 overflow-hidden"}>
 <FloatingWindow docked={guided} dockedClassName="min-h-64 lg:col-start-2 lg:row-start-1" locked={locked} title={"Scene · Nu & Næste"} state={workspaceState("stage")} onChange={(p) => setWin("stage", p)} onFocus={() => focusWin("stage")} accent>
+{mode === "band" && (() => {
+  const si = Math.max(0, show.songs.findIndex((s) => s.cues.some((c) => c.id === (standbyId ?? liveId))));
+  const song = show.songs[si];
+  const jump = (d: -1 | 1) => { const t = show.songs[si + d]; if (t?.cues[0]) { setStandbyId(t.cues[0].id); setSelectedSongId(t.id); } };
+  return <div className="border-b border-border"><BandPanel song={song} nextSong={show.songs[si + 1]} elapsed={mainRun?.elapsed ?? 0} running={!!mainRun} click={song?.cues.find((c) => c.click)?.click} autoStop={autoStop} onAutoStop={(v) => { setAutoStop(v); localStorage.setItem("stagecue.autostop", v ? "1" : "0"); }} onSong={jump} previous={si > 0} next={si < show.songs.length - 1} locked={locked} /></div>;
+})()}
 <StageView show={show} flat={flat} standby={standby ?? null} standbyIdx={standbyIdx} warn={!!mainRun && mainRun.duration! - mainRun.elapsed <= 10} size={noteSize} setSize={setNoteSize} onNotes={(v) => standby && updateCue(standby.id, { notes: v })} />
 </FloatingWindow>
 <FloatingWindow docked={guided} dockedClassName="min-h-96 lg:col-start-2 lg:row-start-2" locked={locked} title={"Transport"} state={workspaceState("transport")} onChange={(p) => setWin("transport", p)} onFocus={() => focusWin("transport")}>

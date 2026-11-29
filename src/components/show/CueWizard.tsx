@@ -42,7 +42,7 @@ export function CueWizard(props: {
     <DialogContent data-cue-guide="true" aria-describedby="cue-guide-progress" className="z-[100010] flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden bg-card">
       <DialogHeader className="border-b border-border pb-4 pr-6">
         <DialogTitle>{props.editing ? "Rediger cue" : "Opret cue"} · {STEPS[step]}</DialogTitle>
-        <DialogDescription id="cue-guide-progress">Teater & Skole · Trin {step + 1} af {STEPS.length}</DialogDescription>
+        <DialogDescription id="cue-guide-progress">Simple · Trin {step + 1} af {STEPS.length}</DialogDescription>
       </DialogHeader>
       <ol aria-label="Cue-trin" className="grid grid-cols-5 gap-2">{STEPS.map((label, i) => <li key={label} aria-current={i === step ? "step" : undefined} title={label} className={`h-1.5 rounded ${i <= step ? "bg-standby" : "bg-muted"}`} />)}</ol>
       <div className="min-h-0 flex-1 overflow-y-auto py-2">
