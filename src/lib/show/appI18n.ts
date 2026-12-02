@@ -4,6 +4,18 @@ import { LANGS, detectLang, type Lang } from "@/lib/site/i18n";
 /** The console is written in Danish; this maps Danish UI strings to the other languages. */
 type Row = [en: string, de: string, fr: string, es: string, sv: string, no: string];
 const D: Record<string, Row> = {
+  "Tilbage": ["Back", "Zurück", "Retour", "Atrás", "Tillbaka", "Tilbake"],
+  "Velkomst-guide": ["Welcome guide", "Willkommens-Guide", "Guide de bienvenue", "Guía de bienvenida", "Välkomstguide", "Velkomstguide"],
+  "👋 Velkomst-guide": ["👋 Welcome guide", "👋 Willkommens-Guide", "👋 Guide de bienvenue", "👋 Guía de bienvenida", "👋 Välkomstguide", "👋 Velkomstguide"],
+  "Her er dine cues": ["Here are your cues", "Hier sind deine Cues", "Voici vos cues", "Aquí están tus cues", "Här är dina cues", "Her er cuene dine"],
+  "Listen viser hele showet i den rækkefølge, det afvikles. Det gule cue er det, der står klar.": ["The list shows the whole show in running order. The yellow cue is the one standing by.", "Die Liste zeigt die ganze Show in Ablaufreihenfolge. Der gelbe Cue steht bereit.", "La liste montre tout le show dans l'ordre. Le cue jaune est prêt.", "La lista muestra todo el show en orden. El cue amarillo está listo.", "Listan visar hela showen i körordning. Den gula cuen står redo.", "Listen viser hele showet i rekkefølge. Den gule cuen står klar."],
+  "Tryk GO for at afvikle": ["Press GO to run", "GO drücken zum Abfahren", "Appuyez sur GO pour lancer", "Pulsa GO para ejecutar", "Tryck GO för att köra", "Trykk GO for å kjøre"],
+  "GO-knappen eller mellemrum kører det cue, der står klar. Esc fader al lyd ud.": ["The GO button or the space bar runs the cue standing by. Esc fades all sound out.", "Die GO-Taste oder die Leertaste fährt den bereitstehenden Cue. Esc blendet den Ton aus.", "Le bouton GO ou la barre d'espace lance le cue prêt. Échap coupe le son en fondu.", "El botón GO o la barra espaciadora ejecuta el cue listo. Esc desvanece todo el sonido.", "GO-knappen eller mellanslag kör cuen som står redo. Esc tonar ut allt ljud.", "GO-knappen eller mellomrom kjører cuen som står klar. Esc toner ut all lyd."],
+  "Ret et cue": ["Edit a cue", "Einen Cue bearbeiten", "Modifier un cue", "Editar un cue", "Ändra en cue", "Endre en cue"],
+  "Vælg et cue i listen for at ændre lyd, lys og timing. Tryk ? for at se alle genveje.": ["Select a cue in the list to change sound, light and timing. Press ? to see all shortcuts.", "Wähle einen Cue in der Liste, um Ton, Licht und Timing zu ändern. Drücke ? für alle Tastenkürzel.", "Sélectionnez un cue pour modifier le son, la lumière et le timing. Appuyez sur ? pour voir les raccourcis.", "Selecciona un cue para cambiar sonido, luz y tiempos. Pulsa ? para ver los atajos.", "Välj en cue i listan för att ändra ljud, ljus och timing. Tryck ? för alla genvägar.", "Velg en cue i listen for å endre lyd, lys og timing. Trykk ? for alle snarveier."],
+  "Spring over": ["Skip", "Überspringen", "Passer", "Omitir", "Hoppa över", "Hopp over"],
+  "Næste": ["Next", "Weiter", "Suivant", "Siguiente", "Nästa", "Neste"],
+  "Kom i gang": ["Get started", "Los geht's", "Commencer", "Empezar", "Kom igång", "Kom i gang"],
   "🔍 Find & erstat…": ["🔍 Find & replace…", "🔍 Suchen & ersetzen…", "🔍 Rechercher & remplacer…", "🔍 Buscar y reemplazar…", "🔍 Sök & ersätt…", "🔍 Finn & erstatt…"],
   "Find & erstat": ["Find & replace", "Suchen & ersetzen", "Rechercher & remplacer", "Buscar y reemplazar", "Sök & ersätt", "Finn & erstatt"],
   "🎹 MIDI-udgang": ["🎹 MIDI output", "🎹 MIDI-Ausgang", "🎹 Sortie MIDI", "🎹 Salida MIDI", "🎹 MIDI-utgång", "🎹 MIDI-utgang"],

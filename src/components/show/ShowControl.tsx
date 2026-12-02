@@ -45,6 +45,7 @@ import { trackFeature } from "@/lib/track";
 import { setAppLang, useAppLang, trApp, useTrApp } from "@/lib/show/appI18n";
 import { diagShort, diagUi, explain, type Diag } from "@/lib/show/diagnose";
 import { HelpTips } from "@/components/show/HelpTips";
+import { WelcomeGuide } from "@/components/show/WelcomeGuide";
 import { preflight, type PreflightIssue } from "@/lib/show/preflight";
 import { LANGS, LANG_NAMES } from "@/lib/site/i18n";
 import { PEDAL_LABEL, matchPedal, midiInLabel, parseMidiIn, type MidiIn, type PedalAction, type PedalMap } from "@/lib/show/pedal";
@@ -390,6 +391,7 @@ export function ShowControl({ showId }: { showId: string }) {
         if (key === "o") { e.preventDefault(); scRef.current.open(); return; }
         if (key === "h") { e.preventDefault(); scRef.current.findReplace?.(); return; }
       }
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !t.closest("input, textarea, select, [contenteditable]")) { e.preventDefault(); setKeysOpen((o) => !o); return; }
       const combo = comboOf(e);
       const a = findAction(scRef.current.map, combo);
       if (!a) return;
@@ -484,6 +486,9 @@ export function ShowControl({ showId }: { showId: string }) {
     setSelectedId(made[0]!.id);
   };
   const [keysOpen, setKeysOpen] = useState(false);
+  const [tour, setTour] = useState(false);
+  useEffect(() => { if (loaded && localStorage.getItem("stagecue.welcome") !== "1") setTour(true); }, [loaded]);
+  const closeTour = () => { setTour(false); localStorage.setItem("stagecue.welcome", "1"); };
   const [frOpen, setFrOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
   const importSetlist = (text: string) => {
@@ -796,7 +801,8 @@ export function ShowControl({ showId }: { showId: string }) {
           { label: "⛶ Lydbræt i fuldskærm", onClick: () => setCartFull(true) },
           { label: "🔍 Find & erstat…", keys: "Ctrl+H", onClick: () => setFrOpen(true), disabled: locked },
           { label: "📋 Importér setliste…", onClick: () => setImportOpen(true), disabled: locked },
-          { label: "⌨️ Genveje…", keys: "Ctrl+K", onClick: () => setKeysOpen(true) },
+          { label: "⌨️ Genveje…", keys: "?", onClick: () => setKeysOpen(true) },
+          { label: "👋 Velkomst-guide", onClick: () => setTour(true) },
         ] },
         { label: "Visning", items: [
           { label: "🟢 Simpel visning", onClick: () => setWins(simpleWins()), disabled: locked },
@@ -846,6 +852,7 @@ export function ShowControl({ showId }: { showId: string }) {
         <span className="min-w-[8.5rem] shrink-0 text-right font-mono text-2xl tabular-nums">{clock}</span>
         <button onClick={() => toggleMute()} className={`rounded px-3 py-1.5 text-sm font-bold ${muted ? "bg-destructive text-destructive-foreground" : "bg-secondary"}`} title="Mute alle lydudgange">{muted ? "🔇 PA MUTED" : "🔊 PA"}</button>
         <button onClick={() => void runPreflight()} title="Tjek lydfiler, udgange, MIDI og cues før showet starter" className="rounded bg-secondary px-3 py-1.5 text-sm font-bold">🛡️ {tr("Tjek show")}</button>
+        <button onClick={() => setKeysOpen(true)} title="Vis alle tastaturgenveje (?)" aria-label="Genveje" className="rounded bg-secondary px-3 py-1.5 text-sm font-black">?</button>
         <button onClick={toggleLock} title="Lås mod utilsigtede ændringer under live-afvikling (Ctrl+L)" className={`rounded px-3 py-1.5 text-sm font-black ${locked ? "bg-standby text-background" : "bg-secondary"}`}>{locked ? tr("🔒 LÅST TIL LIVE") : tr("🔓 Lås show")}</button>
         {tcOpen && <TimecodePanel engine={engine} outputs={outputs.filter((o) => o.id).map((o) => ({ deviceId: o.id, label: o.label }))} goId={lastGo} targets={flat.filter((c) => c.tc?.trim()).map((c) => ({ id: c.id, name: c.name, tc: c.tc! }))} onTrigger={fireById} onClose={() => setTcOpen(false)} />}
         {clickOpen && <ClickGenerator onClose={() => setClickOpen(false)} onCreate={createClickCue} />}
@@ -918,6 +925,7 @@ export function ShowControl({ showId }: { showId: string }) {
         </div>
       )}
       <HelpTips />
+      {tour && <WelcomeGuide onClose={closeTour} />}
       {backup && <HotStandby showId={showId} onStandby={(id) => setStandbyId(id)} onStop={() => setBackup(false)} />}
       {resume && (
         <div role="alert" className="flex flex-wrap items-center gap-3 bg-standby px-4 py-2 text-sm font-black text-background">
@@ -957,6 +965,7 @@ export function ShowControl({ showId }: { showId: string }) {
 <FloatingWindow docked={guided} dockedClassName="min-h-96 lg:col-start-2 lg:row-start-2" locked={locked} title={"Transport"} state={workspaceState("transport")} onChange={(p) => setWin("transport", p)} onFocus={() => focusWin("transport")}>
 <div className="flex flex-col gap-3 p-3">
           <button
+            data-tour="go"
             onClick={go}
             disabled={!standby}
             title="Kør næste cue i setlisten (Mellemrum)"
@@ -995,7 +1004,7 @@ export function ShowControl({ showId }: { showId: string }) {
 </FloatingWindow>
 {loaded && <RemoteHost showId={showId} state={remoteState} onCmd={onRemote} getAudio={async (id) => { const c = flat.find((x) => x.id === id); return c?.type === "audio" && c.fileId ? getAudio(c.fileId) : undefined; }} renderPanel={(panel) => <FloatingWindow locked={locked} title={"Telefon & scenemonitors"} state={wins.remote} onChange={(p) => setWin("remote", p)} onFocus={() => focusWin("remote")}>{panel}</FloatingWindow>} />}
 <FloatingWindow docked={guided} dockedClassName="order-first min-h-96 lg:col-start-1 lg:row-span-2 lg:row-start-1" locked={locked} title={guided ? "Akter / Scener & Cues" : "Setliste & Cues"} state={workspaceState("list")} onChange={(p) => setWin("list", p)} onFocus={() => focusWin("list")}>
-<div className="flex h-full min-h-0 flex-col">
+<div data-tour="list" className="flex h-full min-h-0 flex-col">
           {!locked && <div className="flex flex-wrap gap-1 border-b border-border p-2">
             {guided ? <Button variant="secondary" disabled={!show.songs.length} onClick={() => {
               const sceneId = selectedSongId ?? show.songs.find((s) => s.cues.some((c) => c.id === selectedId))?.id ?? show.songs[0]?.id;
@@ -2054,6 +2063,14 @@ function ShortcutManager({ map, onChange, onClose }: { map: ShortcutMap; onChang
       <div className="mt-4 flex justify-between">
         <button onClick={() => onChange({ ...DEFAULT_SHORTCUTS })} className="rounded bg-secondary px-3 py-1.5 text-sm">Nulstil til standard</button>
         <span className="text-sm text-muted-foreground">MIDI-controllere sættes op i vinduet "MIDI-controller".</span>
+      </div>
+      <div className="mt-4 border-t border-border pt-3">
+        <h3 className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Faste genveje</h3>
+        <div className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
+          {([["Gem show", "Ctrl+S"], ["Gem backup med lyd", "Ctrl+Shift+S"], ["Åbn show-fil", "Ctrl+O"], ["Find & erstat", "Ctrl+H"], ["Flyt valgt cue op / ned", "Alt+↑ / Alt+↓"], ["Vis denne oversigt", "?"]] as const).map(([l, k]) => (
+            <Fragment key={l}><span>{l}</span><span className="font-mono text-muted-foreground">{k}</span></Fragment>
+          ))}
+        </div>
       </div>
     </Modal>
   );

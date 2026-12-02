@@ -18,3 +18,5 @@
 - Console parameter dividers use scoped `.cue-inspector` / `.show-settings` styles and shared semantic theme tokens; exclude nested fields to avoid duplicate lines and keep website forms unaffected.
 - Workspace modes are local presentation preferences over the same Show format; guided cue drafts are saved only on completion, and docked panels never replace the Pro window layout, preserving compatibility and cancellation.
 - Public site pages set canonical + og:url through `meta(title, description, path)` in SiteShell (apex https://stagecueshow.com); never in `__root.tsx`, since route links are concatenated and would duplicate the canonical.
+- The demo show (src/lib/show/demo.ts) synthesizes its sounds in code and stores them like user audio; never bundle audio files for it — keeps the offline build small and the demo identical in browser and desktop app.
+- First-visit help in the console (welcome guide, shortcut overview) must never capture keys or block GO; it is dismissed once per device via localStorage.

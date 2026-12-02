@@ -6,6 +6,9 @@ import { isValidCode, normCode } from "@/lib/show/remote";
 import { isOffline } from "@/lib/desktop";
 import { listShows, createShow, deleteShow } from "@/lib/show/localShows";
 import { readHist, forgetShow, type Hist } from "@/lib/show/showHistory";
+import { createDemoShow } from "@/lib/show/demo";
+import { putAudio } from "@/lib/show/audioStore";
+import { useAppLang } from "@/lib/show/appI18n";
 
 export const Route = createFileRoute("/_authenticated/hub")({
   head: () => ({
@@ -57,6 +60,12 @@ function Hub() {
 
   const create = async (show = emptyShow()) => {
     try { open(await createShow(show.name, show)); } catch (e) { alert((e as Error).message); }
+  };
+  const appLang = useAppLang();
+  const [demoBusy, setDemoBusy] = useState(false);
+  const createDemo = async () => {
+    setDemoBusy(true);
+    try { await create(await createDemoShow(putAudio, appLang)); } catch (e) { alert((e as Error).message); } finally { setDemoBusy(false); }
   };
   const del = async (r: Row) => {
     if (!confirm(`Slet "${r.name}"?`)) return;
@@ -132,6 +141,7 @@ function Hub() {
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">2 · Vælg show</h2>
             <div className="flex gap-2">
+              <button onClick={() => void createDemo()} disabled={demoBusy} className="rounded bg-secondary px-3 py-1.5 text-sm font-semibold disabled:opacity-50">🎬 Demo-show</button>
               <button onClick={() => fileRef.current?.click()} className="rounded bg-secondary px-3 py-1.5 text-sm font-semibold">Importér JSON</button>
               <button onClick={() => create()} className="rounded bg-go px-3 py-1.5 text-sm font-bold text-go-foreground">+ Nyt show</button>
             </div>
@@ -142,7 +152,10 @@ function Hub() {
           </div>
           <div className="flex flex-col gap-2">
             {rows === null && <div className="text-muted-foreground">Henter…</div>}
-            {rows?.length === 0 && <div className="rounded-lg border border-dashed border-border p-6 text-center text-muted-foreground">Ingen shows endnu – opret dit første.</div>}
+            {rows?.length === 0 && <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border p-6 text-center text-muted-foreground">
+              <div>Ingen shows endnu. Prøv et færdigt demo-show med lyd og lys, eller opret dit eget.</div>
+              <button onClick={() => void createDemo()} disabled={demoBusy} className="rounded-lg bg-go px-5 py-3 text-lg font-bold text-go-foreground disabled:opacity-50">{demoBusy ? "Bygger demo-show…" : "🎬 Prøv et demo-show"}</button>
+            </div>}
             {rows?.map((r) => (
               <div key={r.id} className="flex flex-col gap-2 rounded-lg bg-card p-2">
               <div className="flex flex-wrap items-center gap-2">
