@@ -75,7 +75,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
   return <LangProvider><Shell>{children}</Shell></LangProvider>;
 }
 
-export function meta(title: string, description: string) {
+const SITE_URL = "https://stagecueshow.com";
+
+/** Head tags for a public page; `path` is the page's own path ("/" or "/priser") and becomes its canonical URL. */
+export function meta(title: string, description: string, path: string) {
+  const url = path === "/" ? `${SITE_URL}/` : `${SITE_URL}${path}`;
   return {
     meta: [
       { title },
@@ -83,7 +87,9 @@ export function meta(title: string, description: string) {
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
+      { property: "og:url", content: url },
       { name: "twitter:card", content: "summary" },
     ],
+    links: [{ rel: "canonical", href: url }],
   };
 }

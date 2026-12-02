@@ -4,7 +4,7 @@ import { SiteShell, meta } from "@/components/site/SiteShell";
 import { PRICES, useLang, useT } from "@/lib/site/i18n";
 
 export const Route = createFileRoute("/")({
-  head: () => meta("StageCueShow – Professional show control for Windows", "Cue-based show control for Windows: an easy, powerful cue list, plug & play MIDI controllers, multi-output audio and free wireless stage monitors for the whole band."),
+  head: () => meta("StageCueShow – Professional show control for Windows", "Cue-based show control for Windows: an easy, powerful cue list, plug & play MIDI controllers, multi-output audio and free wireless stage monitors for the whole band.", "/"),
   component: Landing,
 });
 

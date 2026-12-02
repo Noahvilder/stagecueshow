@@ -3,7 +3,7 @@ import { SiteShell, meta } from "@/components/site/SiteShell";
 import { FeedbackForm } from "@/components/site/FeedbackForm";
 
 export const Route = createFileRoute("/support")({
-  head: () => meta("Support og FAQ – StageCueShow", "Svar på spørgsmål om lydkort, MIDI-controllere, lysstyring, offline-brug og licenser – og kontakt til StageCueShow support."),
+  head: () => meta("Support og FAQ – StageCueShow", "Svar på spørgsmål om lydkort, MIDI-controllere, lysstyring, offline-brug og licenser – og kontakt til StageCueShow support.", "/support"),
   component: Support,
 });
 

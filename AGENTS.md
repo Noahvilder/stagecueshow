@@ -17,3 +17,4 @@
 - DMX output lives in src/lib/show/dmx.ts as one shared DmxOut (512 levels, LTP fades, Art-Net/sACN via Tauri send_udp with broadcast) — one source of truth for cues and the monitor.
 - Console parameter dividers use scoped `.cue-inspector` / `.show-settings` styles and shared semantic theme tokens; exclude nested fields to avoid duplicate lines and keep website forms unaffected.
 - Workspace modes are local presentation preferences over the same Show format; guided cue drafts are saved only on completion, and docked panels never replace the Pro window layout, preserving compatibility and cancellation.
+- Public site pages set canonical + og:url through `meta(title, description, path)` in SiteShell (apex https://stagecueshow.com); never in `__root.tsx`, since route links are concatenated and would duplicate the canonical.

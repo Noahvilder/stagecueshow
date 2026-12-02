@@ -5,7 +5,7 @@ import { getLatestRelease } from "@/lib/site/release.functions";
 import setupAsset from "@/assets/StageCue_0.1.5_x64-setup.exe.asset.json";
 
 export const Route = createFileRoute("/download")({
-  head: () => meta("Download StageCueShow for Windows", "Get StageCueShow for Windows 10/11. System requirements, quick start guide and release notes."),
+  head: () => meta("Download StageCueShow for Windows", "Get StageCueShow for Windows 10/11. System requirements, quick start guide and release notes.", "/download"),
   loader: () => getLatestRelease(),
   errorComponent: () => <SiteShell><p className="p-20">Download unavailable – try again.</p></SiteShell>,
   component: () => <SiteShell><Download /></SiteShell>,

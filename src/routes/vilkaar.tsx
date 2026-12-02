@@ -4,7 +4,7 @@ import { SiteShell, meta } from "@/components/site/SiteShell";
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="pt-4 text-xl font-bold">{children}</h2>;
 
 export const Route = createFileRoute("/vilkaar")({
-  head: () => meta("Vilkår og licensaftale – StageCueShow", "Brugervilkår, licensaftale (EULA), priser, refusion, invitationer, redundans og ansvarsbegrænsning for StageCueShow."),
+  head: () => meta("Vilkår og licensaftale – StageCueShow", "Brugervilkår, licensaftale (EULA), priser, refusion, invitationer, redundans og ansvarsbegrænsning for StageCueShow.", "/vilkaar"),
   component: () => (
     <SiteShell>
       <article className="mx-auto max-w-3xl space-y-4 px-4 py-12 leading-relaxed">

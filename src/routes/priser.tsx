@@ -3,7 +3,7 @@ import { SiteShell, meta } from "@/components/site/SiteShell";
 import { PRICES, useLang, useT } from "@/lib/site/i18n";
 
 export const Route = createFileRoute("/priser")({
-  head: () => meta("Pricing – StageCueShow Free & Pro", "Start free, try Pro for 7 days. Pro monthly, yearly or lifetime on up to 3 console computers. Band stage monitors are always free."),
+  head: () => meta("Pricing – StageCueShow Free & Pro", "Start free, try Pro for 7 days. Pro monthly, yearly or lifetime on up to 3 console computers. Band stage monitors are always free.", "/priser"),
   component: () => <SiteShell><Priser /></SiteShell>,
 });
 
