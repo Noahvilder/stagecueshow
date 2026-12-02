@@ -27,4 +27,6 @@
 - [ ] Prøv pulten uden login fra forsiden (venter: brugerens beslutning – "Prøv direkte i browseren" kræver konto i dag).
 
 - [x] Prepare six branded authentication emails and sender integration.
+- [x] Use the requested root-domain sender address while preserving managed delivery and support replies.
+- [ ] Diagnose Zoho SPF warning (waiting for screenshot with Zoho's recommended record; one SPF record is already publicly present).
 - [ ] Activate custom email sending (waiting for sender-domain DNS verification and publishing); verify delivery afterward.

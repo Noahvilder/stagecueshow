@@ -12,7 +12,7 @@ import { ReauthenticationEmail } from '@/lib/email-templates/reauthentication'
 const SITE_NAME = "StageCueShow"
 const SENDER_DOMAIN = "notify.stagecueshow.com"
 const ROOT_DOMAIN = "stagecueshow.com"
-const FROM_DOMAIN = "notify.stagecueshow.com"
+const FROM_DOMAIN = ROOT_DOMAIN
 const SITE_URL = `https://${ROOT_DOMAIN}`
 
 // The SDK handler owns verification, dispatch, and retry semantics; this file
