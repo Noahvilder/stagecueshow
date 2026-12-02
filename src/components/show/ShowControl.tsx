@@ -55,6 +55,8 @@ import { CueWizard } from "./CueWizard";
 import { readWorkspaceMode, saveGuidedCue, workspacePlayback, type WorkspaceMode } from "@/lib/show/workspace";
 import { BandPanel } from "./BandPanel";
 import { SpeakerTimer, type SpeakerRun } from "./SpeakerTimer";
+import { DmxWorkspace } from "./DmxWorkspace";
+import { editDmxCue } from "@/lib/show/dmxWorkspace";
 
 type WinKey = "stage" | "transport" | "list" | "inspector" | "pedal" | "remote" | "midimon" | "cart" | "dmx";
 const WIN_KEY = "stagecue.windows.v1";
@@ -114,6 +116,7 @@ export function ShowControl({ showId }: { showId: string }) {
   const [locked, setLocked] = useState(false);
   const [mode, setMode] = useState<WorkspaceMode>("pro");
   const [cartFull, setCartFull] = useState(false);
+  const [dmxFull, setDmxFull] = useState(false);
   const guided = mode === "theatre";
   const [autoStop, setAutoStop] = useState(true);
   useEffect(() => { setAutoStop(localStorage.getItem("stagecue.autostop") !== "0"); }, []);
@@ -797,6 +800,7 @@ export function ShowControl({ showId }: { showId: string }) {
           { label: "⏱️ Click / Optælling…", onClick: () => setClickOpen(true), disabled: locked },
           { label: "🕒 Timecode (MTC / LTC)…", onClick: () => setTcOpen(true) },
           { label: "💡 DMX Monitor", onClick: () => { setWin("dmx", { open: true, min: false }); focusWin("dmx"); } },
+          { label: "💡 DMX arbejdsflade", onClick: () => setDmxFull(true) },
           { label: "🎛️ Lydbræt (jingles)", onClick: () => { setWin("cart", { open: true, min: false }); focusWin("cart"); } },
           { label: "⛶ Lydbræt i fuldskærm", onClick: () => setCartFull(true) },
           { label: "🔍 Find & erstat…", keys: "Ctrl+H", onClick: () => setFrOpen(true), disabled: locked },
@@ -1182,8 +1186,18 @@ export function ShowControl({ showId }: { showId: string }) {
   }} />
 </div>}
 <FloatingWindow locked={locked} title={"DMX Monitor"} state={wins.dmx} onChange={(p) => setWin("dmx", p)} onFocus={() => focusWin("dmx")}>
+<Button variant="outline" size="sm" className="mx-2 mt-2" onClick={() => setDmxFull(true)}>DMX arbejdsflade</Button>
 <DmxMonitor show={show} />
 </FloatingWindow>
+{dmxFull && <DmxWorkspace show={show} selectedId={selectedId} locked={locked} onSelect={setSelectedId}
+  onEdit={(id, patch) => setShow((s) => editDmxCue(s, id, patch, locked))}
+  onAdd={() => {
+    if (locked) return;
+    const cue = newCue("dmx", show.cueDefaults);
+    setShow((s) => insertCue(s, cue, selectedId, selectedSongId));
+    setSelectedId(cue.id);
+  }}
+  onFire={(cue) => { void engine().execute(cue); }} onGo={go} onClose={() => setDmxFull(false)} />}
 <FloatingWindow locked={locked} title={"MIDI Monitor"} state={wins.midimon} onChange={(p) => setWin("midimon", p)} onFocus={() => focusWin("midimon")}>
 <MidiMonitor rows={show.ioAliases?.midi ? midiLog.map((r) => ({ ...r, port: show.ioAliases?.midi?.[r.port]?.trim() || r.port })) : midiLog} paused={monPaused} setPaused={setMonPaused} onClear={() => setMidiLog([])} ins={midiIns.map((p) => show.ioAliases?.midi?.[p]?.trim() || p)} outs={midiPorts.map((p) => show.ioAliases?.midi?.[p]?.trim() || p)} />
 </FloatingWindow>

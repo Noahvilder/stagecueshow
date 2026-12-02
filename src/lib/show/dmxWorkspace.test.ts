@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { captureDmx, editDmxCue } from "./dmxWorkspace";
+import { emptyShow, newCue } from "./logic";
+import type { DmxCue, GroupCue } from "./types";
+
+describe("DMX workspace", () => {
+  it("records all 512 channels including zero in a full scene", () => {
+    const levels = new Float32Array(513); levels[1] = 255; levels[512] = 127.6;
+    const values = captureDmx(levels, true);
+    expect(values).toHaveLength(512);
+    expect(values[0]).toEqual({ ch: 1, v: 255 });
+    expect(values[1]).toEqual({ ch: 2, v: 0 });
+    expect(values[511]).toEqual({ ch: 512, v: 128 });
+  });
+  it("records only lit channels for a partial scene", () => {
+    const levels = new Float32Array(513); levels[42] = 204;
+    expect(captureDmx(levels, false)).toEqual([{ ch: 42, v: 204 }]);
+  });
+  it("updates light cues inside groups without changing other cues", () => {
+    const light = newCue("dmx") as DmxCue;
+    const audio = newCue("audio");
+    const group = { ...newCue("group"), children: [light, audio] } as GroupCue;
+    const show = { ...emptyShow(), songs: [{ id: "scene", name: "Scene", cues: [group] }] };
+    const result = editDmxCue(show, light.id, { fade: 2, values: [{ ch: 512, v: 255 }] }, false);
+    const updated = result.songs[0]?.cues[0];
+    expect(updated?.type).toBe("group");
+    if (updated?.type !== "group") throw new Error("Missing group");
+    expect(updated.children[0]).toEqual({ ...light, fade: 2, values: [{ ch: 512, v: 255 }] });
+    expect(updated.children[1]).toBe(audio);
+    expect(show.songs[0]?.cues[0]).toBe(group);
+  });
+  it("keeps light cue data unchanged when the show is locked", () => {
+    const light = newCue("dmx");
+    const show = { ...emptyShow(), songs: [{ id: "scene", name: "Scene", cues: [light] }] };
+    expect(editDmxCue(show, light.id, { fade: 99 }, true)).toBe(show);
+  });
+});

@@ -21,6 +21,7 @@
 - [x] Fase 2: Classic med sætlistefokus, BPM/takt-puls og auto-stop ved sanggrænser.
 - [x] Fase 3: Lydbræt i fuldskærm (store pads, nedtælling, Stop alle, taltaster 1-0); tests består, ikke afprøvet visuelt.
 - [x] Fase 4: Talertimer og faste afviklingsknapper, også på scenemonitor (ikke afprøvet på telefon).
-- [ ] Selvstændig DMX-fane og lokal fixture-import (sat på pause efter aftale).
+- [ ] Selvstændig DMX-arbejdsflade: 512-kanals gitter, faderbanker, cue-redigering, live-output og gemning; under afprøvning.
+- [ ] Lokal fixture-import (næste særskilte opgave; format og filrettigheder skal afklares inden import bygges).
 - [x] Demo-show med indbygget lyd og lys, velkomst-guide i tre trin og genvejsoversigt på ?; afprøvet i pulten.
 - [ ] Prøv pulten uden login fra forsiden (venter: brugerens beslutning – "Prøv direkte i browseren" kræver konto i dag).

@@ -15,6 +15,7 @@
 - Windows app bundles an offline SPA build (STAGECUE_DESKTOP=1 → dist/client/index.html); inside it isOffline() skips login and stores shows in localStorage, so the .exe never needs internet.
 - Windows auto-update uses tauri-plugin-updater via custom Rust commands (update_check/update_install) so no capabilities file is needed; release.yml signs with the TAURI_SIGNING_PRIVATE_KEY secret and publishes latest.json to GitHub Releases.
 - DMX output lives in src/lib/show/dmx.ts as one shared DmxOut (512 levels, LTP fades, Art-Net/sACN via Tauri send_udp with broadcast) — one source of truth for cues and the monitor.
+- The full-screen DMX workspace edits existing show cues (including group children) and uses the shared DmxOut; cue-value edits never transmit until tested, while manual live faders are explicit, preventing accidental output during programming.
 - Console parameter dividers use scoped `.cue-inspector` / `.show-settings` styles and shared semantic theme tokens; exclude nested fields to avoid duplicate lines and keep website forms unaffected.
 - Workspace modes are local presentation preferences over the same Show format; guided cue drafts are saved only on completion, and docked panels never replace the Pro window layout, preserving compatibility and cancellation.
 - Public site pages set canonical + og:url through `meta(title, description, path)` in SiteShell (apex https://stagecueshow.com); never in `__root.tsx`, since route links are concatenated and would duplicate the canonical.
