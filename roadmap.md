@@ -25,3 +25,6 @@
 - [ ] Lokal fixture-import (næste særskilte opgave; format og filrettigheder skal afklares inden import bygges).
 - [x] Demo-show med indbygget lyd og lys, velkomst-guide i tre trin og genvejsoversigt på ?; afprøvet i pulten.
 - [ ] Prøv pulten uden login fra forsiden (venter: brugerens beslutning – "Prøv direkte i browseren" kræver konto i dag).
+
+- [x] Prepare six branded authentication emails and sender integration.
+- [ ] Activate custom email sending (waiting for sender-domain DNS verification and publishing); verify delivery afterward.
