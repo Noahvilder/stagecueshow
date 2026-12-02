@@ -4,7 +4,7 @@ import { SiteShell, meta } from "@/components/site/SiteShell";
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="pt-4 text-xl font-bold">{children}</h2>;
 
 export const Route = createFileRoute("/vilkaar")({
-  head: () => meta("Vilkår og licensaftale – StageCue", "Brugervilkår, licensaftale (EULA), priser, refusion, invitationer, redundans og ansvarsbegrænsning for StageCue."),
+  head: () => meta("Vilkår og licensaftale – StageCueShow", "Brugervilkår, licensaftale (EULA), priser, refusion, invitationer, redundans og ansvarsbegrænsning for StageCueShow."),
   component: () => (
     <SiteShell>
       <article className="mx-auto max-w-3xl space-y-4 px-4 py-12 leading-relaxed">
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/vilkaar")({
         <p>Man skal have en personlig konto for at bruge pulten og scenemonitoren. Du er ansvarlig for at holde dit login hemmeligt og må ikke dele din konto med andre.</p>
 
         <H>2. Gratis og Pro</H>
-        <p>StageCue kan bruges gratis med begrænsede funktioner. Pro låser bl.a. op for flere lydudgange (op til 32), MIDI til flere modtagere, gruppe-cues, ubegrænsede monitorer, PFL og backup-pc (Hot-Standby). Den aktuelle opdeling og pris står på prissiden.</p>
+        <p>StageCueShow kan bruges gratis med begrænsede funktioner. Pro låser bl.a. op for flere lydudgange (op til 32), MIDI til flere modtagere, gruppe-cues, ubegrænsede monitorer, PFL og backup-pc (Hot-Standby). Den aktuelle opdeling og pris står på prissiden.</p>
 
         <H>3. Licens og enheder</H>
         <p>En Pro-licens er personlig og må være aktiv på maks. 3 pult-enheder ad gangen. Du kan selv frigøre enheder under "Konto". Scenemonitorer er altid gratis.</p>
@@ -36,8 +36,8 @@ export const Route = createFileRoute("/vilkaar")({
         <p>Shows, lydfiler, noter og tabs tilhører dig. Du er selv ansvarlig for at have rettigheder til musik og materiale, du bruger. Lydfiler bliver på din egen computer.</p>
 
         <H>7. Redundans og ansvar ved liveshows</H>
-        <p>StageCue har indbyggede sikkerhedsfunktioner (dobbelt-GO-spærre, nødstop, genoptagelse efter nedbrud, lokal lagring på monitorer og backup-pc). De mindsker risikoen, men kan ikke garantere en fejlfri forestilling. StageCue leveres "som den er". Du er selv ansvarlig for at teste dit show, din hardware og dit netværk og for at have en plan B. StageCue hæfter ikke for tab som følge af afbrudte eller forstyrrede forestillinger.</p>
-        <p>Dette gælder også afvikling med ekstern lyd-, lys- og scenehardware, herunder DMX via Art-Net/sACN, MIDI, OSC og MTC/LTC-tidskode. Du skal kontrollere patch, kanalværdier, lydniveauer, tidskode og udstyrets reaktion ved signaltab før brug. StageCue er ikke et sikkerhedssystem og må ikke erstatte hardware-nødstop eller andre påkrævede sikkerhedsforanstaltninger. Ansvarsbegrænsningerne gælder kun i det omfang, gældende lov tillader det, og begrænser ikke dine ufravigelige rettigheder.</p>
+        <p>StageCueShow har indbyggede sikkerhedsfunktioner (dobbelt-GO-spærre, nødstop, genoptagelse efter nedbrud, lokal lagring på monitorer og backup-pc). De mindsker risikoen, men kan ikke garantere en fejlfri forestilling. StageCueShow leveres "som den er". Du er selv ansvarlig for at teste dit show, din hardware og dit netværk og for at have en plan B. StageCueShow hæfter ikke for tab som følge af afbrudte eller forstyrrede forestillinger.</p>
+        <p>Dette gælder også afvikling med ekstern lyd-, lys- og scenehardware, herunder DMX via Art-Net/sACN, MIDI, OSC og MTC/LTC-tidskode. Du skal kontrollere patch, kanalværdier, lydniveauer, tidskode og udstyrets reaktion ved signaltab før brug. StageCueShow er ikke et sikkerhedssystem og må ikke erstatte hardware-nødstop eller andre påkrævede sikkerhedsforanstaltninger. Ansvarsbegrænsningerne gælder kun i det omfang, gældende lov tillader det, og begrænser ikke dine ufravigelige rettigheder.</p>
 
         <H>8. Installation på Windows</H>
         <p>Ved installation accepterer du disse vilkår. Programmet kan bede om adgang til lokalt netværk (firewall) til scenemonitorer, OSC og DMX via Art-Net/sACN, herunder afsendelse af UDP-pakker og broadcast. Det kan også bede om adgang til lydkort (inkl. ASIO), MIDI-enheder og MIDI-controllere til lyd og MTC/LTC-tidskode. Du vælger selv udgange og forbindelser i programmet.</p>
@@ -50,10 +50,10 @@ export const Route = createFileRoute("/vilkaar")({
         <p>Du må ikke videresælge, distribuere, dekompilere eller omgå licens- og enhedsbegrænsninger. Ved misbrug kan kontoen lukkes.</p>
 
         <H>11. Ophavsret</H>
-        <p>StageCue, navn, logo og kildekode tilhører StageCue. Nævnte produktnavne fra andre producenter tilhører deres respektive ejere, og StageCue er ikke tilknyttet dem.</p>
+        <p>StageCueShow, navn, logo og kildekode tilhører StageCueShow. Nævnte produktnavne fra andre producenter tilhører deres respektive ejere, og StageCueShow er ikke tilknyttet dem.</p>
 
         <H>12. Tredjeparts-teknologi</H>
-        <p>StageCue til Windows bruger ASIO Technology by Steinberg Media Technologies GmbH. ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries. Desuden bruges open source-komponenter (Tauri, cpal, PeerJS) under deres egne licenser.</p>
+        <p>StageCueShow til Windows bruger ASIO Technology by Steinberg Media Technologies GmbH. ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries. Desuden bruges open source-komponenter (Tauri, cpal, PeerJS) under deres egne licenser.</p>
         <p>Art-Net™ Designed by and Copyright Artistic Licence Engineering Ltd. <a className="underline" href="https://art-net.org.uk/" target="_blank" rel="noreferrer">Art-Net-protokollen</a> bruges til netværksbaseret DMX-lysudgang.</p>
 
         <H>13. Lovvalg</H>

@@ -5,9 +5,9 @@ import { PultDeviceGate } from "@/components/account/PultDeviceGate";
 export const Route = createFileRoute("/_authenticated/pc/$showId")({
   head: () => ({
     meta: [
-      { title: "Pult – StageCue Control" },
+      { title: "Pult – StageCueShow Control" },
       { name: "description", content: "Fuld show control: GO, lyd, MIDI og MIDI-controllere." },
-      { property: "og:title", content: "Pult – StageCue Control" },
+      { property: "og:title", content: "Pult – StageCueShow Control" },
       { property: "og:description", content: "Fuld show control til live koncerter." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -20,7 +20,7 @@ function PcPage() {
   const { showId } = Route.useParams();
   return (
     <>
-      <h1 className="sr-only">StageCue pult – show control</h1>
+      <h1 className="sr-only">StageCueShow pult – show control</h1>
       <PultDeviceGate><ShowControl key={showId} showId={showId} /></PultDeviceGate>
     </>
   );

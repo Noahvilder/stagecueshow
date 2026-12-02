@@ -41,7 +41,7 @@ async function onLifetimePaid(session: any, env: StripeEnv) {
     stripe_customer_id: session.customer, environment: env, updated_at: new Date().toISOString(),
   }, { onConflict: "user_id" });
   await sb.from("payments").upsert({
-    user_id: userId, description: "StageCue Pro Lifetime", plan: "lifetime",
+    user_id: userId, description: "StageCueShow Pro Lifetime", plan: "lifetime",
     amount_cents: session.amount_total ?? 0, currency: (session.currency ?? "dkk").toUpperCase(),
     status: "paid", environment: env, stripe_ref: session.id,
   }, { onConflict: "stripe_ref" });
@@ -59,7 +59,7 @@ async function onInvoice(inv: any, env: StripeEnv, status: "paid" | "failed") {
   const plan = PRICE_TO_PLAN[priceKey(line?.pricing?.price_details?.price ?? line?.price)] ?? null;
   await sb.from("payments").upsert({
     user_id: userId,
-    description: plan === "yearly" ? "StageCue Pro – årlig" : "StageCue Pro – månedlig",
+    description: plan === "yearly" ? "StageCueShow Pro – årlig" : "StageCueShow Pro – månedlig",
     plan, amount_cents: status === "paid" ? inv.amount_paid ?? 0 : inv.amount_due ?? 0,
     currency: (inv.currency ?? "dkk").toUpperCase(), status, environment: env,
     receipt_url: inv.hosted_invoice_url ?? null, stripe_ref: inv.id,

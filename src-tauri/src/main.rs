@@ -35,7 +35,7 @@ fn local_info() -> serde_json::Value {
 
 use tauri_plugin_updater::UpdaterExt;
 
-/// Asks GitHub whether a newer signed StageCue release exists.
+/// Asks GitHub whether a newer signed StageCueShow release exists.
 #[tauri::command]
 async fn update_check(app: tauri::AppHandle) -> Result<Option<serde_json::Value>, String> {
     let u = app.updater().map_err(|e| e.to_string())?.check().await.map_err(|e| e.to_string())?;
@@ -63,5 +63,5 @@ fn main() {
         .manage(asio::Asio::default())
         .invoke_handler(tauri::generate_handler![send_osc, send_udp, local_state, local_info, asio::asio_list, asio::asio_open, asio::asio_push, update_check, update_install])
         .run(tauri::generate_context!())
-        .expect("error while running StageCue");
+        .expect("error while running StageCueShow");
 }

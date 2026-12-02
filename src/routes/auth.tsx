@@ -9,10 +9,10 @@ export const Route = createFileRoute("/auth")({
   validateSearch: (s: Record<string, unknown>): { redirect?: string } => (typeof s["redirect"] === "string" && s["redirect"].startsWith("/") && !s["redirect"].startsWith("//") ? { redirect: s["redirect"] } : {}),
   head: () => ({
     meta: [
-      { title: "Log ind – StageCue Control" },
-      { name: "description", content: "Log ind på StageCue for at åbne dine shows på PC eller mobil." },
-      { property: "og:title", content: "Log ind – StageCue Control" },
-      { property: "og:description", content: "Adgang til dine StageCue shows." },
+      { title: "Log ind – StageCueShow Control" },
+      { name: "description", content: "Log ind på StageCueShow for at åbne dine shows på PC eller mobil." },
+      { property: "og:title", content: "Log ind – StageCueShow Control" },
+      { property: "og:description", content: "Adgang til dine StageCueShow shows." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -64,7 +64,7 @@ function AuthPage() {
     <div className="relative flex min-h-screen items-center justify-center bg-background p-5 text-foreground">
       <Link to="/" className="web-only absolute left-4 top-4 rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">← Tilbage</Link>
       <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-3 rounded-xl border border-border bg-card p-6">
-        <div className="font-mono text-xl font-black tracking-widest text-go">STAGECUE</div>
+        <div className="font-mono text-xl font-black tracking-widest text-go">STAGECUESHOW</div>
         <h1 className="text-2xl font-black">{mode === "in" ? "Log ind" : mode === "up" ? "Opret konto" : "Glemt adgangskode"}</h1>
         <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 rounded-lg bg-input px-3 text-base outline-none" />
         {mode !== "forgot" && <input type="password" required minLength={6} placeholder="Adgangskode" value={pw} onChange={(e) => setPw(e.target.value)} className="h-12 rounded-lg bg-input px-3 text-base outline-none" />}

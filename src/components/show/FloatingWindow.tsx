@@ -27,7 +27,7 @@ export function FloatingWindow(props: {
     const pw = window.open("", `stagecue-${props.title}`, `popup=yes,width=${Math.round(s.w)},height=${Math.round(s.h)}`);
     if (!pw) { changeRef.current({ popped: false }); return; }
     const d = pw.document;
-    d.title = `StageCue · ${tr(props.title)}`;
+    d.title = `StageCueShow · ${tr(props.title)}`;
     d.head.innerHTML = "";
     document.querySelectorAll('link[rel="stylesheet"], style').forEach((n) => d.head.appendChild(n.cloneNode(true)));
     d.documentElement.className = document.documentElement.className;

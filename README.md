@@ -1,4 +1,4 @@
-# Stagecueshow
+# StageCueShow
 
 Jeg vil gerne lave et Cue/Show Control system til live koncerter, der kan køre stabilt uden crashes og hurtigt på Windows (som en webapp/PWA der bruger Web MIDI API).
 

@@ -139,7 +139,7 @@ export function RemoteControl({ initialCode, backToHub, showId }: { initialCode?
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-foreground">
         {back && <div className="absolute left-3 top-3">{back}</div>}
-        <div className="font-mono text-lg font-bold tracking-widest text-go">STAGECUE MOBIL</div>
+        <div className="font-mono text-lg font-bold tracking-widest text-go">STAGECUESHOW MOBIL</div>
         <p className="max-w-xs text-center text-sm text-muted-foreground">
           {backToHub ? "Åbn showet i PC-mode og slå Telefon-vinduet til – så forbinder mobilen automatisk. Eller skriv koden:" : "Skriv koden fra Telefon-vinduet på hovedcomputeren."}
         </p>

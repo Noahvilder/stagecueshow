@@ -620,7 +620,7 @@ export function ShowControl({ showId }: { showId: string }) {
   const writeToHandle = async (auto = false) => {
     const h = fileHandle.current; if (!h) return false;
     try {
-      if (!(await canWrite(projectDir.current ?? h))) { if (!auto) setError("StageCue fik ikke lov til at skrive i filen – prøv Gem som…"); return false; }
+      if (!(await canWrite(projectDir.current ?? h))) { if (!auto) setError("StageCueShow fik ikke lov til at skrive i filen – prøv Gem som…"); return false; }
       if (projectDir.current) {
         const audioFiles = await syncFolder(projectDir.current, show);
         setShow((s) => ({ ...s, audioFiles }));
@@ -639,7 +639,7 @@ export function ShowControl({ showId }: { showId: string }) {
     const picker = (window as any).showSaveFilePicker;
     if (!picker) { downloadShow(); return; }
     try {
-      const h = await picker({ suggestedName: `${show.name.replace(/[^\wæøåÆØÅ -]/g, "") || "show"}.stagecue.json`, types: [{ description: "StageCue show", accept: { "application/json": [".json"] } }] });
+      const h = await picker({ suggestedName: `${show.name.replace(/[^\wæøåÆØÅ -]/g, "") || "show"}.stagecue.json`, types: [{ description: "StageCueShow file", accept: { "application/json": [".json"] } }] });
       fileHandle.current = h; projectDir.current = null; setFileName(h.name); void rememberHandle(showId, { file: h, dir: null });
       await writeToHandle();
     } catch { /* annulleret */ }
@@ -686,7 +686,7 @@ export function ShowControl({ showId }: { showId: string }) {
     const picker = (window as any).showOpenFilePicker;
     if (!picker) { fileRef.current?.click(); return; }
     try {
-      const [h] = await picker({ types: [{ description: "StageCue show", accept: { "application/json": [".json", ".stagecue"] } }] });
+      const [h] = await picker({ types: [{ description: "StageCueShow file", accept: { "application/json": [".json", ".stagecue"] } }] });
       const f: File = await h.getFile();
       await importShow(f);
       if (f.name.endsWith(".json")) { fileHandle.current = h; projectDir.current = null; setFileName(h.name); void rememberHandle(showId, { file: h, dir: null }); }
@@ -830,12 +830,12 @@ export function ShowControl({ showId }: { showId: string }) {
           { label: "Support", onClick: () => window.open("/support", "_blank") },
           { label: "Vilkår", onClick: () => window.open("/vilkaar", "_blank") },
           "sep",
-          { label: "Om StageCue", onClick: () => alert("StageCue — Show control til Windows\n\n🇩🇰 Crafted in Denmark for live performers worldwide\n\nTredjeparts-teknologi:\n• ASIO Technology by Steinberg Media Technologies GmbH.\n  ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries.\n• Tauri, cpal, PeerJS, Web Audio API (open source)\n\n© 2026 StageCue") },
+          { label: "Om StageCueShow", onClick: () => alert("StageCueShow — Show control til Windows\n\n🇩🇰 Crafted in Denmark for live performers worldwide\n\nTredjeparts-teknologi:\n• ASIO Technology by Steinberg Media Technologies GmbH.\n  ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries.\n• Tauri, cpal, PeerJS, Web Audio API (open source)\n\n© 2026 StageCueShow") },
         ] },
       ]; return <div className="flex border-b border-border bg-card"><div className="flex-1 [&>div]:border-b-0"><MenuBar menus={menus} /></div><CommandPalette menus={menus} /></div>; })()}
       {/* top bar */}
       <header className="flex flex-wrap items-center gap-3 border-b border-border bg-card px-4 py-2">
-        <span className="font-mono text-sm font-bold tracking-widest text-go">STAGECUE</span>
+        <span className="font-mono text-sm font-bold tracking-widest text-go">STAGECUESHOW</span>
         <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">Arbejdstilstand<select aria-label="Arbejdstilstand" disabled={locked || !!guide} value={mode} onChange={(e) => changeMode(readWorkspaceMode(e.target.value))} className="max-w-full rounded border border-input bg-background px-2 py-1.5 text-sm text-foreground"><option value="theatre">Simple</option><option value="band">Classic</option><option value="pro">Advanced</option></select></label>
         <input
           className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none focus:bg-input"

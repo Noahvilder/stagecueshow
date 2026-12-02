@@ -3,7 +3,7 @@ import { SiteShell, meta } from "@/components/site/SiteShell";
 import { FeedbackForm } from "@/components/site/FeedbackForm";
 
 export const Route = createFileRoute("/support")({
-  head: () => meta("Support og FAQ – StageCue", "Svar på spørgsmål om lydkort, MIDI-controllere, lysstyring, offline-brug og licenser – og kontakt til StageCue support."),
+  head: () => meta("Support og FAQ – StageCueShow", "Svar på spørgsmål om lydkort, MIDI-controllere, lysstyring, offline-brug og licenser – og kontakt til StageCueShow support."),
   component: Support,
 });
 
@@ -20,7 +20,7 @@ function Support() {
   return (
     <SiteShell>
       <section className="mx-auto max-w-3xl px-4 py-20">
-        <h1 className="text-4xl font-black sm:text-5xl">StageCue support og hjælp</h1>
+        <h1 className="text-4xl font-black sm:text-5xl">StageCueShow support og hjælp</h1>
         <h2 className="mt-12 text-xl font-bold">Ofte stillede spørgsmål</h2>
         <div className="mt-4 divide-y divide-border rounded-xl border border-border">
           {FAQ.map(([q, a]) => (

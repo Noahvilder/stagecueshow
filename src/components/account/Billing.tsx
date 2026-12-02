@@ -61,7 +61,7 @@ export function Billing() {
             <ul className="divide-y divide-border">
               {pays.map((p) => (
                 <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
-                  <div><div className="font-semibold">{p.description || "StageCue Pro"}</div>
+                  <div><div className="font-semibold">{p.description || "StageCueShow Pro"}</div>
                     <div className="text-xs text-muted-foreground">{fmtDate(p.created_at)} · {STATUS[p.status] ?? p.status}</div></div>
                   <div className="flex items-center gap-3">
                     <span className="font-mono font-bold">{fmtMoney(p.amount_cents, p.currency)}</span>

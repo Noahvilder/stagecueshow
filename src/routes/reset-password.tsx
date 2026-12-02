@@ -6,10 +6,10 @@ export const Route = createFileRoute("/reset-password")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Ny adgangskode – StageCue" },
-      { name: "description", content: "Vælg en ny adgangskode til din StageCue-konto." },
-      { property: "og:title", content: "Ny adgangskode – StageCue" },
-      { property: "og:description", content: "Nulstil adgangskoden til din StageCue-konto." },
+      { title: "Ny adgangskode – StageCueShow" },
+      { name: "description", content: "Vælg en ny adgangskode til din StageCueShow-konto." },
+      { property: "og:title", content: "Ny adgangskode – StageCueShow" },
+      { property: "og:description", content: "Nulstil adgangskoden til din StageCueShow-konto." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -45,7 +45,7 @@ function ResetPage() {
     <div className="relative flex min-h-screen items-center justify-center bg-background p-5 text-foreground">
       <Link to="/" className="absolute left-4 top-4 rounded-md border border-border px-3 py-1.5 text-sm text-muted-foreground hover:text-foreground">← Tilbage</Link>
       <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-3 rounded-xl border border-border bg-card p-6">
-        <div className="font-mono text-xl font-black tracking-widest text-go">STAGECUE</div>
+        <div className="font-mono text-xl font-black tracking-widest text-go">STAGECUESHOW</div>
         <h1 className="text-2xl font-black">Ny adgangskode</h1>
         {!ready ? (
           <p className="text-sm text-muted-foreground">Åbn linket fra din email for at nulstille. Er linket udløbet, så <a href="/auth" className="underline">bed om et nyt</a>.</p>

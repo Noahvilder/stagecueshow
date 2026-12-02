@@ -77,7 +77,7 @@ const D: Record<string, Row> = {
   "🛡️ Kør som Hot-Standby backup-PC (Pro)…": ["🛡️ Run as hot-standby backup PC (Pro)…", "🛡️ Als Hot-Standby-Backup-PC (Pro)…", "🛡️ PC de secours à chaud (Pro)…", "🛡️ PC de respaldo en caliente (Pro)…", "🛡️ Kör som hot-standby-backup (Pro)…", "🛡️ Kjør som hot-standby-backup (Pro)…"],
   "💡 Foreslå ændring / fejl": ["💡 Suggest change / report bug", "💡 Änderung vorschlagen / Fehler", "💡 Suggérer / signaler un bug", "💡 Sugerir cambio / error", "💡 Föreslå ändring / fel", "💡 Foreslå endring / feil"],
   "Vilkår": ["Terms", "AGB", "Conditions", "Términos", "Villkor", "Vilkår"],
-  "Om StageCue": ["About StageCue", "Über StageCue", "À propos", "Acerca de StageCue", "Om StageCue", "Om StageCue"],
+  "Om StageCueShow": ["About StageCueShow", "Über StageCueShow", "À propos", "Acerca de StageCueShow", "Om StageCueShow", "Om StageCueShow"],
   "🔊 Lyd": ["🔊 Audio", "🔊 Audio", "🔊 Audio", "🔊 Audio", "🔊 Ljud", "🔊 Lyd"],
   "🎹 MIDI": ["🎹 MIDI", "🎹 MIDI", "🎹 MIDI", "🎹 MIDI", "🎹 MIDI", "🎹 MIDI"],
   "🔀 Patch-matrix": ["🔀 Patch matrix", "🔀 Patch-Matrix", "🔀 Matrice de patch", "🔀 Matriz de patch", "🔀 Patchmatris", "🔀 Patch-matrise"],

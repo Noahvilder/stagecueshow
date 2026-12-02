@@ -14,9 +14,9 @@ import { deleteMyAccount } from "@/lib/account/delete.functions";
 export const Route = createFileRoute("/_authenticated/konto")({
   head: () => ({
     meta: [
-      { title: "Min konto og licens – StageCue" },
-      { name: "description", content: "Se din StageCue pult-licens og administrér dine pult-enheder." },
-      { property: "og:title", content: "Min konto og licens – StageCue" },
+      { title: "Min konto og licens – StageCueShow" },
+      { name: "description", content: "Se din StageCueShow pult-licens og administrér dine pult-enheder." },
+      { property: "og:title", content: "Min konto og licens – StageCueShow" },
       { property: "og:description", content: "Pult-licens og enheder." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -37,7 +37,7 @@ function Konto() {
     <div className="min-h-screen bg-background p-4 text-foreground sm:p-8">
       <div className="mx-auto flex max-w-2xl flex-col gap-6">
         <header className="flex items-center justify-between">
-          <span className="font-mono text-lg font-black tracking-widest text-go">STAGECUE</span>
+          <span className="font-mono text-lg font-black tracking-widest text-go">STAGECUESHOW</span>
           <Link to="/hub" className="rounded bg-secondary px-3 py-1.5 text-sm font-semibold">← Shows</Link>
         </header>
         {isOffline() ? <OfflineAccount /> : <>

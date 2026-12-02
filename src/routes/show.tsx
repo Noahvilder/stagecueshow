@@ -3,7 +3,7 @@ import { meta } from "@/components/site/SiteShell";
 import { LangProvider, useT } from "@/lib/site/i18n";
 
 export const Route = createFileRoute("/show")({
-  head: () => meta("Open show – StageCue", "Choose your role: console for technicians or stage monitor for musicians and singers."),
+  head: () => meta("Open show – StageCueShow", "Choose your role: console for technicians or stage monitor for musicians and singers."),
   component: () => <LangProvider><ShowPicker /></LangProvider>,
 });
 
@@ -16,7 +16,7 @@ function ShowPicker() {
         <Link to="/" className="web-only self-start rounded bg-secondary px-3 py-1.5 text-sm font-semibold">← {t({ en: "Back to home", da: "Tilbage til forsiden", de: "Zurück zur Startseite", fr: "Retour à l'accueil", es: "Volver al inicio", sv: "Tillbaka till startsidan", no: "Tilbake til forsiden" })}</Link>
         <Link to="/konto" className="self-end -mt-6 rounded bg-secondary px-3 py-1.5 text-sm font-semibold">{t({ en: "Account", da: "Konto", de: "Konto", fr: "Compte", es: "Cuenta", sv: "Konto", no: "Konto" })}</Link>
         <div>
-          <div className="font-mono text-xs font-bold uppercase tracking-[0.4em] text-go">StageCue</div>
+          <div className="font-mono text-xs font-bold uppercase tracking-[0.4em] text-go">StageCueShow</div>
           <h1 className="mt-2 text-4xl font-black">{t({ en: "Open a show – choose your role", da: "Åbn show – vælg din rolle", de: "Show öffnen – Rolle wählen", fr: "Ouvrir un show – choisissez votre rôle", es: "Abrir un show – elige tu papel", sv: "Öppna ett show – välj din roll", no: "Åpne et show – velg din rolle" })}</h1>
           <p className="mt-2 text-muted-foreground">{t({ en: "What is your role today?", da: "Hvad er din rolle i dag?", de: "Was ist heute deine Rolle?", fr: "Quel est votre rôle aujourd'hui ?", es: "¿Cuál es tu papel hoy?", sv: "Vilken roll har du idag?", no: "Hva er rollen din i dag?" })}</p>
         </div>

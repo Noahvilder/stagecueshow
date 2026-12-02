@@ -26,7 +26,7 @@ export function encodeSacn(levels: Uint8Array, universe: number, seq = 0, cid = 
   p.set([0x41, 0x53, 0x43, 0x2d, 0x45, 0x31, 0x2e, 0x31, 0x37, 0, 0, 0], 4);
   dv.setUint16(16, 0x7000 | (638 - 16)); dv.setUint32(18, 0x00000004); p.set(cid, 22);
   dv.setUint16(38, 0x7000 | (638 - 38)); dv.setUint32(40, 0x00000002);
-  p.set(new TextEncoder().encode("StageCue").subarray(0, 63), 44);
+  p.set(new TextEncoder().encode("StageCueShow").subarray(0, 63), 44);
   p[108] = 100; dv.setUint16(109, 0); p[111] = seq & 0xff; p[112] = 0; dv.setUint16(113, universe);
   dv.setUint16(115, 0x7000 | (638 - 115)); p[117] = 0x02; p[118] = 0xa1; dv.setUint16(119, 0); dv.setUint16(121, 1); dv.setUint16(123, 513);
   p[125] = 0; p.set(levels.subarray(0, 512), 126);

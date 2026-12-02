@@ -3,7 +3,7 @@ import { SiteShell, meta } from "@/components/site/SiteShell";
 import { PRICES, useLang, useT } from "@/lib/site/i18n";
 
 export const Route = createFileRoute("/priser")({
-  head: () => meta("Pricing – StageCue Free & Pro", "Start free, try Pro for 7 days. Pro monthly, yearly or lifetime on up to 3 console computers. Band stage monitors are always free."),
+  head: () => meta("Pricing – StageCueShow Free & Pro", "Start free, try Pro for 7 days. Pro monthly, yearly or lifetime on up to 3 console computers. Band stage monitors are always free."),
   component: () => <SiteShell><Priser /></SiteShell>,
 });
 
@@ -32,7 +32,7 @@ function Priser() {
   ];
   return (
     <section className="mx-auto max-w-5xl px-4 py-20">
-      <h1 className="text-4xl font-black sm:text-5xl">{t({ en: "StageCue pricing: Free and Pro plans", da: "StageCue-priser: Gratis- og Pro-planer", de: "StageCue-Preise: Free- und Pro-Pläne", fr: "Tarifs StageCue : offres Gratuite et Pro", es: "Precios de StageCue: planes Gratis y Pro", sv: "StageCue-priser: Gratis- och Pro-planer", no: "StageCue-priser: Gratis- og Pro-planer" })}</h1>
+      <h1 className="text-4xl font-black sm:text-5xl">{t({ en: "StageCueShow pricing: Free and Pro plans", da: "StageCueShow-priser: Gratis- og Pro-planer", de: "StageCueShow-Preise: Free- und Pro-Pläne", fr: "Tarifs StageCueShow : offres Gratuite et Pro", es: "Precios de StageCueShow: planes Gratis y Pro", sv: "StageCueShow-priser: Gratis- och Pro-planer", no: "StageCueShow-priser: Gratis- og Pro-planer" })}</h1>
       <p className="mt-4 max-w-2xl text-lg text-muted-foreground">{t({ en: "Every Pro feature free for 7 days. Musicians and crew always use stage monitors for free — no login.", da: "Alle Pro-funktioner gratis i 7 dage. Musikere og crew bruger altid scenemonitorer gratis – uden login.", de: "Alle Pro-Funktionen 7 Tage kostenlos. Musiker und Crew nutzen Bühnenmonitore immer kostenlos – ohne Login.", fr: "Toutes les fonctionnalités Pro gratuites pendant 7 jours. Les musiciens et l'équipe technique utilisent toujours les moniteurs de scène gratuitement — sans connexion.", es: "Todas las funciones Pro gratis durante 7 días. Los músicos y el equipo técnico siempre usan los monitores de escenario gratis, sin iniciar sesión.", sv: "Alla Pro-funktioner gratis i 7 dagar. Musiker och crew använder alltid scenmonitorer kostnadsfritt — utan inloggning.", no: "Alle Pro-funksjoner gratis i 7 dager. Musikere og crew bruker alltid scenemonitorer gratis — ingen innlogging." })}</p>
 
       <div className="mt-12 grid gap-4 md:grid-cols-2">

@@ -1,4 +1,4 @@
-/** True inside the StageCue Windows app (Tauri webview). */
+/** True inside the StageCueShow Windows app (Tauri webview). */
 export const isDesktop = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
 /** Sales/marketing pages that must never appear inside the desktop app. */

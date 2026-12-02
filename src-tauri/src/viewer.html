@@ -1,5 +1,5 @@
 <!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StageCue scenemonitor</title>
+<title>StageCueShow scenemonitor</title>
 <style>
 body{margin:0;background:#0b0b0d;color:#f2f2f2;font-family:system-ui,sans-serif}
 #bar{display:flex;justify-content:space-between;padding:8px 14px;font-size:13px;background:#18181c;color:#aaa}
@@ -12,7 +12,7 @@ main{padding:16px 18px}
 #stik,#note{font-size:20px;white-space:pre-wrap;margin-top:6px}
 #note{color:#7fd1ff}#next{font-size:20px;color:#bbb}
 </style></head><body>
-<div id="bar"><span id="show">StageCue</span><span id="ok" class="off">● Forbinder…</span></div>
+<div id="bar"><span id="show">StageCueShow</span><span id="ok" class="off">● Forbinder…</span></div>
 <main><div id="song"></div><div id="cue">Venter på pulten…</div><div id="text"></div>
 <div id="sl" class="l" hidden>Stikord</div><div id="stik"></div>
 <div id="nl" class="l" hidden>Min note</div><div id="note"></div>
@@ -20,7 +20,7 @@ main{padding:16px 18px}
 <script>
 var mon=new URLSearchParams(location.search).get("monitor")||"",last=0,$=function(i){return document.getElementById(i)};
 function find(s,id){for(var a=0;a<s.songs.length;a++){var g=s.songs[a];for(var b=0;b<g.cues.length;b++)if(g.cues[b].id===id)return{song:g,cue:g.cues[b]}}return null}
-function render(s){$("show").textContent=s.showName||"StageCue";var c=find(s,s.currentId||s.standbyId),n=find(s,s.standbyId);
+function render(s){$("show").textContent=s.showName||"StageCueShow";var c=find(s,s.currentId||s.standbyId),n=find(s,s.standbyId);
 if(!c){$("cue").textContent="Klar";return}
 $("song").textContent=c.song.name;$("cue").textContent=c.cue.name;$("text").textContent=c.cue.text||"";
 var st=c.cue.stikord||"";$("stik").textContent=st;$("sl").hidden=!st;

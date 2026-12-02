@@ -80,15 +80,15 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "StageCue – Show control software for Windows" },
+      { title: "StageCueShow – Show control software for Windows" },
       { name: "description", content: "Cue-based show control for Windows with MIDI, multi-output audio routing and wireless stage monitors." },
       { name: "author", content: "Lovable" },
-      { property: "og:title", content: "StageCue – Show control software for Windows" },
+      { property: "og:title", content: "StageCueShow – Show control software for Windows" },
       { property: "og:description", content: "Cue-based show control for Windows with MIDI, multi-output audio routing and wireless stage monitors." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },
-      { property: "og:site_name", content: "StageCue" },
+      { property: "og:site_name", content: "StageCueShow" },
       { name: "google-site-verification", content: "YdHxCDGtRx9F365du3e9_tMx9UGT_-c58SambqUN220" },
     ],
     scripts: [
@@ -97,7 +97,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         children: JSON.stringify({
           "@context": "https://schema.org",
           "@type": "Organization",
-          name: "StageCue",
+          name: "StageCueShow",
           url: "https://stagecueshow.com",
           logo: "https://stagecueshow.com/icon-512.png",
         }),

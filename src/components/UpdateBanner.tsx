@@ -6,13 +6,13 @@ type Upd = { version: string; current: string; notes?: string };
 const inv: Inv = (c, a) => (globalThis as unknown as { __TAURI_INTERNALS__: { invoke: Inv } }).__TAURI_INTERNALS__.invoke(c, a);
 
 const T: Record<string, [string, string, string, string]> = {
-  da: ["Ny version af StageCue", "Opdater og genstart", "Senere", "Henter opdatering…"],
-  en: ["New StageCue version", "Update and restart", "Later", "Downloading update…"],
-  de: ["Neue StageCue-Version", "Aktualisieren und neu starten", "Später", "Update wird geladen…"],
-  sv: ["Ny version av StageCue", "Uppdatera och starta om", "Senare", "Hämtar uppdatering…"],
-  nb: ["Ny versjon av StageCue", "Oppdater og start på nytt", "Senere", "Henter oppdatering…"],
-  fr: ["Nouvelle version de StageCue", "Mettre à jour et redémarrer", "Plus tard", "Téléchargement…"],
-  es: ["Nueva versión de StageCue", "Actualizar y reiniciar", "Más tarde", "Descargando…"],
+  da: ["Ny version af StageCueShow", "Opdater og genstart", "Senere", "Henter opdatering…"],
+  en: ["New StageCueShow version", "Update and restart", "Later", "Downloading update…"],
+  de: ["Neue StageCueShow-Version", "Aktualisieren und neu starten", "Später", "Update wird geladen…"],
+  sv: ["Ny version av StageCueShow", "Uppdatera och starta om", "Senare", "Hämtar uppdatering…"],
+  nb: ["Ny versjon av StageCueShow", "Oppdater og start på nytt", "Senere", "Henter oppdatering…"],
+  fr: ["Nouvelle version de StageCueShow", "Mettre à jour et redémarrer", "Plus tard", "Téléchargement…"],
+  es: ["Nueva versión de StageCueShow", "Actualizar y reiniciar", "Más tarde", "Descargando…"],
 };
 
 /** Windows app only: checks GitHub for a newer signed release at start and every 6 hours. */
