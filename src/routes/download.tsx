@@ -21,7 +21,7 @@ function Download() {
       <div className="mt-10 rounded-2xl border-2 border-go bg-card p-8">
         <div className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Windows 10/11 · 64-bit</div>
         <div className="mt-1 text-xs text-muted-foreground">🇩🇰 Crafted in Denmark for live performers worldwide</div>
-        <div className="mt-1 text-2xl font-black">{file.name} · v{file.version}</div>
+        <div className="mt-1 text-2xl font-black">StageCueShow v{file.version}</div>
         <a href={file.url} download={file.name} className="mt-6 hidden rounded-lg bg-go px-6 py-3 text-lg font-black text-go-foreground md:inline-block">⬇ {t({ en: "Download for Windows", da: "Download til Windows", de: "Für Windows herunterladen", fr: "Télécharger pour Windows", es: "Descargar para Windows", sv: "Ladda ner för Windows", no: "Last ned for Windows" })}</a>
         <div className="mt-6 md:hidden">
           <p className="text-sm text-muted-foreground">{t({ en: "The console app runs on a Windows PC. On your phone you can join a stage monitor:", da: "Pult-appen kører på en Windows-pc. På telefonen kan du åbne en scenemonitor:", de: "Die Pult-App läuft auf einem Windows-PC. Am Handy kannst du einen Bühnenmonitor öffnen:", fr: "L'application console fonctionne sur un PC Windows. Sur votre téléphone, vous pouvez rejoindre un moniteur de scène :", es: "La aplicación de consola se ejecuta en un PC con Windows. En tu teléfono puedes unirte a un monitor de escenario:", sv: "Konsolappen körs på en Windows-dator. På din telefon kan du ansluta till en scenmonitor:", no: "Konsollappen kjører på en Windows-PC. På telefonen din kan du koble deg til en scenemonitor:" })}</p>
