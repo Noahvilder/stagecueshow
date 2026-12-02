@@ -1,9 +1,9 @@
 import type { Cue, DmxCue, Show } from "./types";
 
 /** Full snapshots include zero levels so a recorded blackout remains a scene. */
-export function captureDmx(levels: ArrayLike<number>, full: boolean): DmxCue["values"] {
+export function captureDmx(levels: ArrayLike<number>, full: boolean, universes = 1): DmxCue["values"] {
   const values: DmxCue["values"] = [];
-  for (let ch = 1; ch <= 512; ch++) {
+  for (let ch = 1; ch <= universes * 512; ch++) {
     const v = Math.max(0, Math.min(255, Math.round(levels[ch] ?? 0)));
     if (full || v > 0) values.push({ ch, v });
   }

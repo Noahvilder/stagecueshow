@@ -1,7 +1,18 @@
-/** DMX output: Art-Net / sACN encoding, 512-channel state with timed fades, quick "1-4 @ 80" input. */
+/** DMX output: Art-Net / sACN encoding, up to 10 universes of 512 channels with timed fades, quick "1-4 @ 80" input. */
 import type { DmxCue, DmxSettings } from "./types";
 
 export const DMX_DEFAULTS: DmxSettings = { protocol: "artnet", host: "2.255.255.255", universe: 1, hz: 40 };
+export const DMX_MAX_UNIVERSES = 10;
+export const DMX_CHANNELS = DMX_MAX_UNIVERSES * 512;
+
+/** Number of universes in use (1-10); shows saved before multi-universe support have one. */
+export const universeCount = (s: Partial<DmxSettings> | undefined) => Math.max(1, Math.min(DMX_MAX_UNIVERSES, Math.floor(Number(s?.universes) || 1)));
+/** Absolute address of channel 1-512 in universe index 1-10. */
+export const dmxAddr = (u: number, ch: number) => (u - 1) * 512 + ch;
+/** Universe index (1-10) and channel (1-512) of an absolute address. */
+export const dmxSplit = (addr: number) => ({ u: Math.floor((addr - 1) / 512) + 1, ch: ((addr - 1) % 512) + 1 });
+/** "5" in universe 1, "2/5" in the others. */
+export const dmxLabel = (addr: number) => { const { u, ch } = dmxSplit(addr); return u === 1 ? String(ch) : `${u}/${ch}`; };
 
 /** Art-Net ArtDmx packet (universe is 1-based in the UI, 0-based on the wire). */
 export function encodeArtNet(levels: Uint8Array, universe: number, seq = 0): Uint8Array {
@@ -60,9 +71,9 @@ export const pct = (v: number) => Math.round((v / 255) * 100);
 type Fade = { from: Float32Array; to: Map<number, number>; start: number; dur: number };
 type TauriWin = { __TAURI_INTERNALS__?: { invoke: (cmd: string, args: unknown) => Promise<unknown> } };
 
-/** Holds the live 512 levels, runs fades and sends frames at a fixed rate. */
+/** Holds the live levels of all universes, runs fades and sends one frame per universe at a fixed rate. */
 export class DmxOut {
-  levels = new Float32Array(513); // index = channel (1-512)
+  levels = new Float32Array(DMX_CHANNELS + 1); // index = absolute address (1-5120)
   private fades: Fade[] = [];
   private timer: ReturnType<typeof setInterval> | null = null;
   private seq = 0;
@@ -73,17 +84,21 @@ export class DmxOut {
 
   configure(s: DmxSettings | undefined) { this.settings = { ...DMX_DEFAULTS, ...s }; this.restart(); }
   subscribe(f: () => void) { this.subs.add(f); return () => { this.subs.delete(f); }; }
-  snapshot(): Uint8Array { const o = new Uint8Array(512); for (let c = 1; c <= 512; c++) o[c - 1] = Math.round(this.levels[c]!); return o; }
+  /** Universes in use, and the highest address they cover. */
+  get universes() { return universeCount(this.settings); }
+  get channels() { return this.universes * 512; }
+  /** The 512 levels of one universe index (1-10). */
+  snapshot(u = 1): Uint8Array { const o = new Uint8Array(512), base = (u - 1) * 512; for (let c = 1; c <= 512; c++) o[c - 1] = Math.round(this.levels[base + c]!); return o; }
 
   /** Apply a cue: only listed channels change, unless the cue is a full scene (others go to 0). */
   run(cue: Pick<DmxCue, "values" | "fade" | "full">, now = performance.now()) {
     const to = new Map<number, number>();
-    if (cue.full) for (let c = 1; c <= 512; c++) to.set(c, 0);
-    for (const v of cue.values) to.set(v.ch, v.v);
+    if (cue.full) for (let c = 1; c <= this.channels; c++) to.set(c, 0);
+    for (const v of cue.values) if (v.ch >= 1 && v.ch <= DMX_CHANNELS) to.set(v.ch, v.v);
     this.fadeTo(to, cue.fade, now);
   }
   set(ch: number, v: number) { this.fades.forEach((f) => f.to.delete(ch)); this.levels[ch] = v; this.tick(); }
-  blackout(sec = 0) { const to = new Map<number, number>(); for (let c = 1; c <= 512; c++) to.set(c, 0); this.fadeTo(to, sec); }
+  blackout(sec = 0) { const to = new Map<number, number>(); for (let c = 1; c <= DMX_CHANNELS; c++) to.set(c, 0); this.fadeTo(to, sec); }
   fadeTo(to: Map<number, number>, sec: number, now = performance.now()) {
     for (const f of this.fades) for (const c of to.keys()) f.to.delete(c); // latest takes precedence (LTP)
     if (sec <= 0) { for (const [c, v] of to) this.levels[c] = v; this.tick(); return; }
@@ -107,13 +122,17 @@ export class DmxOut {
   private send() {
     const t = (globalThis as unknown as TauriWin).__TAURI_INTERNALS__;
     if (!t) return;
-    const s = this.settings, lv = this.snapshot();
     this.seq = (this.seq + 1) % 256;
-    const sacn = s.protocol === "sacn";
-    const data = sacn ? encodeSacn(lv, s.universe, this.seq) : encodeArtNet(lv, s.universe, this.seq);
-    const host = sacn && !s.host ? sacnHost(s.universe) : s.host || "2.255.255.255";
-    t.invoke("send_udp", { host, port: sacn ? 5568 : 6454, data: Array.from(data) }).then(() => { this.errShown = false; }, (e) => {
+    for (const f of this.frames(this.seq)) t.invoke("send_udp", { host: f.host, port: f.port, data: Array.from(f.data) }).then(() => { this.errShown = false; }, (e) => {
       if (!this.errShown) { this.errShown = true; this.onError(`DMX kunne ikke sendes: ${String(e)}`); }
+    });
+  }
+  /** One packet per universe in use; universe index 1 goes out on `settings.universe`, the next on the one after, and so on. */
+  frames(seq = 0): { universe: number; host: string; port: number; data: Uint8Array }[] {
+    const s = this.settings, sacn = s.protocol === "sacn", first = Math.max(1, Math.floor(s.universe) || 1);
+    return Array.from({ length: this.universes }, (_, i) => {
+      const universe = first + i, lv = this.snapshot(i + 1);
+      return { universe, host: sacn && !s.host ? sacnHost(universe) : s.host || "2.255.255.255", port: sacn ? 5568 : 6454, data: sacn ? encodeSacn(lv, universe, seq) : encodeArtNet(lv, universe, seq) };
     });
   }
   dispose() { if (this.timer) clearInterval(this.timer); this.timer = null; }

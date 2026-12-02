@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { DmxCue, Show } from "@/lib/show/types";
-import { dmx, parseQuick, pct, DMX_DEFAULTS } from "@/lib/show/dmx";
+import { dmx, parseQuick, pct, DMX_DEFAULTS, DMX_MAX_UNIVERSES, dmxAddr, dmxLabel, dmxSplit, universeCount } from "@/lib/show/dmx";
 
 const inp = "w-full rounded border border-input bg-background px-2 py-1 text-sm";
 const btn = "rounded bg-secondary px-2.5 py-1 text-xs font-semibold hover:bg-accent";
@@ -14,21 +14,38 @@ const useRaw = () => useSyncExternalStore((f) => { const h = () => f(); window.a
 const setRaw = (v: boolean) => { localStorage.setItem("stagecue.dmxraw", v ? "1" : "0"); window.dispatchEvent(new Event("stagecue.dmxraw")); };
 const show255 = (v: number, raw: boolean) => (raw ? String(Math.round(v)) : `${pct(v)}%`);
 
-/** 512 cells; click/drag to select. `get` gives the level shown per channel. */
-function Grid({ get, sel, onSel, names }: { get: (ch: number) => number | undefined; sel: Set<number>; onSel: (s: Set<number>) => void; names?: Record<number, string> }) {
+/** Universe picker; hidden while the show uses a single universe. `lit` marks universes that hold something. */
+function UniverseTabs({ count, u, onChange, lit }: { count: number; u: number; onChange: (u: number) => void; lit?: (u: number) => boolean }) {
+  if (count < 2) return null;
+  return (
+    <div role="group" aria-label="Univers" className="flex flex-wrap items-center gap-1 border-b border-border pb-2">
+      <span className="pr-1 text-xs font-semibold text-muted-foreground">Univers</span>
+      {Array.from({ length: count }, (_, i) => i + 1).map((n) => (
+        <button key={n} type="button" aria-pressed={u === n} aria-label={`Univers ${n}`} onClick={() => onChange(n)}
+          className={`relative min-w-8 rounded border px-2 py-1 text-xs font-semibold ${u === n ? "border-primary bg-primary text-primary-foreground" : "border-border bg-secondary hover:bg-accent"}`}>
+          {n}{lit?.(n) && <span className={`absolute right-0.5 top-0.5 size-1.5 rounded-full ${u === n ? "bg-primary-foreground" : "bg-primary"}`} />}
+        </button>
+      ))}
+    </div>
+  );
+}
+const inUniverse = (addr: number, u: number) => dmxSplit(addr).u === u;
+
+/** The 512 cells of universe `u`; click/drag to select. `get` gives the level shown per absolute address. */
+function Grid({ get, sel, onSel, names, u = 1 }: { get: (ch: number) => number | undefined; sel: Set<number>; onSel: (s: Set<number>) => void; names?: Record<number, string>; u?: number }) {
   const [drag, setDrag] = useState<number | null>(null);
   const range = (a: number, b: number) => { const s = new Set<number>(); for (let c = Math.min(a, b); c <= Math.max(a, b); c++) s.add(c); return s; };
   return (
     <div className="grid select-none gap-px" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(2.4rem, 1fr))" }} onMouseUp={() => setDrag(null)} onMouseLeave={() => setDrag(null)}>
-      {Array.from({ length: 512 }, (_, i) => i + 1).map((ch) => {
+      {Array.from({ length: 512 }, (_, i) => dmxAddr(u, i + 1)).map((ch) => {
         const v = get(ch);
         return (
-          <button key={ch} type="button" title={names?.[ch] ? `${ch} · ${names[ch]}` : `Kanal ${ch}`}
+          <button key={ch} type="button" title={names?.[ch] ? `${dmxLabel(ch)} · ${names[ch]}` : `Kanal ${dmxLabel(ch)}`}
             onMouseDown={(e) => { setDrag(ch); onSel(e.shiftKey || e.ctrlKey ? new Set([...sel, ch]) : new Set([ch])); }}
             onMouseEnter={() => drag !== null && onSel(range(drag, ch))}
             className={`relative h-9 overflow-hidden rounded-sm border text-[10px] leading-none ${sel.has(ch) ? "border-primary ring-1 ring-primary" : "border-border"} ${v === undefined ? "bg-muted/30 text-muted-foreground" : "bg-card"}`}>
             {v !== undefined && <span className="absolute inset-x-0 bottom-0 bg-primary/50" style={{ height: `${(v / 255) * 100}%` }} />}
-            <span className="relative block pt-0.5 font-mono">{ch}</span>
+            <span className="relative block pt-0.5 font-mono">{dmxSplit(ch).ch}</span>
             {v !== undefined && <span className="relative block font-semibold">{pct(v)}</span>}
           </button>
         );
@@ -40,9 +57,9 @@ function Grid({ get, sel, onSel, names }: { get: (ch: number) => number | undefi
 function Fader({ ch, v, label, raw, onChange, onRemove, onLabel }: { ch: number; v: number; label?: string | undefined; raw: boolean; onChange: (v: number) => void; onRemove?: () => void; onLabel?: (s: string) => void }) {
   return (
     <div className="flex items-center gap-2 border-b border-border py-1">
-      <span className="w-10 shrink-0 font-mono text-xs text-muted-foreground">Ch {ch}</span>
+      <span className="w-14 shrink-0 font-mono text-xs text-muted-foreground">Ch {dmxLabel(ch)}</span>
       {onLabel ? <input className="w-32 shrink-0 rounded border border-input bg-background px-1.5 py-0.5 text-xs" placeholder="Navn" value={label ?? ""} onChange={(e) => onLabel(e.target.value)} /> : <span className="w-32 shrink-0 truncate text-xs">{label}</span>}
-      <input type="range" min={0} max={255} value={Math.round(v)} onChange={(e) => onChange(Number(e.target.value))} onDoubleClick={() => onChange(0)} className="min-w-0 flex-1 accent-primary" aria-label={`Kanal ${ch}`} />
+      <input type="range" min={0} max={255} value={Math.round(v)} onChange={(e) => onChange(Number(e.target.value))} onDoubleClick={() => onChange(0)} className="min-w-0 flex-1 accent-primary" aria-label={`Kanal ${dmxLabel(ch)}`} />
       <input className="w-14 rounded border border-input bg-background px-1 py-0.5 text-right font-mono text-xs" value={show255(v, raw)}
         onChange={(e) => { const n = parseFloat(e.target.value); if (Number.isFinite(n)) onChange(Math.max(0, Math.min(255, Math.round(raw ? n : (n / 100) * 255)))); }} />
       {onRemove && <button type="button" onClick={onRemove} className="text-xs text-muted-foreground hover:text-destructive" title="Fjern kanal">✕</button>}
@@ -65,6 +82,9 @@ export function DmxCueEditor({ cue, show, set, onFire }: { cue: DmxCue; show: Sh
   const raw = useRaw();
   const [grid, setGrid] = useState(false);
   const [sel, setSel] = useState<Set<number>>(new Set());
+  const count = universeCount(show.dmx);
+  const [uSel, setU] = useState(1);
+  const u = Math.min(uSel, count);
   const names = show.dmx?.names ?? {};
   const vals = [...cue.values].sort((a, b) => a.ch - b.ch);
   const upd = (m: Map<number, number>) => {
@@ -84,11 +104,12 @@ export function DmxCueEditor({ cue, show, set, onFire }: { cue: DmxCue; show: Sh
         </label>
         <label className="flex items-center gap-2 pb-1 text-sm"><input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} /> Vis 0-255</label>
       </div>
-      <QuickInput onApply={(r) => (r === "clear" ? set({ values: [] }) : upd(r))} />
+      <UniverseTabs count={count} u={u} onChange={(n) => { setU(n); setSel(new Set()); }} lit={(n) => cue.values.some((x) => inUniverse(x.ch, n))} />
+      <QuickInput onApply={(r) => (r === "clear" ? set({ values: [] }) : upd(new Map([...r].map(([c, v]) => [dmxAddr(u, c), v]))))} />
       <div className="flex flex-wrap gap-1.5">
         <button type="button" className={btn} onClick={() => upd(new Map(vals.map((x) => [x.ch, 255])))}>Alle fuld</button>
         <button type="button" className={btn} onClick={() => upd(new Map(vals.map((x) => [x.ch, 0])))}>Alle 0</button>
-        <button type="button" className={btn} title="Kopiér alle kanaler som er tændt lige nu ind i cuet" onClick={() => { const m = new Map<number, number>(); for (let c = 1; c <= 512; c++) if (dmx.levels[c]! > 0) m.set(c, Math.round(dmx.levels[c]!)); set({ values: [...m].map(([ch, v]) => ({ ch, v, ...(cue.values.find((x) => x.ch === ch)?.label ? { label: cue.values.find((x) => x.ch === ch)!.label! } : {}) })) }); }}>📸 Fang aktuelt lys</button>
+        <button type="button" className={btn} title="Kopiér alle kanaler som er tændt lige nu ind i cuet" onClick={() => { const m = new Map<number, number>(); for (let c = 1; c <= count * 512; c++) if (dmx.levels[c]! > 0) m.set(c, Math.round(dmx.levels[c]!)); set({ values: [...m].map(([ch, v]) => ({ ch, v, ...(cue.values.find((x) => x.ch === ch)?.label ? { label: cue.values.find((x) => x.ch === ch)!.label! } : {}) })) }); }}>📸 Fang aktuelt lys</button>
         <button type="button" className={btn} onClick={onFire}>▶ Test cue</button>
         <button type="button" className={btn} onClick={() => dmx.blackout(0)}>Blackout</button>
         <button type="button" className={`${btn} ml-auto`} onClick={() => setGrid((g) => !g)}>{grid ? "Skjul 512-gitter" : "▦ Vis alle 512 kanaler"}</button>
@@ -103,7 +124,7 @@ export function DmxCueEditor({ cue, show, set, onFire }: { cue: DmxCue; show: Sh
           {sel.size > 0 && <>{[100, 75, 50, 25, 0].map((p) => <button key={p} type="button" className={btn} onClick={() => upd(new Map([...sel].map((c) => [c, Math.round((p / 100) * 255)])))}>{p}%</button>)}
             <button type="button" className={btn} onClick={() => { set({ values: cue.values.filter((y) => !sel.has(y.ch)) }); }}>Fjern fra cue</button></>}
         </div>
-        <Grid get={(ch) => cue.values.find((x) => x.ch === ch)?.v} sel={sel} onSel={setSel} names={names} />
+        <Grid u={u} get={(ch) => cue.values.find((x) => x.ch === ch)?.v} sel={sel} onSel={setSel} names={names} />
       </>}
     </div>
   );
@@ -116,19 +137,24 @@ export function DmxMonitor({ show }: { show: Show }) {
   const [sel, setSel] = useState<Set<number>>(new Set());
   const names = show.dmx?.names ?? {};
   const s = { ...DMX_DEFAULTS, ...show.dmx };
+  const count = universeCount(s);
+  const [uSel, setU] = useState(1);
+  const u = Math.min(uSel, count);
+  const anyLit = (n: number) => { for (let c = dmxAddr(n, 1); c <= dmxAddr(n, 512); c++) if (levels[c]! > 0) return true; return false; };
   return (
     <div className="flex h-full flex-col gap-2 overflow-auto p-2">
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-        <span>{s.protocol === "sacn" ? "sACN" : "Art-Net"} · univers {s.universe} · {s.host || "multicast"}</span>
+        <span>{s.protocol === "sacn" ? "sACN" : "Art-Net"} · univers {s.universe}{count > 1 ? `–${s.universe + count - 1}` : ""} · {s.host || "multicast"}</span>
         <button type="button" className={`${btn} ml-auto`} onClick={() => dmx.blackout(0)}>Blackout</button>
         <button type="button" className={btn} onClick={() => dmx.blackout(2)}>Fade ud 2s</button>
       </div>
+      <UniverseTabs count={count} u={u} onChange={(n) => { setU(n); setSel(new Set()); }} lit={anyLit} />
       {sel.size > 0 && <div className="rounded border border-border p-2">
         {[...sel].sort((a, b) => a - b).slice(0, 24).map((ch) => <Fader key={ch} ch={ch} v={levels[ch]!} raw={raw} label={names[ch]} onChange={(v) => dmx.set(ch, v)} />)}
         {sel.size > 24 && <p className="pt-1 text-xs text-muted-foreground">+{sel.size - 24} flere – sæt dem samlet:</p>}
         <div className="flex gap-1.5 pt-1">{[100, 50, 0].map((p) => <button key={p} type="button" className={btn} onClick={() => sel.forEach((c) => dmx.set(c, Math.round((p / 100) * 255)))}>{p}%</button>)}</div>
       </div>}
-      <Grid get={(ch) => (levels[ch]! > 0 || sel.has(ch) ? levels[ch]! : undefined)} sel={sel} onSel={setSel} names={names} />
+      <Grid u={u} get={(ch) => (levels[ch]! > 0 || sel.has(ch) ? levels[ch]! : undefined)} sel={sel} onSel={setSel} names={names} />
     </div>
   );
 }
@@ -137,7 +163,10 @@ export function DmxMonitor({ show }: { show: Show }) {
 export function DmxSettingsSection({ show, setShow }: { show: Show; setShow: (s: Show) => void }) {
   const s = { ...DMX_DEFAULTS, ...show.dmx };
   const put = (p: Partial<typeof s>) => setShow({ ...show, dmx: { ...s, ...p } });
+  const count = universeCount(s);
+  const [nameU, setNameU] = useState(1);
   const [nameCh, setNameCh] = useState(1);
+  const nameAddr = dmxAddr(Math.min(nameU, count), nameCh);
   const names = s.names ?? {};
   return (
     <div className="flex flex-col gap-4">
@@ -150,21 +179,30 @@ export function DmxSettingsSection({ show, setShow }: { show: Show; setShow: (s:
         <label className="flex flex-col gap-1 text-sm font-semibold">Send til (IP)
           <input className={inp} value={s.host} placeholder={s.protocol === "sacn" ? "Tom = multicast" : "2.255.255.255"} onChange={(e) => put({ host: e.target.value.trim() })} />
         </label>
-        <label className="flex flex-col gap-1 text-sm font-semibold">Univers
-          <input type="number" min={1} max={4} className={inp} value={s.universe} onChange={(e) => put({ universe: Math.max(1, Math.min(4, Number(e.target.value) || 1)) })} />
+        <label className="flex flex-col gap-1 text-sm font-semibold">Antal universer
+          <select className={inp} value={count} onChange={(e) => put({ universes: Number(e.target.value) })}>
+            {Array.from({ length: DMX_MAX_UNIVERSES }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} {n === 1 ? "univers" : "universer"} · {n * 512} kanaler</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1 text-sm font-semibold">{count > 1 ? "Første univers" : "Univers"}
+          <input type="number" min={1} max={32000} className={inp} value={s.universe} onChange={(e) => put({ universe: Math.max(1, Math.min(32000, Math.floor(Number(e.target.value)) || 1)) })} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">Opdatering
           <select className={inp} value={s.hz} onChange={(e) => put({ hz: Number(e.target.value) })}><option value={30}>30 Hz</option><option value={40}>40 Hz</option><option value={44}>44 Hz</option></select>
         </label>
       </div>
+      {count > 1 && <p className="text-xs text-muted-foreground">Univers 1–{count} i pulten sendes som {s.protocol === "sacn" ? "sACN" : "Art-Net"}-univers {s.universe}–{s.universe + count - 1}. Kanaler i univers 2 og op skrives som <span className="font-mono">2/1</span>, <span className="font-mono">2/2</span> osv.</p>}
       <p className="text-xs text-muted-foreground">Forbind PC'en med netværkskabel til en DMX-boks (Art-Net/sACN node) eller direkte til lamper med netværksport. Broadcast-adresser som 2.255.255.255 eller 192.168.1.255 når alle bokse på nettet. DMX sendes kun fra Windows-appen.</p>
       <div>
         <h3 className="mb-2 text-sm font-semibold">Kanalnavne</h3>
         <div className="mb-2 flex gap-2">
-          <input type="number" min={1} max={512} className={`${inp} w-20`} value={nameCh} onChange={(e) => setNameCh(Math.max(1, Math.min(512, Number(e.target.value) || 1)))} />
-          <input className={inp} placeholder="f.eks. Frontlys venstre" value={names[nameCh] ?? ""} onChange={(e) => { const n = { ...names }; if (e.target.value) n[nameCh] = e.target.value; else delete n[nameCh]; put({ names: n }); }} />
+          {count > 1 && <select aria-label="Univers" className={`${inp} w-28`} value={Math.min(nameU, count)} onChange={(e) => setNameU(Number(e.target.value))}>
+            {Array.from({ length: count }, (_, i) => i + 1).map((n) => <option key={n} value={n}>Univers {n}</option>)}
+          </select>}
+          <input type="number" aria-label="Kanal" min={1} max={512} className={`${inp} w-20`} value={nameCh} onChange={(e) => setNameCh(Math.max(1, Math.min(512, Number(e.target.value) || 1)))} />
+          <input className={inp} placeholder="f.eks. Frontlys venstre" value={names[nameAddr] ?? ""} onChange={(e) => { const n = { ...names }; if (e.target.value) n[nameAddr] = e.target.value; else delete n[nameAddr]; put({ names: n }); }} />
         </div>
-        {Object.entries(names).map(([ch, n]) => <div key={ch} className="flex gap-2 text-xs"><span className="w-10 font-mono text-muted-foreground">{ch}</span><button type="button" className="hover:underline" onClick={() => setNameCh(Number(ch))}>{n}</button></div>)}
+        {Object.entries(names).map(([ch, n]) => <div key={ch} className="flex gap-2 text-xs"><span className="w-12 font-mono text-muted-foreground">{dmxLabel(Number(ch))}</span><button type="button" className="hover:underline" onClick={() => { const a = dmxSplit(Number(ch)); setNameU(a.u); setNameCh(a.ch); }}>{n}</button></div>)}
       </div>
     </div>
   );

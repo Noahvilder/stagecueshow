@@ -34,4 +34,9 @@ describe("DMX workspace", () => {
     const show = { ...emptyShow(), songs: [{ id: "scene", name: "Scene", cues: [light] }] };
     expect(editDmxCue(show, light.id, { fade: 99 }, true)).toBe(show);
   });
+  it("captures channels from every universe in use", () => {
+    const levels = new Float32Array(5121); levels[3] = 10; levels[513] = 200; levels[1025] = 50;
+    expect(captureDmx(levels, false, 2)).toEqual([{ ch: 3, v: 10 }, { ch: 513, v: 200 }]);
+    expect(captureDmx(levels, true, 2)).toHaveLength(1024);
+  });
 });

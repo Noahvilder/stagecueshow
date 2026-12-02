@@ -75,8 +75,10 @@ export type PauseCue = Base & { type: "pause"; target: string };
 export type WaitCue = Base & { type: "wait"; duration: number };
 export type MemoCue = Base & { type: "memo"; text: string };
 /** Light cue: target levels (0-255) per DMX channel, faded over `fade` seconds. */
+/** `ch` is an absolute address: (universe index - 1) * 512 + channel, so universe 1 keeps channels 1-512. */
 export type DmxCue = Base & { type: "dmx"; fade: number; values: { ch: number; v: number; label?: string }[]; full?: boolean };
-export interface DmxSettings { protocol: "artnet" | "sacn"; host: string; universe: number; hz: number }
+/** `universe` is the first universe on the wire; `universes` (1-10) is how many consecutive ones are sent. */
+export interface DmxSettings { protocol: "artnet" | "sacn"; host: string; universe: number; hz: number; universes?: number }
 
 /** Fires all children at the same time (each honours its own pre-wait). */
 export type GroupCue = Base & { type: "group"; children: Cue[] };

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { encodeArtNet, encodeSacn, parseQuick, DmxOut, sacnHost } from "./dmx";
+import { encodeArtNet, encodeSacn, parseQuick, DmxOut, sacnHost, dmxAddr, dmxLabel, dmxSplit, universeCount, DMX_DEFAULTS } from "./dmx";
 
 describe("dmx", () => {
   it("Art-Net header, universe and data", () => {
@@ -32,5 +32,45 @@ describe("dmx", () => {
     const d = new DmxOut(); d.levels[5] = 100;
     d.run({ values: [{ ch: 1, v: 50 }], fade: 0, full: true }, 0);
     d.step(0); expect(d.levels[5]).toBe(0); expect(d.levels[1]).toBe(50);
+  });
+  it("allows 1 to 10 universes, and one for shows saved before", () => {
+    expect(universeCount(undefined)).toBe(1);
+    expect(universeCount(DMX_DEFAULTS)).toBe(1);
+    expect(universeCount({ universes: 10 })).toBe(10);
+    expect(universeCount({ universes: 11 })).toBe(10);
+    expect(universeCount({ universes: 0 })).toBe(1);
+  });
+  it("addresses channels per universe and keeps universe 1 unchanged", () => {
+    expect(dmxAddr(1, 5)).toBe(5);
+    expect(dmxAddr(2, 1)).toBe(513);
+    expect(dmxAddr(10, 512)).toBe(5120);
+    expect(dmxSplit(513)).toEqual({ u: 2, ch: 1 });
+    expect(dmxSplit(512)).toEqual({ u: 1, ch: 512 });
+    expect(dmxLabel(5)).toBe("5");
+    expect(dmxLabel(513)).toBe("2/1");
+  });
+  it("sends one frame per universe on consecutive universe numbers", () => {
+    const d = new DmxOut(); d.settings = { ...DMX_DEFAULTS, universe: 3, universes: 10 };
+    d.run({ values: [{ ch: 1, v: 10 }, { ch: dmxAddr(2, 1), v: 20 }, { ch: dmxAddr(10, 512), v: 30 }], fade: 0 }, 0);
+    const f = d.frames();
+    expect(f.map((x) => x.universe)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+    expect(f[0]!.data[18]).toBe(10); expect(f[1]!.data[18]).toBe(20); expect(f[9]!.data[18 + 511]).toBe(30);
+    expect(f[1]!.data[14]).toBe(3); // Art-Net universe 4 is 3 on the wire
+    expect(f[2]!.data[18]).toBe(0);
+  });
+  it("sACN multicast address follows each universe", () => {
+    const d = new DmxOut(); d.settings = { protocol: "sacn", host: "", universe: 1, hz: 40, universes: 2 };
+    expect(d.frames().map((x) => x.host)).toEqual(["239.255.0.1", "239.255.0.2"]);
+  });
+  it("a single-universe show sends exactly one frame", () => {
+    const d = new DmxOut();
+    expect(d.frames()).toHaveLength(1);
+  });
+  it("full scene and blackout reach every universe in use", () => {
+    const d = new DmxOut(); d.settings = { ...DMX_DEFAULTS, universes: 3 };
+    d.levels[dmxAddr(3, 7)] = 99;
+    d.run({ values: [{ ch: dmxAddr(2, 1), v: 50 }], fade: 0, full: true }, 0);
+    expect(d.levels[dmxAddr(3, 7)]).toBe(0); expect(d.levels[dmxAddr(2, 1)]).toBe(50);
+    d.blackout(0); expect(d.levels[dmxAddr(2, 1)]).toBe(0);
   });
 });
