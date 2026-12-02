@@ -1,5 +1,4 @@
 import { useNavigate } from "@tanstack/react-router";
-import { supabase } from "@/integrations/supabase/client";
 import { loadShow, saveShow, cloudSyncOn, setCloudSync } from "@/lib/show/localShows";
 import { rememberHandle, recallHandle, canWrite } from "@/lib/show/fileHandles";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -132,7 +131,6 @@ export function ShowControl({ showId }: { showId: string }) {
   useEffect(() => setShortcuts(loadShortcuts()), []);
   const scRef = useRef<{ map: ShortcutMap; add: (t: CueType) => void; mute: () => void; stop: () => void; save: () => void; backup: () => void; open: () => void; shift?: (d: -1 | 1) => void; findReplace?: () => void; toggleLock?: () => void }>({ map: DEFAULT_SHORTCUTS, add: () => {}, mute: () => {}, stop: () => {}, save: () => {}, backup: () => {}, open: () => {} });
   const [view, setView] = useState<ViewPrefs>(DEFAULT_VIEW);
-  const [viewOpen, setViewOpen] = useState(false);
   useEffect(() => { setView(loadView()); }, []);
   useEffect(() => applyTips(view.tips), [view.tips]);
   const toggleCol = (k: ColKey) => setView((v) => { const n = { ...v, [k]: !v[k] }; saveView(n); return n; });
