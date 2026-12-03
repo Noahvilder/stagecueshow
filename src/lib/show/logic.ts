@@ -5,6 +5,8 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const TYPE_LABEL: Record<CueType, string> = {
   audio: "Lyd",
+  video: "Video",
+  image: "Billede",
   midi: "MIDI",
   osc: "OSC",
   fade: "Fade",
@@ -18,6 +20,8 @@ export const TYPE_LABEL: Record<CueType, string> = {
 
 export const DEFAULT_TYPE_COLORS: Record<CueType, string> = {
   audio: "#22c55e",
+  video: "#06b6d4",
+  image: "#facc15",
   midi: "#3b82f6",
   osc: "#06b6d4",
   fade: "#f59e0b",
@@ -131,7 +135,7 @@ export function newCue(type: CueType, defaults?: Show["cueDefaults"]): Cue {
   if (!d) return raw;
   const merged = { ...raw, ...d, id: raw.id, type } as Cue;
   if (merged.type === "midi") merged.messages = merged.messages.map((m) => ({ ...m, id: uid() }));
-  if (merged.type === "audio") { merged.fileId = null; merged.fileName = ""; }
+  if (merged.type === "audio" || merged.type === "video" || merged.type === "image") { merged.fileId = null; merged.fileName = ""; }
   if (merged.type === "group") merged.children = [];
   return merged;
 }
@@ -148,6 +152,9 @@ function rawCue(type: CueType): Cue {
   switch (type) {
     case "audio":
       return { ...base, type, fileId: null, fileName: "", volume: 0, pan: 0, fadeIn: 0, fadeOut: 0, loop: false, outputId: "" };
+    case "video":
+    case "image":
+      return { ...base, type, fileId: null, fileName: "", fadeIn: 0, fadeOut: 0, duration: 0, loop: false, fit: "contain", muted: true, volume: 0, outputId: "" };
     case "midi":
       return { ...base, type, messages: [newMidiMsg()] };
     case "osc":

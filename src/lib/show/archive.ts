@@ -1,18 +1,10 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
 import type { Show } from "./types";
+import { audioRefs } from "./projectFolder";
 
-/** Collect every audio fileId in the show, including group children. */
+/** Shared traversal also includes visual media; keep the archive path compatible. */
 export function collectFileIds(show: Show): string[] {
-  const ids = new Set<string>();
-  const walk = (cues: any[]) => {
-    for (const c of cues) {
-      if (c.type === "audio" && c.fileId) ids.add(c.fileId);
-      if (c.type === "group" && Array.isArray(c.children)) walk(c.children);
-    }
-  };
-  for (const s of show.songs) walk(s.cues as any[]);
-  walk((show.cart ?? []) as any[]);
-  return [...ids];
+  return audioRefs(show).map((ref) => ref.fileId);
 }
 
 export function packArchive(show: Show, audio: Record<string, Uint8Array>): Uint8Array {

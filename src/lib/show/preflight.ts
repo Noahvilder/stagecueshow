@@ -6,8 +6,8 @@ export interface PreflightIssue { code: PreflightCode; cueId?: string; cueName?:
 
 const TEXT: Record<PreflightCode, string> = {
   empty: "Showet har ingen cues",
-  noFile: "Lyd-cue uden lydfil",
-  fileMissing: "Lydfilen findes ikke på denne computer",
+  noFile: "Cue uden mediefil",
+  fileMissing: "Mediefilen findes ikke på denne computer",
   badTarget: "Peger på et cue, der ikke findes længere",
   noTarget: "Intet mål valgt",
   oscIncomplete: "OSC mangler adresse, IP eller port",
@@ -32,7 +32,7 @@ export function preflight(show: Show, missingFileIds: string[]): PreflightIssue[
   const out: PreflightIssue[] = [];
   const add = (code: PreflightCode, c: Cue) => out.push({ code, cueId: c.id, cueName: c.name, text: TEXT[code] });
   for (const c of cues) {
-    if (c.type === "audio") { if (!c.fileId) add("noFile", c); else if (missing.has(c.fileId)) add("fileMissing", c); }
+    if (c.type === "audio" || c.type === "video" || c.type === "image") { if (!c.fileId) add("noFile", c); else if (missing.has(c.fileId)) add("fileMissing", c); }
     else if (c.type === "fade" || c.type === "stop" || c.type === "pause") {
       if (!c.target) add("noTarget", c); else if (c.target !== "all" && !ids.has(c.target)) add("badTarget", c);
     } else if (c.type === "osc") { if (!c.address || !c.host || !c.port) add("oscIncomplete", c); }

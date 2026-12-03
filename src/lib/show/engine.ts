@@ -1,3 +1,4 @@
+import { VisualOutput } from "./visual";
 import { sendOsc } from "./osc";
 import { dmx } from "./dmx";
 import { getAudio } from "./audioStore";
@@ -56,6 +57,10 @@ export interface ActiveRow {
 type AnyCtx = AudioContext & { setSinkId?: (id: string) => Promise<void> };
 
 export class Engine {
+  readonly visual = new VisualOutput();
+  private transportGeneration = 0;
+  openVisual() { this.visual.onError = (message) => this.onError(message); this.visual.open(); }
+  closeVisual() { this.visual.close(); }
   private ctxs = new Map<string, AudioContext>();
   private buffers = new Map<string, AudioBuffer>();
   private players = new Map<string, Player>();
@@ -322,6 +327,9 @@ export class Engine {
         const b = cue.fileId ? this.buffers.get(cue.fileId) : undefined;
         return cue.loop ? Infinity : b ? trimSpan(b.duration, cue.startTime, cue.endTime).len : 0;
       }
+      case "video":
+      case "image":
+        return this.visual.durationOf(cue);
       case "wait":
       case "fade":
       case "stop":
@@ -336,6 +344,10 @@ export class Engine {
   async execute(cue: Cue) {
     try {
       switch (cue.type) {
+        case "video":
+        case "image":
+          await this.visual.play(cue, this.resolveAudio(cue.outputId));
+          break;
         case "audio":
           await this.playAudio(cue);
           break;
@@ -354,11 +366,13 @@ export class Engine {
           this.targets(cue.target).forEach((p) => this.fade(p, dbToGain(cue.volume), cue.duration, cue.stopAfter));
           break;
         case "stop":
+          this.visual.stop(cue.target, cue.duration);
           this.targets(cue.target).forEach((p) =>
             cue.duration > 0 ? this.fade(p, 0, cue.duration, true) : this.removePlayer(p.cue.id),
           );
           break;
         case "pause":
+          this.visual.pause(cue.target);
           this.targets(cue.target).forEach((p) => this.togglePause(p));
           break;
         case "wait": {
@@ -378,8 +392,10 @@ export class Engine {
           });
           break;
       }
+      return true;
     } catch (e) {
       this.onError(`"${cue.name}": ${(e as Error).message}`);
+      return false;
     }
   }
 
@@ -397,9 +413,12 @@ export class Engine {
     this.unlock();
     const cue = flat[i];
     if (!cue) return;
+    const generation = this.transportGeneration;
     const run = async () => {
+      if (generation !== this.transportGeneration) return;
       this.pending.delete(cue.id);
-      await this.execute(cue);
+      const success = await this.execute(cue);
+      if (!success || generation !== this.transportGeneration) return;
       const next = flat[i + 1];
       if (!next || cue.follow === "manual") return;
       const delay = cue.follow === "withStart" ? cue.postWait : this.durationOf(cue) + cue.postWait;
@@ -413,6 +432,8 @@ export class Engine {
   }
 
   panic(fadeSec: number) {
+    ++this.transportGeneration;
+    this.visual.stop("all", fadeSec);
     this.timers.forEach(clearTimeout);
     this.timers.clear();
     this.pending.clear();
@@ -424,12 +445,13 @@ export class Engine {
   }
 
   stopCue(id: string) {
+    this.visual.stop(id);
     this.pending.forEach((p, k) => { if (p.cueId === id) this.pending.delete(k); });
     this.removePlayer(id);
   }
 
   snapshot(): ActiveRow[] {
-    const rows: ActiveRow[] = [];
+    const rows: ActiveRow[] = this.visual.snapshot();
     const now = performance.now();
     this.pending.forEach((p, k) =>
       rows.push({ key: "pre" + k, cueId: p.cueId, name: p.name, type: p.type, state: "pre", elapsed: (now - p.start) / 1000, duration: p.dur }),

@@ -8,9 +8,9 @@ import { Engine, listAudioOutputs, type ActiveRow } from "@/lib/show/engine";
 import { putAudio, getAudio } from "@/lib/show/audioStore";
 import { downloadBlob, renderClickVideo, safeName } from "@/lib/show/clickExport";
 import { collectFileIds, packArchive, unpackArchive } from "@/lib/show/archive";
-import { AUDIO_DIR, SHOW_FILE, audioRefs, diskNames, matchFiles, type AudioRef } from "@/lib/show/projectFolder";
+import { AUDIO_DIR, AUDIO_EXT, isMediaFile, SHOW_FILE, audioRefs, diskNames, matchFiles, type AudioRef } from "@/lib/show/projectFolder";
 import {
-  DEFAULT_TYPE_COLORS, TYPE_LABEL, cueColor, emptyShow, flatten, fmt, fmtTime, moveCue, moveSong, insertCue, shiftCue,
+  DEFAULT_TYPE_COLORS, TYPE_LABEL, deepCues, cueColor, emptyShow, flatten, fmt, fmtTime, moveCue, moveSong, insertCue, shiftCue,
   newCue, cueAsDefault, newMidiMsg, MIDI_KINDS, midiKindInfo, noteName, nextStandbyIndex, parseShow, uid,
 } from "@/lib/show/logic";
 import type { Cue, CueType, MidiKind, MidiMsg, Show } from "@/lib/show/types";
@@ -57,6 +57,7 @@ import { readWorkspaceMode, saveGuidedCue, workspacePlayback, type WorkspaceMode
 import { BandPanel } from "./BandPanel";
 import { SpeakerTimer, type SpeakerRun } from "./SpeakerTimer";
 import { DmxWorkspace } from "./DmxWorkspace";
+import { VisualCueEditor } from "./VisualCueEditor";
 import { editDmxCue } from "@/lib/show/dmxWorkspace";
 
 type WinKey = "stage" | "transport" | "list" | "inspector" | "pedal" | "remote" | "midimon" | "cart" | "dmx";
@@ -81,8 +82,8 @@ const simpleWins = (): Record<WinKey, WinState> => {
 };
 const WIN_TITLES: Record<WinKey, string> = { stage: "Scene", transport: "Transport", list: "Setliste", inspector: "Inspector", pedal: "MIDI-controller", remote: "Telefon", midimon: "MIDI Monitor", cart: "Lydbræt (jingles)", dmx: "DMX Monitor" };
 
-const TYPES: CueType[] = ["audio", "midi", "osc", "fade", "stop", "pause", "wait", "memo", "dmx", "group"];
-const CHILD_TYPES: CueType[] = ["audio", "midi", "osc", "fade", "stop", "pause", "wait", "memo", "dmx"];
+const TYPES: CueType[] = ["audio", "video", "image", "midi", "osc", "fade", "stop", "pause", "wait", "memo", "dmx", "group"];
+const CHILD_TYPES: CueType[] = ["audio", "video", "image", "midi", "osc", "fade", "stop", "pause", "wait", "memo", "dmx"];
 
 type Output = { id: string; label: string };
 
@@ -212,6 +213,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     }
     return engineRef.current;
   };
+
+  useEffect(() => () => { engineRef.current?.panic(0); engineRef.current?.closeVisual(); }, []);
 
   const withLayout = (): Show => ({ ...show, layout: { wins: Object.fromEntries(Object.entries(wins).map(([k, v]) => [k, { ...v, popped: false }])), snap, goGuard, timeMode, timeFmt, noteSize, pedals } });
   const flat = useMemo(() => flatten(show), [show]);
@@ -461,7 +464,6 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   };
   const [clickOpen, setClickOpen] = useState(false);
   const [tcOpen, setTcOpen] = useState(false);
-  const AUDIO_EXT = /\.(mp3|wav|aiff?|flac|m4a|ogg|aac|opus)$/i;
   const [fileDrop, setFileDrop] = useState<string | null>(null);
   const isFileDrag = (e: import("react").DragEvent) => !drag.current && Array.from(e.dataTransfer.types).includes("Files");
   /** Audio files dragged in from Explorer become audio cues in the song they land on. */
@@ -554,7 +556,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const scanDir = async (dir: any, depth = 0): Promise<{ name: string; get: () => Promise<Blob> }[]> => {
     const out: { name: string; get: () => Promise<Blob> }[] = [];
     for await (const [name, h] of dir.entries()) {
-      if (h.kind === "file" && /\.(wav|mp3|aiff?|flac|ogg|m4a|aac)$/i.test(name)) out.push({ name, get: () => h.getFile() });
+      if (h.kind === "file" && isMediaFile(name)) out.push({ name, get: () => h.getFile() });
       else if (h.kind === "directory" && depth < 3) out.push(...(await scanDir(h, depth + 1)));
     }
     return out;
@@ -790,7 +792,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: "Tilbage til shows", onClick: () => { engine().panic(0); navigate({ to: guest ? "/" : "/hub" }); } },
         ] },
         { label: "Rediger", items: [
-          ...(["audio", "midi", "osc", "fade", "stop", "memo", "dmx", "group"] as CueType[]).map((t) => ({ label: `Nyt ${t}-cue`, onClick: () => addCue(t), disabled: locked })),
+          ...(["audio", "video", "image", "midi", "osc", "fade", "stop", "memo", "dmx", "group"] as CueType[]).map((t) => ({ label: `Nyt ${t}-cue`, onClick: () => addCue(t), disabled: locked })),
           "sep",
           { label: "🔍 Find & erstat…", keys: "Ctrl+H", onClick: () => setFrOpen(true), disabled: locked },
           "sep",
@@ -798,6 +800,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: "🛡️ Tjek show før start", onClick: () => void runPreflight() },
         ] },
         { label: "Værktøjer", items: [
+          { label: "Projektor / skærm", onClick: () => { try { engine().openVisual(); } catch (error) { setError((error as Error).message); } } },
           { label: "⏱️ Click / Optælling…", onClick: () => setClickOpen(true), disabled: locked },
           { label: "🕒 Timecode (MTC / LTC)…", onClick: () => setTcOpen(true) },
           { label: "💡 DMX Monitor", onClick: () => { setWin("dmx", { open: true, min: false }); focusWin("dmx"); } },
@@ -1128,6 +1131,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
             <div className="text-muted-foreground">🔒 Showet er låst til live. Tryk Ctrl+L eller "Lås show" for at redigere.</div>
           ) : selected ? (
             <Inspector
+              onOpenVisual={() => { try { engine().openVisual(); } catch (error) { setError((error as Error).message); } }}
               loadAudio={(fid, out) => engine().decoded(fid, out)}
               key={selected.id}
               cue={selected}
@@ -1142,7 +1146,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
               onFile={async (f) => {
                 const id = uid();
                 await putAudio(id, f);
-                updateCue(selected.id, { fileId: id, fileName: f.name, name: selected.name === "Lyd" ? f.name.replace(/\.[^.]+$/, "") : selected.name } as Partial<Cue>);
+                updateCue(selected.id, { fileId: id, fileName: f.name, name: selected.name === TYPE_LABEL[selected.type] ? f.name.replace(/\.[^.]+$/, "") : selected.name } as Partial<Cue>);
               }}
               onTestMidi={(m) => engine().sendMidi(m)}
               needPro={needPro}
@@ -1211,12 +1215,12 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       {guide && !locked && <CueWizard show={show} initial={guide.cue} editing={guide.editing} sceneId={guide.sceneId} onClose={() => setGuide(null)} allowType={(t) => t !== "group" || needPro("group")}
         onSave={async (draft, file, sceneId) => {
           let cue = draft;
-          if (file && draft.type === "audio") { const id = uid(); await putAudio(id, file); cue = { ...draft, fileId: id, fileName: file.name }; }
+          if (file && (draft.type === "audio" || draft.type === "video" || draft.type === "image")) { const id = uid(); await putAudio(id, file); cue = { ...draft, fileId: id, fileName: file.name }; }
           setShow((s) => saveGuidedCue(s, cue, guide.editing, selectedId, sceneId));
           setSelectedId(cue.id); setSelectedSongId(sceneId); if (!guide.editing) { setStandbyId(cue.id); trackFeature(`cue.${cue.type}`); }
         }}
         renderNotes={(cue, change) => <MonitorNotes cue={cue} monitors={show.monitors ?? []} onChange={change} />}
-        renderSettings={(cue, change, onFile) => <Inspector cue={cue} show={show} flat={flat} midiPorts={midiPorts} outputs={outputs} guidedSection="type" onChange={change} onFile={onFile}
+        renderSettings={(cue, change, onFile) => <Inspector onOpenVisual={() => { try { engine().openVisual(); } catch (error) { setError((error as Error).message); } }} cue={cue} show={show} flat={flat} midiPorts={midiPorts} outputs={outputs} guidedSection="type" onChange={change} onFile={onFile}
           onDelete={() => {}} onStandby={() => {}} onFire={() => engine().execute(cue)} onTestMidi={(m) => engine().sendMidi(m)} needPro={needPro}
           loadAudio={(fid, out) => engine().decoded(fid, out)} channelCount={(out) => engine().channelCount(out)}
           testTone={(out, ch, mono) => { void engine().testTone(out, ch, mono); }}
@@ -1275,6 +1279,9 @@ function summary(c: Cue, ports: string[], show?: Show): string {
   switch (c.type) {
     case "group":
       return `${c.children.length} cues samtidig: ${c.children.map((x) => x.name).join(", ")}`;
+    case "video":
+    case "image":
+      return `${c.fileName || "ingen fil"} · ${c.type === "image" ? c.duration > 0 ? `${c.duration}s` : "behold" : c.loop ? "loop" : "video"}`;
     case "audio":
       return `${c.fileName || "ingen fil"} · ${c.volume}dB${c.loop ? " · loop" : ""}`;
     case "midi":
@@ -1398,8 +1405,8 @@ function TargetSelect({ value, flat, onChange }: { value: string; flat: Cue[]; o
   const tr = useTrApp();
   return (
     <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
-      <option value="all">{tr("Alle lyd-cues")}</option>
-      {flat.filter((c) => c.type === "audio").map((c) => (
+      <option value="all">{tr("Alle lyd- og billedcues")}</option>
+      {deepCues(flat).filter((c) => c.type === "audio" || c.type === "video" || c.type === "image").map((c) => (
         <option key={c.id} value={c.id}>{c.name}</option>
       ))}
     </select>
@@ -1429,6 +1436,7 @@ function ClickExport({ fileId, name, click }: { fileId: string; name: string; cl
 function Inspector(props: {
   cue: Cue; show: Show; flat: Cue[]; midiPorts: string[]; outputs: Output[];
   onChange: (p: Partial<Cue>) => void; onDelete: () => void; onStandby: () => void; onFire: () => void;
+  onOpenVisual: () => void;
   onFile: (f: File) => void; onTestMidi: (m: MidiMsg) => void;
   loadAudio: (fileId: string, outputId: string) => Promise<AudioBuffer>;
   needPro: (f: ProFeature) => boolean;
@@ -1444,7 +1452,7 @@ function Inspector(props: {
   const { cue, show, flat, midiPorts, outputs, onChange } = props;
   const set = (p: Record<string, unknown>) => onChange(p as Partial<Cue>);
   const tr = useTrApp();
-  const typeTab: Record<string, string> = { audio: "🔊 Lyd", midi: "🎹 MIDI", osc: "🌐 OSC", fade: "📉 Fade", stop: "⏹ Stop", pause: "⏸ Pause", wait: "⏱ Vent", memo: "📝 Tekst", dmx: "💡 Lys", group: "🗂 Gruppe" };
+  const typeTab: Record<string, string> = { video: "Video", image: "Billede", audio: "🔊 Lyd", midi: "🎹 MIDI", osc: "🌐 OSC", fade: "📉 Fade", stop: "⏹ Stop", pause: "⏸ Pause", wait: "⏱ Vent", memo: "📝 Tekst", dmx: "💡 Lys", group: "🗂 Gruppe" };
   const [tab, setTab] = useState<"type" | "general" | "notes">("type");
   const tabs: [typeof tab, string][] = [["type", typeTab[cue.type] ?? "Cue"], ["general", "⚙️ Generelt"], ["notes", "📋 Noter & monitor"]];
   return (
@@ -1627,6 +1635,7 @@ function Inspector(props: {
         <Field label="Mål (pause/genoptag)"><TargetSelect value={cue.target} flat={flat} onChange={(v) => set({ target: v })} /></Field>
       )}
       {cue.type === "wait" && <Field label="Varighed (s)"><Num value={cue.duration} onChange={(n) => set({ duration: Math.max(0, n) })} /></Field>}
+      {(cue.type === "video" || cue.type === "image") && <VisualCueEditor cue={cue} onChange={(patch) => onChange(patch as Partial<Cue>)} onFile={props.onFile} onOpen={props.onOpenVisual} outputs={outputs} />}
       {cue.type === "dmx" && <DmxCueEditor cue={cue} show={show} set={(p) => set(p)} onFire={props.onFire} />}
       {cue.type === "memo" && (
         <Field label="Tekst (vises stort i standby)">
@@ -1692,7 +1701,7 @@ function GroupEditor(props: Parameters<typeof Inspector>[0] & { cue: Extract<Cue
             onFile={async (f) => {
               const id = uid();
               await putAudio(id, f);
-              upd(child.id, { fileId: id, fileName: f.name, name: child.name === "Lyd" ? f.name.replace(/\.[^.]+$/, "") : child.name } as Partial<Cue>);
+              upd(child.id, { fileId: id, fileName: f.name, name: child.name === TYPE_LABEL[child.type] ? f.name.replace(/\.[^.]+$/, "") : child.name } as Partial<Cue>);
             }}
           />
         </div>

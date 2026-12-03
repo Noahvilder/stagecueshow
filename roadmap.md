@@ -12,7 +12,16 @@
 - [x] Modul 1: Sprogmenu og sprogvælger i Generelt; skift og genåbning afprøvet. Nogle eksisterende tekster mangler fortsat oversættelse.
 - [x] OSC-cues og virtuel MIDI-port-genkendelse.
 - [x] Lokal Wi-Fi-scenemonitor uden internet (v0.1.4).
-- [ ] ASIO-lyd (venter: stor ombygning af lydmotoren, egen version).
+- [x] Release: Video- og billed-cues med projektor/skærm-output, fades, lokal lagring og backup; billed- og video-GO samt Stop alt afprøvet i gæstedemo og almindeligt show på testkonto; gemning/genåbning og mobil 390px kontrolleret, 163 tests består.
+- [ ] Release: Video-output i Windows-appen og på fysisk projektor (kræver ny Windows-build og ejerens udstyr).
+- [ ] Release: Udvidede gruppe-/playlisteforløb; samtidige grupper findes allerede.
+- [ ] Release: Fixture-profiler og lokal import med åbne/licenserede formater.
+- [ ] ASIO-lyd: færdiggør eksisterende integration og verificér på Windows (kræver lydkort).
+- [ ] Release: Verificér eksisterende Hot-Standby og færdiggør tracking/failover på to PC'er.
+- [ ] Release: Konverteringssporing med samtykke (venter på valg af annoncesystem og tracking-ID).
+- [ ] Release: Resterende oversættelser, samlet regressionstest og ny Windows-udgivelse.
+- [ ] Release: Fysisk DMX-, ASIO- og to-PC-test (kræver ejerens udstyr).
+- [ ] Release: Udgiv hjemmesiden efter samlet godkendelse.
 - [ ] Eksterne links i systembrowser (kræver opener-plugin i ny .exe-build).
 - [x] Opdater vilkår og installationslicens: lysstyring, sikkerhed, offline-brug, netværk og Art-Net-kreditering; Gratis/Pro uændret.
 - [x] Visuel opgradering: højere kontrast og tynde skillelinjer i menuer, indstillinger og cue-faner; 117 tests består og menu afprøvet separat.
@@ -22,7 +31,7 @@
 - [x] Fase 3: Lydbræt i fuldskærm (store pads, nedtælling, Stop alle, taltaster 1-0); tests består, ikke afprøvet visuelt.
 - [x] Fase 4: Talertimer og faste afviklingsknapper, også på scenemonitor (ikke afprøvet på telefon).
 - [x] Selvstændig DMX-arbejdsflade: faders, gitter, cue-redigering og test af kanal 10/512 afprøvet i browseren; fysisk output kræver Windows og DMX-udstyr.
-- [ ] Lokal fixture-import (næste særskilte opgave; format og filrettigheder skal afklares inden import bygges).
+
 - [x] Demo-show med indbygget lyd og lys, velkomst-guide i tre trin og genvejsoversigt på ?; afprøvet i pulten.
 - [x] Modul 1: Browserprøve uden login med lokal demo; GO, gemning og adskillelse fra kontoens shows afprøvet.
 - [x] Modul 1: 10 DMX-universer testet; kanal 10/512 programmeret og afprøvet i browseren. Deaktivering rydder niveauer og fades; fysisk Windows/DMX-output mangler hardwaretest.
@@ -31,4 +40,4 @@
 - [x] Prepare six branded authentication emails and sender integration.
 - [x] Use the requested root-domain sender address while preserving managed delivery and support replies.
 - [ ] Diagnose Zoho SPF warning (waiting for screenshot with Zoho's recommended record; one SPF record is already publicly present).
-- [ ] Activate custom email sending (waiting for sender-domain DNS verification and publishing); verify delivery afterward.
+- [x] Custom email sending activated; owner confirmed system mail and contact mail arrive outside spam.

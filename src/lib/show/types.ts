@@ -62,6 +62,21 @@ export type AudioCue = Base & {
   eqHigh?: number;
 };
 export type MidiCue = Base & { type: "midi"; messages: MidiMsg[] };
+/** Local visual media, displayed in the manually opened projector window. */
+export type VisualCue = Base & {
+  type: "video" | "image";
+  fileId: string | null;
+  fileName: string;
+  fadeIn: number;
+  fadeOut: number;
+  /** Images: seconds on screen; zero holds until replaced or stopped. */
+  duration: number;
+  loop: boolean;
+  fit: "contain" | "cover";
+  muted: boolean;
+  volume: number;
+  outputId: string;
+};
 export type OscCue = Base & { type: "osc"; host: string; port: number; address: string; args: string };
 export type FadeCue = Base & {
   type: "fade";
@@ -83,7 +98,7 @@ export interface DmxSettings { protocol: "artnet" | "sacn"; host: string; univer
 /** Fires all children at the same time (each honours its own pre-wait). */
 export type GroupCue = Base & { type: "group"; children: Cue[] };
 
-export type Cue = AudioCue | MidiCue | OscCue | FadeCue | StopCue | PauseCue | WaitCue | MemoCue | DmxCue | GroupCue;
+export type Cue = AudioCue | VisualCue | MidiCue | OscCue | FadeCue | StopCue | PauseCue | WaitCue | MemoCue | DmxCue | GroupCue;
 export type CueType = Cue["type"];
 
 /** Soundboard pad: an audio cue fired outside the cue list, with its own output. */

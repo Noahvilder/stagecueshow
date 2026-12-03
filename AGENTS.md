@@ -26,3 +26,6 @@
 
 - Browser demos use a public /demo route and isolated tab-local guest storage; never bypass account guards, query licenses, sync guest shows, or mount RemoteHost for guests, so trials cannot affect account data.
 - Both DMX editors use captureDmx with full-scene and label preservation; output and preflight share activeDmxAddress and deactivation clears inactive levels/fades to prevent stale output.
+
+- Visual cues share the local blob store and media-reference traversal with audio; retain historical archive paths and folder maps so backups remain compatible.
+- Each console engine owns one manually opened visual-output window; GO never opens popups, stop/panic cancels pending media loads, and media errors must not advance auto-follow.

@@ -1,0 +1,166 @@
+import { getAudio } from "./audioStore";
+import { dbToGain } from "./logic";
+import type { VisualCue } from "./types";
+import type { ActiveRow } from "./engine";
+
+interface Layer {
+  cue: VisualCue; element: HTMLVideoElement | HTMLImageElement; url: string;
+  started: number; offset: number; paused: boolean; duration: number;
+  fade: Animation | null; stopping: boolean;
+}
+
+export function visualDuration(cue: VisualCue, videoDuration = 0): number {
+  if (cue.type === "image") return cue.duration > 0 ? cue.duration : Infinity;
+  return cue.loop ? Infinity : videoDuration;
+}
+
+/** One explicitly opened display per console; no browser globals at module load. */
+export class VisualOutput {
+  private display: Window | null = null;
+  private layer: Layer | null = null;
+  private generation = 0;
+  private requestedId: string | null = null;
+  private tick: ReturnType<typeof setInterval> | null = null;
+  private durations = new Map<string, number>();
+  onError: (message: string) => void = () => {};
+
+  open() {
+    if (this.display && !this.display.closed) { this.display.focus(); return; }
+    const display = window.open("", "stagecueshow-projection", "popup,width=960,height=540");
+    if (!display) throw new Error("Tillad pop op-vinduer for at åbne projektor/skærm.");
+    this.display = display;
+    const doc = display.document;
+    doc.title = "StageCueShow · Projektor / skærm";
+    doc.body.replaceChildren();
+    const style = doc.createElement("style");
+    doc.documentElement.style.setProperty("--projection", getComputedStyle(document.documentElement).getPropertyValue("--projection"));
+    style.textContent = "html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--projection)}img,video{position:absolute;inset:0;width:100%;height:100%;background:var(--projection)}";
+    doc.head.append(style);
+    doc.body.addEventListener("dblclick", () => {
+      if (doc.fullscreenElement) void doc.exitFullscreen().catch(() => {});
+      else void doc.documentElement.requestFullscreen().catch(() => {});
+    });
+    display.addEventListener("pagehide", () => {
+      this.stop("all"); this.display = null;
+      if (this.tick) clearInterval(this.tick);
+      this.tick = null;
+    });
+    if (this.tick) clearInterval(this.tick);
+    this.tick = setInterval(() => {
+      const l = this.layer;
+      if (this.display?.closed) {
+        this.stop("all"); this.display = null;
+        if (this.tick) clearInterval(this.tick);
+        this.tick = null;
+        this.onError("Projektor/skærm blev lukket.");
+        return;
+      }
+      if (l?.cue.type === "video") {
+        const opacity = Number(this.display?.getComputedStyle(l.element).opacity ?? 1);
+        (l.element as HTMLVideoElement).volume = Math.min(1, dbToGain(l.cue.volume)) * opacity;
+      }
+      if (!l || l.paused || l.stopping || !Number.isFinite(l.duration)) return;
+      const remaining = l.duration - this.elapsed(l);
+      if (remaining <= Math.max(0, l.cue.fadeOut)) this.stop(l.cue.id, Math.max(0, remaining));
+    }, 40);
+  }
+
+  isOpen() { return !!this.display && !this.display.closed; }
+  durationOf(cue: VisualCue) { return visualDuration(cue, cue.fileId ? this.durations.get(cue.fileId) ?? 0 : 0); }
+
+  async play(cue: VisualCue, audioOutput: string) {
+    if (!this.isOpen()) throw new Error("Åbn projektor/skærm under Værktøjer før GO.");
+    if (!cue.fileId) throw new Error("Ingen mediefil valgt.");
+    const generation = ++this.generation;
+    this.requestedId = cue.id;
+    const blob = await getAudio(cue.fileId);
+    if (generation !== this.generation) return;
+    if (!blob) throw new Error("Mediefilen mangler på denne computer.");
+    const doc = this.display?.document;
+    if (!doc) return;
+    const element = cue.type === "video" ? doc.createElement("video") : doc.createElement("img");
+    const url = URL.createObjectURL(blob);
+    try {
+      await new Promise<void>((resolve, reject) => {
+        const timeout = setTimeout(() => finish(new Error("Mediefilen kunne ikke åbnes.")), 15000);
+        const finish = (error?: Error) => {
+          clearTimeout(timeout); element.onload = null; element.onerror = null;
+          if (element.tagName === "VIDEO") (element as HTMLVideoElement).onloadedmetadata = null;
+          error ? reject(error) : resolve();
+        };
+        element.onerror = () => finish(new Error("Medieformatet understøttes ikke på denne computer."));
+        if (cue.type === "video") {
+          const video = element as HTMLVideoElement;
+          video.preload = "auto"; video.playsInline = true;
+          video.onloadedmetadata = () => finish();
+        } else element.onload = () => finish();
+        element.src = url;
+      });
+      if (generation !== this.generation || !this.isOpen()) { this.release(element, url); return; }
+      if (cue.type === "video") {
+        const video = element as HTMLVideoElement;
+        this.durations.set(cue.fileId, video.duration);
+        video.loop = cue.loop; video.muted = cue.muted;
+        video.volume = Math.min(1, dbToGain(cue.volume));
+        const sink = video as HTMLVideoElement & { setSinkId?: (id: string) => Promise<void> };
+        if (!cue.muted && audioOutput) {
+          if (!sink.setSinkId || audioOutput.startsWith("asio:")) throw new Error("Denne videolydudgang understøttes ikke; vælg en Windows-udgang eller slå videolyd fra.");
+          await sink.setSinkId(audioOutput);
+        }
+        if (generation !== this.generation) { this.release(element, url); return; }
+        await video.play();
+      }
+      if (generation !== this.generation) { this.release(element, url); return; }
+      const previous = this.layer;
+      element.style.objectFit = cue.fit;
+      doc.body.append(element);
+      const duration = this.durationOf(cue);
+      const layer: Layer = { cue, element, url, started: performance.now(), offset: 0, paused: false, duration, fade: null, stopping: false };
+      this.layer = layer;
+      if (cue.fadeIn > 0) layer.fade = element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: cue.fadeIn * 1000, fill: "forwards" });
+      if (previous) this.dispose(previous);
+    } catch (error) { this.release(element, url); throw error; }
+    finally { if (generation === this.generation) this.requestedId = null; }
+  }
+
+  private elapsed(l: Layer) {
+    if (l.cue.type === "video") return (l.element as HTMLVideoElement).currentTime;
+    return l.offset + (l.paused ? 0 : (performance.now() - l.started) / 1000);
+  }
+  private release(element: HTMLImageElement | HTMLVideoElement, url: string) {
+    if (element.tagName === "VIDEO") { const video = element as HTMLVideoElement; video.pause(); video.removeAttribute("src"); video.load(); }
+    element.remove(); URL.revokeObjectURL(url);
+  }
+  private dispose(l: Layer) { l.fade?.cancel(); this.release(l.element, l.url); }
+  stop(target = "all", seconds = 0) {
+    if (target === "all" || target === this.requestedId) { ++this.generation; this.requestedId = null; }
+    const l = this.layer;
+    if (!l || (target !== "all" && target !== l.cue.id)) return;
+    const clear = () => { if (this.layer === l) this.layer = null; this.dispose(l); };
+    if (seconds <= 0 || l.paused) return clear();
+    l.stopping = true;
+    const opacity = this.display?.getComputedStyle(l.element).opacity ?? "1";
+    l.fade?.cancel();
+    l.fade = l.element.animate([{ opacity }, { opacity: 0 }], { duration: seconds * 1000, fill: "forwards" });
+    void l.fade.finished.then(clear).catch(() => {});
+  }
+  pause(target: string) {
+    const l = this.layer;
+    if (!l || l.stopping || (target !== "all" && target !== l.cue.id)) return;
+    if (l.cue.type === "video") {
+      const v = l.element as HTMLVideoElement;
+      if (l.paused) void v.play().catch(() => this.onError("Videolyd blev blokeret; tillad afspilning i projektorvinduet.")); else v.pause();
+    } else { l.offset = this.elapsed(l); l.started = performance.now(); }
+    l.paused = !l.paused;
+    if (l.paused) l.fade?.pause(); else l.fade?.play();
+  }
+  snapshot(): ActiveRow[] {
+    const l = this.layer;
+    return l ? [{ key: l.cue.id, cueId: l.cue.id, name: l.cue.name, type: l.cue.type, state: l.paused ? "paused" : "run", elapsed: this.elapsed(l), duration: Number.isFinite(l.duration) ? l.duration : null }] : [];
+  }
+  close() {
+    this.stop();
+    if (this.tick) clearInterval(this.tick);
+    this.tick = null; this.display?.close(); this.display = null;
+  }
+}

@@ -4,6 +4,18 @@ import { LANGS, detectLang, type Lang } from "@/lib/site/i18n";
 /** The console is written in Danish; this maps Danish UI strings to the other languages. */
 type Row = [en: string, de: string, fr: string, es: string, sv: string, no: string];
 const D: Record<string, Row> = {
+  "Billede": ["Image", "Bild", "Image", "Imagen", "Bild", "Bilde"],
+  "Videofil": ["Video file", "Videodatei", "Fichier vidéo", "Archivo de vídeo", "Videofil", "Videofil"],
+  "Billedfil": ["Image file", "Bilddatei", "Fichier image", "Archivo de imagen", "Bildfil", "Bildefil"],
+  "Projektor / skærm": ["Projector / display", "Projektor / Bildschirm", "Projecteur / écran", "Proyector / pantalla", "Projektor / skärm", "Projektor / skjerm"],
+  "Billedtilpasning": ["Image fit", "Bildanpassung", "Ajustement de l'image", "Ajuste de imagen", "Bildanpassning", "Bildetilpasning"],
+  "Hele billedet": ["Fit whole image", "Ganzes Bild", "Image entière", "Imagen completa", "Hela bilden", "Hele bildet"],
+  "Fyld skærmen": ["Fill display", "Bildschirm füllen", "Remplir l'écran", "Llenar pantalla", "Fyll skärmen", "Fyll skjermen"],
+  "Visningstid (s, 0 = behold)": ["Display time (s, 0 = hold)", "Anzeigedauer (s, 0 = halten)", "Durée (s, 0 = maintenir)", "Duración (s, 0 = mantener)", "Visningstid (s, 0 = behåll)", "Visningstid (s, 0 = behold)"],
+  "Videolyd": ["Video audio", "Videoton", "Son de la vidéo", "Audio del vídeo", "Videoljud", "Videolyd"],
+  "Videolydudgang": ["Video audio output", "Videotonausgang", "Sortie audio vidéo", "Salida de audio de vídeo", "Videoljudutgång", "Videolydutgang"],
+  "Alle lyd- og billedcues": ["All audio and visual cues", "Alle Audio- und Bild-Cues", "Tous les cues audio et visuels", "Todos los cues de audio y visuales", "Alla ljud- och bildcues", "Alle lyd- og bildecues"],
+
   "Gæst · gemt i denne fane": ["Guest · saved in this tab", "Gast · in diesem Tab gespeichert", "Invité · enregistré dans cet onglet", "Invitado · guardado en esta pestaña", "Gäst · sparat i den här fliken", "Gjest · lagret i denne fanen"],
   "Tilbage": ["Back", "Zurück", "Retour", "Atrás", "Tillbaka", "Tilbake"],
   "Velkomst-guide": ["Welcome guide", "Willkommens-Guide", "Guide de bienvenue", "Guía de bienvenida", "Välkomstguide", "Velkomstguide"],

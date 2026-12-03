@@ -8,7 +8,7 @@ import type { Cue, CueType, Show } from "@/lib/show/types";
 
 const STEPS = ["Cue-type", "Navn & stikord", "Indstillinger", "Afvikling", "Oversigt"];
 const INPUT = "w-full rounded border border-input bg-background px-3 py-2 text-sm";
-const TYPES: CueType[] = ["audio", "midi", "osc", "fade", "stop", "pause", "wait", "memo", "dmx", "group"];
+const TYPES: CueType[] = ["audio", "video", "image", "midi", "osc", "fade", "stop", "pause", "wait", "memo", "dmx", "group"];
 
 export function CueWizard(props: {
   show: Show; initial: Cue | null; sceneId: string; editing: boolean;

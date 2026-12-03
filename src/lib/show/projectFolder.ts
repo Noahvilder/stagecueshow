@@ -1,5 +1,9 @@
 import type { Lang } from "@/lib/site/i18n";
-import type { Show } from "./types";
+import type { Cue, Show } from "./types";
+
+export const AUDIO_EXT = /\.(mp3|wav|aiff?|flac|m4a|ogg|aac|opus)$/i;
+export const VISUAL_EXT = /\.(mp4|webm|mov|m4v|png|jpe?g|webp|gif|avif)$/i;
+export const isMediaFile = (name: string) => AUDIO_EXT.test(name) || VISUAL_EXT.test(name);
 
 /** Audio sub-folder name per app language. */
 export const AUDIO_DIR: Record<Lang, string> = {
@@ -9,17 +13,18 @@ export const SHOW_FILE = "show.stagecue.json";
 
 export interface AudioRef { fileId: string; fileName: string }
 
-/** Every audio cue's file reference (incl. group children), one per fileId. */
+/** Every local media reference, including group children and soundboard pads.
+ * The historical audio folder/name map is retained for archive compatibility. */
 export function audioRefs(show: Show): AudioRef[] {
   const out = new Map<string, string>();
-  const walk = (cues: any[]) => {
+  const walk = (cues: Cue[]) => {
     for (const c of cues) {
-      if (c.type === "audio" && c.fileId) out.set(c.fileId, c.fileName || c.fileId);
+      if ((c.type === "audio" || c.type === "video" || c.type === "image") && c.fileId) out.set(c.fileId, c.fileName || c.fileId);
       if (c.type === "group" && Array.isArray(c.children)) walk(c.children);
     }
   };
-  for (const s of show.songs) walk(s.cues as any[]);
-  walk((show.cart ?? []) as any[]);
+  for (const s of show.songs) walk(s.cues);
+  walk(show.cart ?? []);
   return [...out].map(([fileId, fileName]) => ({ fileId, fileName }));
 }
 

@@ -43,6 +43,7 @@ export function saveGuidedCue(show: Show, cue: Cue, editing: boolean, selectedId
 export function guidedCueError(cue: Cue, pendingAudio = false): string | null {
   if (!cue.name.trim()) return "Giv cuet et navn.";
   if (cue.type === "audio" && !cue.fileId && !pendingAudio) return "Vælg en lydfil.";
+  if ((cue.type === "video" || cue.type === "image") && !cue.fileId && !pendingAudio) return "Vælg en mediefil.";
   if (cue.type === "midi" && (!cue.messages.length || cue.messages.some((m) => !m.port))) return "Vælg en MIDI-udgang til hver besked.";
   if (cue.type === "osc" && (!cue.host.trim() || !cue.address.startsWith("/") || cue.port < 1 || cue.port > 65535)) return "Angiv IP, port og en OSC-adresse, der starter med /.";
   if (cue.type === "dmx" && !cue.values.length && !cue.full) return "Tilføj mindst én lyskanal, eller vælg hel scene.";
