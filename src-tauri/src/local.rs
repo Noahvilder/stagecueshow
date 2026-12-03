@@ -43,7 +43,7 @@ fn viewer(stream: TcpStream, shared: State) -> std::io::Result<()> {
     loop {
         let (v, s) = { let g = shared.lock().unwrap(); (g.version, g.state.clone()) };
         tick += 1;
-        if (v != seen || tick % 8 == 0) && !s.is_empty() {
+        if (v != seen || tick % 4 == 0) && !s.is_empty() {
             if ws.send(tungstenite::Message::text(s)).is_err() { break; }
             seen = v;
         }

@@ -95,8 +95,16 @@ export type DmxCue = Base & { type: "dmx"; fade: number; values: { ch: number; v
 /** `universe` is the first universe on the wire; `universes` (1-10) is how many consecutive ones are sent. */
 export interface DmxSettings { protocol: "artnet" | "sacn"; host: string; universe: number; hz: number; universes?: number }
 
-/** Fires all children at the same time (each honours its own pre-wait). */
-export type GroupCue = Base & { type: "group"; children: Cue[] };
+/** Group: "parallel" (default) fires all children on GO; "sequence" and "shuffle" play them one after another as a playlist. */
+export type GroupCue = Base & {
+  type: "group";
+  children: Cue[];
+  mode?: "parallel" | "sequence" | "shuffle";
+  /** Playlist only: start again after the last item. */
+  loop?: boolean;
+  /** Playlist only: seconds of silence between items. */
+  gap?: number;
+};
 
 export type Cue = AudioCue | VisualCue | MidiCue | OscCue | FadeCue | StopCue | PauseCue | WaitCue | MemoCue | DmxCue | GroupCue;
 export type CueType = Cue["type"];

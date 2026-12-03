@@ -25,4 +25,18 @@ describe("preflight", () => {
     expect(preflight({ ...base, dmx: { protocol: "artnet", host: "", universe: 1, hz: 40, universes: 10 } }, [])).toEqual([]);
   });
 
+  it("flags an ASIO output this computer does not have, also through a numbered output", () => {
+    const s = show([{ id: "a", name: "A", type: "audio", fileId: "f", outputId: "asio:Focusrite" }, { id: "b", name: "B", type: "audio", fileId: "f", outputId: "#1" }, { id: "c", name: "C", type: "audio", fileId: "f", outputId: "speakers" }]);
+    const resolveAudio = (id: string) => (id === "#1" ? "asio:Focusrite" : id);
+    expect(preflight(s, [], { audioOutputs: ["speakers"], resolveAudio }).map((x) => [x.code, x.cueId])).toEqual([["asioMissing", "a"], ["asioMissing", "b"]]);
+    expect(preflight(s, [], { audioOutputs: ["speakers", "asio:Focusrite"], resolveAudio })).toEqual([]);
+  });
+  it("warns when a looping track would stall a playlist, but lets a playlist end on one", () => {
+    const track = (id: string, loop: boolean) => ({ id, name: id, type: "audio", fileId: "f", loop });
+    const list = (children: unknown[], loop = false) => show([{ id: "g", name: "G", type: "group", mode: "sequence", loop, children }]);
+    expect(preflight(list([track("a", true), track("b", false)]), []).map((x) => x.code)).toEqual(["playlistStuck"]);
+    expect(preflight(list([track("a", false), track("b", true)]), [])).toEqual([]);
+    expect(preflight(list([track("a", false), track("b", true)], true), []).map((x) => x.code)).toEqual(["playlistStuck"]);
+    expect(preflight(show([{ id: "g", name: "G", type: "group", children: [track("a", true), track("b", false)] }]), [])).toEqual([]);
+  });
 });

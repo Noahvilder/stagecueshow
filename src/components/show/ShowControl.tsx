@@ -10,7 +10,7 @@ import { downloadBlob, renderClickVideo, safeName } from "@/lib/show/clickExport
 import { collectFileIds, packArchive, unpackArchive } from "@/lib/show/archive";
 import { AUDIO_DIR, AUDIO_EXT, isMediaFile, SHOW_FILE, audioRefs, diskNames, matchFiles, type AudioRef } from "@/lib/show/projectFolder";
 import {
-  DEFAULT_TYPE_COLORS, TYPE_LABEL, deepCues, cueColor, emptyShow, flatten, fmt, fmtTime, moveCue, moveSong, insertCue, shiftCue,
+  DEFAULT_TYPE_COLORS, TYPE_LABEL, deepCues, isPlaylist, cueColor, emptyShow, flatten, fmt, fmtTime, moveCue, moveSong, insertCue, shiftCue,
   newCue, cueAsDefault, newMidiMsg, MIDI_KINDS, midiKindInfo, noteName, nextStandbyIndex, parseShow, uid,
 } from "@/lib/show/logic";
 import type { Cue, CueType, MidiKind, MidiMsg, Show } from "@/lib/show/types";
@@ -48,6 +48,9 @@ import { diagShort, diagUi, explain, type Diag } from "@/lib/show/diagnose";
 import { HelpTips } from "@/components/show/HelpTips";
 import { WelcomeGuide } from "@/components/show/WelcomeGuide";
 import { preflight, type PreflightIssue } from "@/lib/show/preflight";
+import { newTx, pushTx, type TxCursor, type TxEvent, type TxLog } from "@/lib/show/failover";
+import { ASIO_PRESETS, asioHealth, asioStatus, isAsio, savedAsioLatency, type AsioStatus } from "@/lib/show/asio";
+import { isDesktop, isOffline } from "@/lib/desktop";
 import { LANGS, LANG_NAMES } from "@/lib/site/i18n";
 import { PEDAL_LABEL, matchPedal, midiInLabel, parseMidiIn, type MidiIn, type PedalAction, type PedalMap } from "@/lib/show/pedal";
 import { Button } from "@/components/ui/button";
@@ -201,6 +204,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     if (!engineRef.current) {
       engineRef.current = new Engine();
       engineRef.current.onError = (m) => setError(m);
+      engineRef.current.onTx = (e) => setTxLog((l) => pushTx(l, e));
       dmx.onError = (m) => setError(m);
       engineRef.current.onMidiLog = (dir, port, bytes) => {
         if (monPausedRef.current) return;
@@ -280,7 +284,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     setTimeout(() => document.querySelector(`[data-cue-id="${id}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
   };
   const [pf, setPf] = useState<PreflightIssue[] | null>(null);
-  const runPreflight = async () => { await checkMissing(); const miss: string[] = []; for (const r of audioRefs(show)) if (!(await getAudio(r.fileId))) miss.push(r.fileId); setPf(preflight(show, miss)); };
+  const runPreflight = async () => { await checkMissing(); const miss: string[] = []; for (const r of audioRefs(show)) if (!(await getAudio(r.fileId))) miss.push(r.fileId); setPf(preflight(show, miss, { audioOutputs: outputs.map((o) => o.id), resolveAudio: (id) => resolveOut(show, "audio", id, outputs) })); };
   const toggleLock = () => { if (!locked) void runPreflight(); setLocked((l) => !l); };
   const prevWarn = useRef<string[]>([]);
   useEffect(() => {
@@ -325,6 +329,11 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [timeFmt, setTimeFmt] = useState<"hms" | "sec">("hms");
   useEffect(() => { const f = localStorage.getItem("stagecue.timefmt"); if (f === "hms" || f === "sec") setTimeFmt(f); }, []);
   const [backup, setBackup] = useState(false);
+  // Transport log for a backup PC; the epoch marks this console session.
+  const [txLog, setTxLog] = useState<TxLog>({ epoch: 0, ev: [] });
+  useEffect(() => { setTxLog((l) => ({ ...l, epoch: Date.now() })); }, []);
+  const txSeen = useRef<TxCursor | null>(null);
+  const [backupAudible, setBackupAudible] = useState(false);
   const [resume, setResume] = useState<Playhead | null>(null);
   const lastGoAt = useRef<number | null>(null);
   const lastEsc = useRef<number | null>(null);
@@ -350,6 +359,37 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     setLastGo(performance.now());
     const n = nextStandbyIndex(playFlat, i);
     setStandbyId(n >= 0 ? playFlat[n]!.id : null);
+  };
+
+  // Backup PC: play along with the master, but send no MIDI/OSC/DMX until this PC takes over.
+  useEffect(() => {
+    if (!backup) return;
+    const e = engine();
+    txSeen.current = null;
+    e.shadow = true; dmx.hold = true;
+    return () => { e.shadow = false; dmx.hold = false; };
+  }, [backup]);
+  useEffect(() => { if (backup) engine().setMute(!backupAudible || muted); else engineRef.current?.setMute(muted); }, [backup, backupAudible, muted]);
+  const replayTx = (e: TxEvent) => {
+    if (e.k === "panic") return engine().panic(e.fade ?? 0);
+    if (!e.id) return;
+    if (e.k === "stopCue") return engine().stopCue(e.id);
+    if (e.k === "go") {
+      const i = playFlat.findIndex((c) => c.id === e.id);
+      if (i < 0) return;
+      engine().go(playFlat, i);
+      setLiveId(e.id);
+      setLastGo(performance.now());
+    } else {
+      const cue = deepCues(flat).find((c) => c.id === e.id);
+      if (cue) engine().go([cue], 0);
+    }
+  };
+  const onMaster = (s: RemoteState) => {
+    const r = newTx(s.tx, txSeen.current);
+    txSeen.current = r.seen;
+    r.run.forEach(replayTx);
+    setStandbyId(s.standbyId);
   };
 
   // Esc = smooth emergency fade; Esc twice quickly = instant hard cut.
@@ -748,10 +788,11 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     midiPorts,
     standbyId,
     running: [...new Set(active.map((a) => a.cueId))],
+    tx: txLog,
     muted,
     locked,
     songs: show.songs.map((s) => ({ id: s.id, name: s.name, cues: s.cues.map((c) => ({ id: c.id, name: c.name, type: c.type, color: cueColor(show, c), ...monitorFields(c, c.id === liveId ? liveReveal : 0), stikord: c.stikord ?? "", hasAudio: c.type === "audio" && !!c.fileId, ...(c.click ? { click: c.click } : {}) })) })),
-  }), [show, standbyId, active, midiPorts, muted, locked, liveId, liveReveal, lastGo, speakerRun]);
+  }), [show, standbyId, active, midiPorts, muted, locked, liveId, liveReveal, lastGo, speakerRun, txLog]);
   const onRemote = (c: RemoteCmd) => {
     if (c.t === "go") go();
     else if (c.t === "panic") panic();
@@ -934,7 +975,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       )}
       <HelpTips />
       {tour && <WelcomeGuide onClose={closeTour} />}
-      {backup && <HotStandby showId={showId} onStandby={(id) => setStandbyId(id)} onStop={() => setBackup(false)} />}
+      {backup && <HotStandby showId={showId} showName={show.name} cloud={!guest && !isOffline()} onState={onMaster} onAudible={setBackupAudible} onTakeOver={(auto) => { setBackup(false); if (auto) setError("Master-pulten svarer ikke – denne PC har overtaget showet"); }} />}
       {resume && (
         <div role="alert" className="flex flex-wrap items-center gap-3 bg-standby px-4 py-2 text-sm font-black text-background">
           <span>⚡ Showet lukkede uventet. Sidste standby: {resume.label || "ukendt cue"}</span>
@@ -1240,6 +1281,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           onClose={() => setSettings(false)}
           onScanMidi={() => engine().initMidi().then(setMidiPorts).catch((e) => setError(e.message))}
           onScanAudio={() => listAudioOutputs(true).then((o) => setOutputs(dedupe(o))).catch((e) => setError(e.message))}
+          onAsioLatency={(ms) => { void engine().asioLatency(ms); }}
           onTestMidi={(port) => engine().sendMidi({ id: "t", port, kind: "noteon", channel: 1, data1: 60, data2: 127 })}
         />
       )}
@@ -1278,7 +1320,7 @@ function followLabel(c: Cue) {
 function summary(c: Cue, ports: string[], show?: Show): string {
   switch (c.type) {
     case "group":
-      return `${c.children.length} cues samtidig: ${c.children.map((x) => x.name).join(", ")}`;
+      return `${c.children.length} ${isPlaylist(c) ? `cues ${c.mode === "shuffle" ? "i tilfældig rækkefølge" : "efter hinanden"}${c.loop ? " · gentages" : ""}` : "cues samtidig"}: ${c.children.map((x) => x.name).join(", ")}`;
     case "video":
     case "image":
       return `${c.fileName || "ingen fil"} · ${c.type === "image" ? c.duration > 0 ? `${c.duration}s` : "behold" : c.loop ? "loop" : "video"}`;
@@ -1406,7 +1448,7 @@ function TargetSelect({ value, flat, onChange }: { value: string; flat: Cue[]; o
   return (
     <select className={inputCls} value={value} onChange={(e) => onChange(e.target.value)}>
       <option value="all">{tr("Alle lyd- og billedcues")}</option>
-      {deepCues(flat).filter((c) => c.type === "audio" || c.type === "video" || c.type === "image").map((c) => (
+      {deepCues(flat).filter((c) => c.type === "audio" || c.type === "video" || c.type === "image" || (c.type === "group" && isPlaylist(c))).map((c) => (
         <option key={c.id} value={c.id}>{c.name}</option>
       ))}
     </select>
@@ -1445,6 +1487,7 @@ function Inspector(props: {
   pfl: (fileId: string, onEnd: () => void) => void;
   stopPfl: () => void;
   inGroup?: boolean;
+  inPlaylist?: boolean;
   guidedSection?: "type";
   onSaveDefault?: (c: Cue) => void;
   onResetDefault?: (t: CueType) => void;
@@ -1481,7 +1524,7 @@ function Inspector(props: {
 
       <div className="border-y border-border py-3">
         <div className="mb-2 text-xs font-bold uppercase tracking-widest text-standby">{tr("Afvikling")}</div>
-        {props.inGroup ? <Field label="Start efter gruppe-GO (sekunder, 0 = straks)"><Num value={cue.preWait} onChange={(n) => set({ preWait: Math.max(0, n) })} /></Field> : <>
+        {props.inGroup ? <Field label={props.inPlaylist ? "Ekstra pause før dette nummer (sekunder)" : "Start efter gruppe-GO (sekunder, 0 = straks)"}><Num value={cue.preWait} onChange={(n) => set({ preWait: Math.max(0, n) })} /></Field> : <>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Pre-wait (s)" tip="Forsinkelse fra GO trykkes, til cuet starter"><Num value={cue.preWait} onChange={(n) => set({ preWait: Math.max(0, n) })} /></Field>
           <Field label="Post-wait (s)" tip="Ventetid før næste cue starter automatisk"><Num value={cue.postWait} onChange={(n) => set({ postWait: Math.max(0, n) })} /></Field>
@@ -1668,14 +1711,30 @@ function GroupEditor(props: Parameters<typeof Inspector>[0] & { cue: Extract<Cue
   const move = (i: number, d: number) => { const j = i + d; if (j < 0 || j >= cue.children.length) return; const a = [...cue.children]; [a[i], a[j]] = [a[j]!, a[i]!]; setKids(a); };
   const child = cue.children.find((c) => c.id === sel);
   const tr = useTrApp();
+  const list = isPlaylist(cue);
+  const stuck = list && cue.children.some((c, i) => c.type === "audio" && c.loop && (cue.loop || i < cue.children.length - 1));
   return (
-    <div className="rounded border-2 p-2" style={{ borderColor: cueColor(show, cue) }}>
-      <div className="mb-2 text-xs font-bold uppercase tracking-widest text-standby">{tr("Cues i gruppen · startes ved gruppe-GO (+ evt. forsinkelse)")}</div>
+    <div data-testid="group-editor" className="rounded border-2 p-2" style={{ borderColor: cueColor(show, cue) }}>
+      <div className="mb-3 grid gap-2 border-b border-border pb-3">
+        <Field label="Afspilning" tip="Samtidig starter alt på ét GO; en playliste spiller ét cue ad gangen">
+          <select aria-label={tr("Afspilning")} className={inputCls} value={cue.mode ?? "parallel"} onChange={(e) => onChange({ mode: e.target.value } as Partial<Cue>)}>
+            <option value="parallel">{tr("Samtidig – alle cues på ét GO")}</option>
+            <option value="sequence">{tr("Playliste – ét ad gangen i rækkefølge")}</option>
+            <option value="shuffle">{tr("Playliste – tilfældig rækkefølge")}</option>
+          </select>
+        </Field>
+        {list && <div className="grid grid-cols-2 items-end gap-2">
+          <Field label="Pause mellem numre (s)"><Num value={cue.gap ?? 0} min={0} onChange={(n) => onChange({ gap: Math.max(0, n) } as Partial<Cue>)} /></Field>
+          <label className="flex items-center gap-2 pb-2 text-sm font-semibold"><input type="checkbox" checked={!!cue.loop} onChange={(e) => onChange({ loop: e.target.checked } as Partial<Cue>)} />{tr("Gentag playlisten")}</label>
+        </div>}
+        {stuck && <div role="alert" className="rounded bg-standby/20 px-2 py-1 text-xs font-semibold text-standby">{tr("Et nummer med loop slutter aldrig, så playlisten går i stå dér.")}</div>}
+      </div>
+      <div className="mb-2 text-xs font-bold uppercase tracking-widest text-standby">{tr(list ? "Numre i playlisten · spilles ét ad gangen" : "Cues i gruppen · startes ved gruppe-GO (+ evt. forsinkelse)")}</div>
       <div className="flex flex-col gap-1">
         {cue.children.length === 0 && <div className="text-sm text-muted-foreground">{tr("Tom gruppe – tilføj cues nedenfor.")}</div>}
         {cue.children.map((c, i) => (
           <div key={c.id} className={`flex items-center gap-1 rounded border-l-4 px-2 py-1 text-sm ${sel === c.id ? "bg-accent" : "bg-secondary"}`} style={{ borderLeftColor: cueColor(show, c) }}>
-            <button className="min-w-0 flex-1 truncate text-left font-semibold" onClick={() => setSel(c.id)}>{i + 1}. {c.name}{c.preWait ? ` · +${c.preWait}s ${tr("efter GO")}` : ` · ${tr("straks")}`}</button>
+            <button className="min-w-0 flex-1 truncate text-left font-semibold" onClick={() => setSel(c.id)}>{i + 1}. {c.name}{list ? (c.preWait ? ` · +${c.preWait}s ${tr("pause")}` : "") : c.preWait ? ` · +${c.preWait}s ${tr("efter GO")}` : ` · ${tr("straks")}`}</button>
             <button title={tr("Op")} onClick={() => move(i, -1)}>▲</button>
             <button title={tr("Ned")} onClick={() => move(i, 1)}>▼</button>
             <button title={tr("Fjern")} className="text-destructive" onClick={() => { setKids(cue.children.filter((x) => x.id !== c.id)); if (sel === c.id) setSel(null); }}>✕</button>
@@ -1694,6 +1753,7 @@ function GroupEditor(props: Parameters<typeof Inspector>[0] & { cue: Extract<Cue
             {...props}
             key={child.id}
             inGroup
+            inPlaylist={list}
             cue={child}
             onChange={(p) => upd(child.id, p)}
             onDelete={() => { setKids(cue.children.filter((x) => x.id !== child.id)); setSel(null); }}
@@ -1823,7 +1883,7 @@ function PrefsSection({ show, setShow }: { show: Show; setShow: (s: Show) => voi
 
 function Settings(props: {
   show: Show; setShow: (s: Show) => void; midiPorts: string[]; midiIns: string[]; outputs: Output[]; onClose: () => void;
-  onScanMidi: () => void; onScanAudio: () => void; onTestMidi: (port: string) => void;
+  onScanMidi: () => void; onScanAudio: () => void; onTestMidi: (port: string) => void; onAsioLatency: (ms: number) => void;
   autoSaveMin: number; setAutoSaveMin: (n: number) => void; pro: boolean; guest: boolean;
 }) {
   const { show, setShow } = props;
@@ -1873,6 +1933,7 @@ function Settings(props: {
         {tab === "audio" && <>
         <div className="mb-5 flex items-center gap-3 rounded border border-border bg-muted/30 p-3 text-xs text-muted-foreground"><img src="/asio-compatible.svg" alt="ASIO compatible" className="h-8 w-auto" /><span>ASIO Technology by Steinberg Media Technologies GmbH. ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries.</span></div>
         <BusSection show={show} setShow={setShow} outputs={props.outputs} />
+        <AsioSection outputs={props.outputs} onLatency={props.onAsioLatency} />
         <Section title="Lydudgange" action={<Btn onClick={props.onScanAudio}>Scan enheder</Btn>}>
           {props.outputs.map((o) => <div key={o.id} className="flex items-center justify-between gap-2 border-b border-border py-1.5 text-sm"><span className="min-w-0 flex-1 truncate">{o.label}</span>{aliasInput("audio", o.id)}</div>)}
         </Section>
@@ -1914,6 +1975,41 @@ function Settings(props: {
         </div>
       </div>
     </div>
+  );
+}
+
+/** ASIO on this PC: which drivers were found, the safety buffer and whether the open driver is dropping audio. */
+function AsioSection({ outputs, onLatency }: { outputs: Output[]; onLatency: (ms: number) => void }) {
+  const tr = useTrApp();
+  const [desktop, setDesktop] = useState(false);
+  const [ms, setMs] = useState(40);
+  const [status, setStatus] = useState<AsioStatus | null>(null);
+  useEffect(() => {
+    setDesktop(isDesktop());
+    setMs(savedAsioLatency());
+    let dead = false;
+    const poll = () => asioStatus().then((s) => { if (!dead) setStatus(s); });
+    void poll();
+    const t = setInterval(poll, 1000);
+    return () => { dead = true; clearInterval(t); };
+  }, []);
+  const drivers = outputs.filter((o) => isAsio(o.id));
+  const health = status ? asioHealth(status) : null;
+  return (
+    <Section title="ASIO">
+      {!desktop ? <p className="text-sm text-muted-foreground">{tr("ASIO-drivere kan vælges i Windows-appen. I browseren bruges computerens almindelige lydudgange.")}</p> : <>
+        <div className="border-b border-border py-1.5 text-sm">{drivers.length ? `${tr("Fundne drivere")}: ${drivers.map((d) => d.label.replace(/^ASIO · /, "")).join(", ")}` : tr("Ingen ASIO-drivere fundet – installér lydkortets driver, og tryk Scan enheder.")}</div>
+        <div className="flex flex-wrap items-center gap-2 border-b border-border py-1.5">
+          <span className="w-32 shrink-0 text-sm font-semibold">{tr("Sikkerhedsbuffer")}</span>
+          <select aria-label={tr("Sikkerhedsbuffer")} className="min-w-0 flex-1 rounded border border-border bg-background px-2 py-1 text-sm" value={ms} onChange={(e) => { const v = Number(e.target.value); setMs(v); onLatency(v); }}>
+            {ASIO_PRESETS.map((p) => <option key={p.ms} value={p.ms}>{tr(p.label)}</option>)}
+          </select>
+        </div>
+        <div role="status" className={`py-1.5 text-sm ${health ? (health.ok ? "font-semibold text-go" : "font-semibold text-destructive") : "text-muted-foreground"}`}>
+          {health ? health.text : tr("Ingen ASIO-udgang i brug endnu – vælg en ASIO-driver som udgang, så vises status her.")}
+        </div>
+      </>}
+    </Section>
   );
 }
 

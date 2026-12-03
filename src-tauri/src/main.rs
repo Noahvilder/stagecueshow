@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod local;
+mod jitter;
 mod asio;
 
 /// Sends one OSC packet over UDP (e.g. to QLC+/Resolume on 127.0.0.1).
@@ -61,7 +62,7 @@ fn main() {
         .on_permission_request(|_, _| tauri::webview::PermissionResponse::Allow)
         .manage(shared)
         .manage(asio::Asio::default())
-        .invoke_handler(tauri::generate_handler![send_osc, send_udp, local_state, local_info, asio::asio_list, asio::asio_open, asio::asio_push, update_check, update_install])
+        .invoke_handler(tauri::generate_handler![send_osc, send_udp, local_state, local_info, asio::asio_list, asio::asio_open, asio::asio_push, asio::asio_config, asio::asio_status, asio::asio_close, update_check, update_install])
         .run(tauri::generate_context!())
         .expect("error while running StageCueShow");
 }

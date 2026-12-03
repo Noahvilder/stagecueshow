@@ -1,4 +1,5 @@
 import type { ClickInfo, CueType, MidiMsg, Show, MonitorProfile } from "./types";
+import type { TxLog } from "./failover";
 
 /** Snapshot the main computer sends to phones. */
 export interface RemoteState {
@@ -12,6 +13,8 @@ export interface RemoteState {
   goId?: number | null;
   goAgoMs?: number;
   running: string[];
+  /** Recent GO/stop actions, replayed by a backup PC that follows this console. */
+  tx?: TxLog;
   muted?: boolean;
   locked?: boolean;
   /** Speaker timer: seconds left when sent, and whether it is counting. */

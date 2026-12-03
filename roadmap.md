@@ -14,10 +14,10 @@
 - [x] Lokal Wi-Fi-scenemonitor uden internet (v0.1.4).
 - [x] Release: Video- og billed-cues med projektor/skærm-output, fades, lokal lagring og backup; billed- og video-GO samt Stop alt afprøvet i gæstedemo og almindeligt show på testkonto; gemning/genåbning og mobil 390px kontrolleret, 163 tests består.
 - [ ] Release: Video-output i Windows-appen og på fysisk projektor (kræver ny Windows-build og ejerens udstyr).
-- [ ] Release: Udvidede gruppe-/playlisteforløb; samtidige grupper findes allerede.
+- [x] Release: Playlister i gruppe-cues (i rækkefølge, tilfældig, gentag, pause mellem numre); afprøvet i browserdemoen med GO og Stop alt.
 - [ ] Release: Fixture-profiler og lokal import med åbne/licenserede formater.
-- [ ] ASIO-lyd: færdiggør eksisterende integration og verificér på Windows (kræver lydkort).
-- [ ] Release: Verificér eksisterende Hot-Standby og færdiggør tracking/failover på to PC'er.
+- [x] ASIO-lyd: sikkerhedsbuffer med valg af forsinkelse, status for udfald og driverfejl, tjek af manglende ASIO-udgang; bufferlogikken er testet, selve Windows-delen er ikke bygget eller hørt endnu.
+- [x] Release: Backup-PC følger masterens GO/stop (lydløs eller med lyd), lokal forbindelse uden internet i Windows-appen og valgfri automatisk overtagelse; testet med simuleret master, ikke med to rigtige PC'er.
 - [ ] Release: Konverteringssporing med samtykke for Google og Meta er bygget (tilmelding, demo, download, køb); venter på Google-målings-ID og Meta Pixel-ID fra ejeren.
 - [ ] Release: Resterende oversættelser, samlet regressionstest og ny Windows-udgivelse.
 - [ ] Release: Fysisk DMX-, ASIO- og to-PC-test (kræver ejerens udstyr).

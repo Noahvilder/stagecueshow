@@ -42,9 +42,28 @@ export const flatten = (show: Show): Cue[] => show.songs.flatMap((s) => s.cues);
 /** Cues including the children of group cues (for target lists / preloading). */
 export const deepCues = (cues: Cue[]): Cue[] => cues.flatMap((c) => (c.type === "group" ? [c, ...deepCues(c.children)] : [c]));
 
-/** Longest pre-wait + duration among a group's children. */
-export function groupDuration(children: Cue[], dur: (c: Cue) => number): number {
-  return children.reduce((m, c) => Math.max(m, c.preWait + dur(c)), 0);
+export type GroupMode = "parallel" | "sequence" | "shuffle";
+export interface GroupPlay { mode?: GroupMode; loop?: boolean; gap?: number }
+export const isPlaylist = (g: GroupPlay) => g.mode === "sequence" || g.mode === "shuffle";
+
+/** Parallel: longest pre-wait + duration. Playlist: all items back to back plus gaps; endless when it repeats. */
+export function groupDuration(children: Cue[], dur: (c: Cue) => number, play: GroupPlay = {}): number {
+  if (!isPlaylist(play)) return children.reduce((m, c) => Math.max(m, c.preWait + dur(c)), 0);
+  if (!children.length) return 0;
+  if (play.loop) return Infinity;
+  const gap = Math.max(0, play.gap || 0);
+  return children.reduce((m, c) => m + c.preWait + dur(c), 0) + gap * (children.length - 1);
+}
+
+/** Order the children of a playlist are played in; shuffle uses each item exactly once per round. */
+export function playlistOrder(n: number, mode: GroupMode | undefined, rnd: () => number = Math.random): number[] {
+  const order = Array.from({ length: n }, (_, i) => i);
+  if (mode !== "shuffle") return order;
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.min(i, Math.floor(rnd() * (i + 1)));
+    [order[i], order[j]] = [order[j]!, order[i]!];
+  }
+  return order;
 }
 
 /** Index of the next cue waiting for GO after firing `fired` (and its auto-follow chain). -1 if none. */

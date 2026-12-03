@@ -129,9 +129,11 @@ export class DmxOut {
     if (typeof window === "undefined") return;
     this.timer = setInterval(() => this.tick(), 1000 / Math.max(1, Math.min(44, this.settings.hz)));
   }
+  /** Backup PC following a master: keep levels and fades up to date, but put nothing on the wire. */
+  hold = false;
   private send() {
     const t = (globalThis as unknown as TauriWin).__TAURI_INTERNALS__;
-    if (!t) return;
+    if (!t || this.hold) return;
     this.seq = (this.seq + 1) % 256;
     for (const f of this.frames(this.seq)) t.invoke("send_udp", { host: f.host, port: f.port, data: Array.from(f.data) }).then(() => { this.errShown = false; }, (e) => {
       if (!this.errShown) { this.errShown = true; this.onError(`DMX kunne ikke sendes: ${String(e)}`); }

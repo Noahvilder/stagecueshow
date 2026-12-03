@@ -2,9 +2,10 @@ import { VisualOutput } from "./visual";
 import { sendOsc } from "./osc";
 import { dmx } from "./dmx";
 import { getAudio } from "./audioStore";
-import { dbToGain, deepCues, groupDuration, midiBytes, trimSpan } from "./logic";
-import { asioBridge, isAsio, listAsio, openAsio } from "./asio";
-import type { AudioCue, Cue, MidiMsg } from "./types";
+import { dbToGain, deepCues, groupDuration, isPlaylist, midiBytes, playlistOrder, trimSpan } from "./logic";
+import { asioBridge, isAsio, listAsio, openAsio, savedAsioLatency, setAsioLatency, type AsioBridge } from "./asio";
+import type { TxEvent } from "./failover";
+import type { AudioCue, Cue, GroupCue, MidiMsg } from "./types";
 
 interface MixNodes { trim: GainNode; hpf: BiquadFilterNode; low: BiquadFilterNode; mid: BiquadFilterNode; high: BiquadFilterNode }
 
@@ -67,6 +68,14 @@ export class Engine {
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private pending = new Map<string, { cueId: string; name: string; type: string; start: number; dur: number }>();
   private waits = new Map<string, { name: string; start: number; dur: number }>();
+  /** Running playlists: group id → run token (a new GO or a stop invalidates the old run). */
+  private groups = new Map<string, number>();
+  private groupSeq = 0;
+  private playlists = new Map<string, GroupCue>();
+  /** Operator transport actions (GO, stop, panic), so a backup PC can follow along. */
+  onTx: (e: Omit<TxEvent, "n">) => void = () => {};
+  /** Backup PC while it follows the master: play along, but send no MIDI/OSC so nothing is doubled. */
+  shadow = false;
   midi: MIDIAccess | null = null;
   onError: (msg: string) => void = () => {};
   onMidiIn: (bytes: number[]) => void = () => {};
@@ -76,7 +85,9 @@ export class Engine {
   resolveAudio: (id: string) => string = (id) => id;
   resolveMidi: (port: string) => string = (p) => p;
   private masters = new Map<AudioContext, GainNode>();
-  private asioOut = new Map<AudioContext, { node: AudioNode; ch: number }>();
+  private asioOut = new Map<AudioContext, { node: AsioBridge; ch: number }>();
+  /** Change the ASIO safety buffer live on every open ASIO output. */
+  async asioLatency(ms: number) { await setAsioLatency(ms, [...this.asioOut.values()].map((a) => a.node)); }
   private muted = false;
   private attachInputs() {
     if (!this.midi) return;
@@ -184,7 +195,9 @@ export class Engine {
     if (!c && isAsio(outputId)) {
       const info = await openAsio(outputId);
       c = new AudioContext({ latencyHint: "interactive", sampleRate: info.rate });
-      this.asioOut.set(c, { node: await asioBridge(c, info.channels), ch: info.channels });
+      const node = await asioBridge(c, info.channels);
+      this.asioOut.set(c, { node, ch: info.channels });
+      await setAsioLatency(savedAsioLatency(), [node]);
       this.ctxs.set(outputId, c);
     }
     if (!c) {
@@ -293,7 +306,11 @@ export class Engine {
   }
 
   private targets(target: string): Player[] {
-    return target === "all" ? [...this.players.values()] : [this.players.get(target)].filter(Boolean) as Player[];
+    if (target === "all") return [...this.players.values()];
+    // A playlist as target means whichever of its items is playing.
+    const list = this.playlists.get(target);
+    const ids = list ? deepCues(list.children).map((c) => c.id) : [target];
+    return ids.map((id) => this.players.get(id)).filter(Boolean) as Player[];
   }
 
   private fade(p: Player, to: number, dur: number, stopAfter: boolean) {
@@ -335,7 +352,7 @@ export class Engine {
       case "stop":
         return cue.duration;
       case "group":
-        return groupDuration(cue.children, (c) => this.durationOf(c));
+        return groupDuration(cue.children, (c) => this.durationOf(c), cue);
       default:
         return 0;
     }
@@ -352,13 +369,13 @@ export class Engine {
           await this.playAudio(cue);
           break;
         case "midi":
-          cue.messages.forEach((m) => this.sendMidi(m));
+          if (!this.shadow) cue.messages.forEach((m) => this.sendMidi(m));
           break;
         case "dmx":
           dmx.run(cue);
           break;
         case "osc": {
-          const err = await sendOsc(cue);
+          const err = this.shadow ? null : await sendOsc(cue);
           if (err) this.onError(err);
           break;
         }
@@ -370,6 +387,7 @@ export class Engine {
           this.targets(cue.target).forEach((p) =>
             cue.duration > 0 ? this.fade(p, 0, cue.duration, true) : this.removePlayer(p.cue.id),
           );
+          if (cue.target === "all") { this.groups.forEach((_, id) => this.endPlaylist(id)); } else this.endPlaylist(cue.target);
           break;
         case "pause":
           this.visual.pause(cue.target);
@@ -384,6 +402,7 @@ export class Engine {
         case "memo":
           break;
         case "group":
+          if (isPlaylist(cue)) { this.runPlaylist(cue); break; }
           cue.children.forEach((ch) => {
             if (ch.preWait <= 0) return void this.execute(ch);
             const key = `${cue.id}>${ch.id}`;
@@ -399,6 +418,47 @@ export class Engine {
     }
   }
 
+  /** Stop a playlist from advancing and drop its queued next item. */
+  private endPlaylist(id: string) {
+    if (!this.groups.delete(id)) return false;
+    this.pending.forEach((_, k) => { if (k.startsWith(id + ">")) this.pending.delete(k); });
+    return true;
+  }
+
+  /** Play a group's children one after another; shuffle draws a new order for every round. */
+  private runPlaylist(cue: GroupCue) {
+    const token = ++this.groupSeq;
+    this.groups.set(cue.id, token);
+    this.playlists.set(cue.id, cue);
+    const alive = () => this.groups.get(cue.id) === token;
+    const gap = Math.max(0, cue.gap || 0);
+    let order = playlistOrder(cue.children.length, cue.mode);
+    /** Start item k after `wait` seconds, shown as waiting in the active list meanwhile. */
+    const queue = (k: number, wait: number) => {
+      if (!alive()) return;
+      if (k >= order.length) {
+        if (!cue.loop || !order.length) { this.groups.delete(cue.id); return; }
+        order = playlistOrder(cue.children.length, cue.mode);
+        k = 0;
+        wait = Math.max(wait, 0.25); // a round of instant cues must never spin
+      }
+      const ch = cue.children[order[k]!]!;
+      const key = `${cue.id}>${ch.id}`;
+      const play = async () => {
+        if (!alive()) return;
+        this.pending.delete(key);
+        await this.execute(ch);
+        const d = this.durationOf(ch);
+        if (isFinite(d)) queue(k + 1, d + gap);
+      };
+      const total = wait + ch.preWait;
+      if (total <= 0) return void play();
+      this.pending.set(key, { cueId: ch.id, name: ch.name, type: ch.type, start: performance.now(), dur: total });
+      this.later(total, () => { if (this.pending.has(key)) void play(); });
+    };
+    queue(0, 0);
+  }
+
   private later(sec: number, fn: () => void, untracked = false) {
     if (sec <= 0) return fn();
     const t = setTimeout(() => {
@@ -410,6 +470,12 @@ export class Engine {
 
   /** Fire cue at index i, honouring pre-wait, then follow its auto-follow chain. */
   go(flat: Cue[], i: number) {
+    const cue = flat[i];
+    if (!cue) return;
+    this.onTx(flat.length === 1 ? { k: "fire", id: cue.id } : { k: "go", id: cue.id });
+    this.advance(flat, i);
+  }
+  private advance(flat: Cue[], i: number) {
     this.unlock();
     const cue = flat[i];
     if (!cue) return;
@@ -423,7 +489,7 @@ export class Engine {
       if (!next || cue.follow === "manual") return;
       const delay = cue.follow === "withStart" ? cue.postWait : this.durationOf(cue) + cue.postWait;
       if (!isFinite(delay)) return;
-      this.later(delay, () => this.go(flat, i + 1));
+      this.later(delay, () => this.advance(flat, i + 1));
     };
     if (cue.preWait > 0) {
       this.pending.set(cue.id, { cueId: cue.id, name: cue.name, type: cue.type, start: performance.now(), dur: cue.preWait });
@@ -432,6 +498,8 @@ export class Engine {
   }
 
   panic(fadeSec: number) {
+    this.onTx({ k: "panic", fade: fadeSec });
+    this.groups.clear();
     ++this.transportGeneration;
     this.visual.stop("all", fadeSec);
     this.timers.forEach(clearTimeout);
@@ -445,6 +513,12 @@ export class Engine {
   }
 
   stopCue(id: string) {
+    this.onTx({ k: "stopCue", id });
+    this.halt(id);
+  }
+  /** Stopping a playlist also stops every item in it. */
+  private halt(id: string) {
+    if (this.endPlaylist(id)) this.playlists.get(id)?.children.forEach((ch) => this.halt(ch.id));
     this.visual.stop(id);
     this.pending.forEach((p, k) => { if (p.cueId === id) this.pending.delete(k); });
     this.removePlayer(id);
