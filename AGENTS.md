@@ -29,3 +29,4 @@
 
 - Visual cues share the local blob store and media-reference traversal with audio; retain historical archive paths and folder maps so backups remain compatible.
 - Each console engine owns one manually opened visual-output window; GO never opens popups, stop/panic cancels pending media loads, and media errors must not advance auto-follow.
+- Ad tracking (Google + Meta) lives in src/lib/site/ads.ts behind `adsAllowed`: tags load only after stored consent, never in the Tauri app, and the consent banner sits in SiteShell only — keeps the console and GO free of overlays and third-party scripts.

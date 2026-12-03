@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { trackConversion } from "@/lib/site/ads";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
@@ -50,7 +51,8 @@ function AuthPage() {
       if (!agree) { setMsg("Du skal acceptere vilkår og privatlivspolitik."); setBusy(false); return; }
       const { data, error } = await supabase.auth.signUp({ email, password: pw, options: { emailRedirectTo: window.location.origin } });
       if (error) setMsg(error.message);
-      else if (!data.session) setMsg("Tjek din email og bekræft kontoen, og log så ind.");
+      else trackConversion("sign_up");
+      if (!error && !data.session) setMsg("Tjek din email og bekræft kontoen, og log så ind.");
     }
     setBusy(false);
   };

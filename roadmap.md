@@ -18,7 +18,7 @@
 - [ ] Release: Fixture-profiler og lokal import med åbne/licenserede formater.
 - [ ] ASIO-lyd: færdiggør eksisterende integration og verificér på Windows (kræver lydkort).
 - [ ] Release: Verificér eksisterende Hot-Standby og færdiggør tracking/failover på to PC'er.
-- [ ] Release: Konverteringssporing med samtykke (venter på valg af annoncesystem og tracking-ID).
+- [ ] Release: Konverteringssporing med samtykke for Google og Meta er bygget (tilmelding, demo, download, køb); venter på Google-målings-ID og Meta Pixel-ID fra ejeren.
 - [ ] Release: Resterende oversættelser, samlet regressionstest og ny Windows-udgivelse.
 - [ ] Release: Fysisk DMX-, ASIO- og to-PC-test (kræver ejerens udstyr).
 - [ ] Release: Udgiv hjemmesiden efter samlet godkendelse.

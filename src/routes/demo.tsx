@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { ShowControl } from "@/components/show/ShowControl";
 import { meta } from "@/components/site/SiteShell";
 import { LangProvider, useLang, useT } from "@/lib/site/i18n";
+import { trackConversion } from "@/lib/site/ads";
 import { GUEST_SHOW_ID, prepareGuestShow } from "@/lib/show/guestShow";
 
 export const Route = createFileRoute("/demo")({
@@ -18,7 +19,7 @@ function DemoPage() {
   useEffect(() => {
     let cancelled = false;
     const chosen = localStorage.getItem("stagecue.lang") || navigator.language.split("-")[0] || lang;
-    prepareGuestShow(chosen).then(() => { if (!cancelled) setReady(true); }, () => { if (!cancelled) setFailed(true); });
+    prepareGuestShow(chosen).then(() => { if (!cancelled) { setReady(true); trackConversion("demo"); } }, () => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
   }, []);
   if (ready) return <ShowControl showId={GUEST_SHOW_ID} guest />;

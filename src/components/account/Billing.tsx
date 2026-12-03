@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { takePurchase, trackConversion } from "@/lib/site/ads";
 import { supabase } from "@/integrations/supabase/client";
 import { tryStripeEnvironment } from "@/lib/stripe";
 import { createPortalSession } from "@/utils/payments.functions";
@@ -26,6 +27,8 @@ export function Billing() {
     load();
     // Payment confirmation arrives a few seconds after checkout; poll briefly.
     if (window.location.search.includes("checkout=done")) {
+      const bought = takePurchase();
+      if (bought) trackConversion("purchase", bought);
       const t = setInterval(load, 3000); setTimeout(() => clearInterval(t), 30000);
       return () => clearInterval(t);
     }

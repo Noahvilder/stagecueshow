@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { UpdateBanner } from "@/components/UpdateBanner";
 import { installDesktopGuards, isDesktop } from "../lib/desktop";
+import { startAds } from "../lib/site/ads";
 
 function NotFoundComponent() {
   return (
@@ -138,6 +139,7 @@ function RootShell({ children }: { children: ReactNode }) {
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   const router = useRouter();
+  useEffect(() => { startAds(); }, []);
   useEffect(() => {
     if (!isDesktop()) return;
     document.documentElement.dataset["desktop"] = "1";

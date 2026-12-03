@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Globe, Moon, Sun } from "lucide-react";
+import { ConsentBanner, CookieSettingsLink } from "@/components/site/ConsentBanner";
 import { LangProvider, LANGS, LANG_NAMES, useLang, useT, type Lang } from "@/lib/site/i18n";
 
 const NAV = [
@@ -63,10 +64,11 @@ function Shell({ children }: { children: ReactNode }) {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4 py-8 text-sm text-muted-foreground">
           <span>© 2026 StageCueShow · {t({ en: "Show control for Windows", da: "Show control til Windows", de: "Show-Control für Windows", fr: "Show control pour Windows", es: "Control de espectáculos para Windows", sv: "Show control för Windows", no: "Show control for Windows" })} · 🇩🇰 Crafted in Denmark for live performers worldwide</span>
-          <span className="flex flex-wrap justify-center gap-x-4 gap-y-2">{NAV.slice(1).map((n) => <Link key={n.to} to={n.to}>{t(n.l)}</Link>)}<Link to="/privatliv">{t({ en: "Privacy", da: "Privatliv", de: "Datenschutz", fr: "Confidentialité", es: "Privacidad", sv: "Integritet", no: "Personvern" })}</Link><Link to="/support" hash="ticket">{t({ en: "💡 Suggest a change", da: "💡 Foreslå ændring", de: "💡 Vorschlag", fr: "💡 Suggérer une modification", es: "💡 Sugerir un cambio", sv: "💡 Föreslå en ändring", no: "💡 Foreslå en endring" })}</Link><Link to="/qlab-alternative-windows">QLab alternative</Link><Link to="/midi-pedal-guide">MIDI pedal guide</Link><Link to="/vilkaar">{t({ en: "Terms", da: "Vilkår", de: "AGB", fr: "Conditions", es: "Términos", sv: "Villkor", no: "Vilkår" })}</Link></span>
+          <span className="flex flex-wrap justify-center gap-x-4 gap-y-2">{NAV.slice(1).map((n) => <Link key={n.to} to={n.to}>{t(n.l)}</Link>)}<Link to="/privatliv">{t({ en: "Privacy", da: "Privatliv", de: "Datenschutz", fr: "Confidentialité", es: "Privacidad", sv: "Integritet", no: "Personvern" })}</Link><Link to="/support" hash="ticket">{t({ en: "💡 Suggest a change", da: "💡 Foreslå ændring", de: "💡 Vorschlag", fr: "💡 Suggérer une modification", es: "💡 Sugerir un cambio", sv: "💡 Föreslå en ändring", no: "💡 Foreslå en endring" })}</Link><Link to="/qlab-alternative-windows">QLab alternative</Link><Link to="/midi-pedal-guide">MIDI pedal guide</Link><CookieSettingsLink /><Link to="/vilkaar">{t({ en: "Terms", da: "Vilkår", de: "AGB", fr: "Conditions", es: "Términos", sv: "Villkor", no: "Vilkår" })}</Link></span>
         </div>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pb-6 text-xs text-muted-foreground"><img src="/asio-compatible.svg" alt="ASIO compatible" className="h-6 w-auto" /><span>ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries.</span></div>
       </footer>
+      <ConsentBanner />
     </div>
   );
 }

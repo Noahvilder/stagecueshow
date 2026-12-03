@@ -9,6 +9,7 @@ import { DeviceList } from "@/components/account/DeviceList";
 import { AdminPanel } from "@/components/account/AdminPanel";
 import { MAX_PULT_DEVICES } from "@/lib/show/device";
 import { isOffline, setForceOffline } from "@/lib/desktop";
+import { rememberPurchase } from "@/lib/site/ads";
 import { deleteMyAccount } from "@/lib/account/delete.functions";
 
 export const Route = createFileRoute("/_authenticated/konto")({
@@ -26,9 +27,9 @@ export const Route = createFileRoute("/_authenticated/konto")({
 });
 
 const PLANS = [
-  { id: "pro_monthly", name: "Månedlig", price: "79 kr.", per: "/ md.", note: "Fleksibelt – stop når som helst" },
-  { id: "pro_yearly", name: "Årlig", price: "699 kr.", per: "/ år", note: "Spar ca. 25%" },
-  { id: "pro_lifetime", name: "Lifetime", price: "1.499 kr.", per: "engangsbeløb", note: "Ej den for altid" },
+  { id: "pro_monthly", name: "Månedlig", value: 79, price: "79 kr.", per: "/ md.", note: "Fleksibelt – stop når som helst" },
+  { id: "pro_yearly", name: "Årlig", value: 699, price: "699 kr.", per: "/ år", note: "Spar ca. 25%" },
+  { id: "pro_lifetime", name: "Lifetime", value: 1499, price: "1.499 kr.", per: "engangsbeløb", note: "Ej den for altid" },
 ] as const;
 
 function Konto() {
@@ -54,7 +55,7 @@ function Konto() {
                 <div className="mt-1 text-2xl font-black">{p.price}</div>
                 <div className="text-xs text-muted-foreground">{p.per}</div>
                 <div className="mt-2 flex-1 text-xs">{p.note}</div>
-                <button onClick={() => setBuy(p.id)} className="mt-3 rounded bg-go px-3 py-2 font-bold text-go-foreground">Køb</button>
+                <button onClick={() => { rememberPurchase(p.id, p.value); setBuy(p.id); }} className="mt-3 rounded bg-go px-3 py-2 font-bold text-go-foreground">Køb</button>
               </div>
             ))}
           </div>
