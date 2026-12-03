@@ -4,6 +4,7 @@ import { LANGS, detectLang, type Lang } from "@/lib/site/i18n";
 /** The console is written in Danish; this maps Danish UI strings to the other languages. */
 type Row = [en: string, de: string, fr: string, es: string, sv: string, no: string];
 const D: Record<string, Row> = {
+  "Gæst · gemt i denne fane": ["Guest · saved in this tab", "Gast · in diesem Tab gespeichert", "Invité · enregistré dans cet onglet", "Invitado · guardado en esta pestaña", "Gäst · sparat i den här fliken", "Gjest · lagret i denne fanen"],
   "Tilbage": ["Back", "Zurück", "Retour", "Atrás", "Tillbaka", "Tilbake"],
   "Velkomst-guide": ["Welcome guide", "Willkommens-Guide", "Guide de bienvenue", "Guía de bienvenida", "Välkomstguide", "Velkomstguide"],
   "👋 Velkomst-guide": ["👋 Welcome guide", "👋 Willkommens-Guide", "👋 Guide de bienvenue", "👋 Guía de bienvenida", "👋 Välkomstguide", "👋 Velkomstguide"],
@@ -296,7 +297,7 @@ export function setAppLang(l: Lang) { localStorage.setItem(KEY, l); window.dispa
 export function useAppLang(): Lang {
   const [lang, setLang] = useState<Lang>("da");
   useEffect(() => {
-    const read = () => { const s = localStorage.getItem(KEY) as Lang | null; setLang(s && LANGS.includes(s) ? s : detectLang(navigator.language)); };
+    const read = () => { const s = localStorage.getItem(KEY) as Lang | null; const next = s && LANGS.includes(s) ? s : detectLang(navigator.language); setLang(next); document.documentElement.lang = next; };
     read();
     window.addEventListener(EVT, read);
     window.addEventListener("storage", read);

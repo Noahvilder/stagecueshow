@@ -7,6 +7,8 @@ export const DMX_CHANNELS = DMX_MAX_UNIVERSES * 512;
 
 /** Number of universes in use (1-10); shows saved before multi-universe support have one. */
 export const universeCount = (s: Partial<DmxSettings> | undefined) => Math.max(1, Math.min(DMX_MAX_UNIVERSES, Math.floor(Number(s?.universes) || 1)));
+/** Shared active-address rule for output and preflight. */
+export const activeDmxAddress = (address: number, settings: Partial<DmxSettings> | undefined) => Number.isInteger(address) && address >= 1 && address <= universeCount(settings) * 512;
 /** Absolute address of channel 1-512 in universe index 1-10. */
 export const dmxAddr = (u: number, ch: number) => (u - 1) * 512 + ch;
 /** Universe index (1-10) and channel (1-512) of an absolute address. */
@@ -57,9 +59,9 @@ export function parseQuick(input: string): Map<number, number> | "clear" | null 
   const val = m[2] === "full" || m[2] === "ff" ? 255 : raw ? Math.round(Number(m[2])) : Math.round((Number(m[2]) / 100) * 255);
   if (val < 0 || val > 255) return null;
   const out = new Map<number, number>();
-  for (const part of m[1]!.replace(/thru/g, "-").split(/[,+\s]+/).filter(Boolean)) {
+  for (const part of (m[1] ?? "").replace(/thru/g, "-").split(/[,+\s]+/).filter(Boolean)) {
     const r = part.split("-").map((x) => parseInt(x, 10));
-    const a = r[0]!, b = r[1] ?? a;
+    const a = r[0] ?? NaN, b = r[1] ?? a;
     if (!Number.isFinite(a) || !Number.isFinite(b) || a < 1 || b > 512 || a > b) return null;
     for (let c = a; c <= b; c++) out.set(c, val);
   }
@@ -82,24 +84,32 @@ export class DmxOut {
   onError: (m: string) => void = () => {};
   private errShown = false;
 
-  configure(s: DmxSettings | undefined) { this.settings = { ...DMX_DEFAULTS, ...s }; this.restart(); }
+  configure(s: DmxSettings | undefined) {
+    this.settings = { ...DMX_DEFAULTS, ...s };
+    this.levels.fill(0, this.channels + 1);
+    for (const fade of this.fades) for (const ch of fade.to.keys()) if (!activeDmxAddress(ch, this.settings)) fade.to.delete(ch);
+    this.fades = this.fades.filter((fade) => fade.to.size > 0);
+    this.restart();
+    this.subs.forEach((f) => f());
+  }
   subscribe(f: () => void) { this.subs.add(f); return () => { this.subs.delete(f); }; }
   /** Universes in use, and the highest address they cover. */
   get universes() { return universeCount(this.settings); }
   get channels() { return this.universes * 512; }
   /** The 512 levels of one universe index (1-10). */
-  snapshot(u = 1): Uint8Array { const o = new Uint8Array(512), base = (u - 1) * 512; for (let c = 1; c <= 512; c++) o[c - 1] = Math.round(this.levels[base + c]!); return o; }
+  snapshot(u = 1): Uint8Array { const o = new Uint8Array(512), base = (u - 1) * 512; for (let c = 1; c <= 512; c++) o[c - 1] = Math.round(this.levels[base + c] ?? 0); return o; }
 
   /** Apply a cue: only listed channels change, unless the cue is a full scene (others go to 0). */
   run(cue: Pick<DmxCue, "values" | "fade" | "full">, now = performance.now()) {
     const to = new Map<number, number>();
     if (cue.full) for (let c = 1; c <= this.channels; c++) to.set(c, 0);
-    for (const v of cue.values) if (v.ch >= 1 && v.ch <= DMX_CHANNELS) to.set(v.ch, v.v);
+    for (const v of cue.values) if (activeDmxAddress(v.ch, this.settings)) to.set(v.ch, v.v);
     this.fadeTo(to, cue.fade, now);
   }
-  set(ch: number, v: number) { this.fades.forEach((f) => f.to.delete(ch)); this.levels[ch] = v; this.tick(); }
+  set(ch: number, v: number) { if (!activeDmxAddress(ch, this.settings)) return; this.fades.forEach((f) => f.to.delete(ch)); this.levels[ch] = Math.max(0, Math.min(255, Math.round(v))); this.tick(); }
   blackout(sec = 0) { const to = new Map<number, number>(); for (let c = 1; c <= DMX_CHANNELS; c++) to.set(c, 0); this.fadeTo(to, sec); }
   fadeTo(to: Map<number, number>, sec: number, now = performance.now()) {
+    to = new Map([...to].filter(([c]) => activeDmxAddress(c, this.settings)));
     for (const f of this.fades) for (const c of to.keys()) f.to.delete(c); // latest takes precedence (LTP)
     if (sec <= 0) { for (const [c, v] of to) this.levels[c] = v; this.tick(); return; }
     this.fades.push({ from: this.levels.slice(), to, start: now, dur: sec * 1000 });
@@ -109,7 +119,7 @@ export class DmxOut {
   step(now = performance.now()) {
     this.fades = this.fades.filter((f) => {
       const k = Math.min(1, (now - f.start) / f.dur);
-      for (const [c, v] of f.to) this.levels[c] = f.from[c]! + (v - f.from[c]!) * k;
+      for (const [c, v] of f.to) this.levels[c] = (f.from[c] ?? 0) + (v - (f.from[c] ?? 0)) * k;
       return k < 1 && f.to.size > 0;
     });
   }

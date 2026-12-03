@@ -39,4 +39,14 @@ describe("DMX workspace", () => {
     expect(captureDmx(levels, false, 2)).toEqual([{ ch: 3, v: 10 }, { ch: 513, v: 200 }]);
     expect(captureDmx(levels, true, 2)).toHaveLength(1024);
   });
+  it("preserves an unlit channel name in full scenes and a lit universe-two channel name", () => {
+    const levels = new Float32Array(5121); levels[513] = 200;
+    const previous = [{ ch: 4, v: 0, label: "Front" }, { ch: 513, v: 10, label: "Back" }];
+    const full = captureDmx(levels, true, 2, previous);
+    expect(full[3]).toEqual({ ch: 4, v: 0, label: "Front" });
+    expect(full[512]).toEqual({ ch: 513, v: 200, label: "Back" });
+    expect(captureDmx(levels, false, 2, previous)).toEqual([{ ch: 513, v: 200, label: "Back" }]);
+    expect(captureDmx(levels, true, 10)).toHaveLength(5120);
+  });
+
 });

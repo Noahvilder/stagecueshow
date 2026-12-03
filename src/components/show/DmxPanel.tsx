@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { captureDmx } from "@/lib/show/dmxWorkspace";
 import type { DmxCue, Show } from "@/lib/show/types";
 import { dmx, parseQuick, pct, DMX_DEFAULTS, DMX_MAX_UNIVERSES, dmxAddr, dmxLabel, dmxSplit, universeCount } from "@/lib/show/dmx";
 
@@ -109,7 +110,7 @@ export function DmxCueEditor({ cue, show, set, onFire }: { cue: DmxCue; show: Sh
       <div className="flex flex-wrap gap-1.5">
         <button type="button" className={btn} onClick={() => upd(new Map(vals.map((x) => [x.ch, 255])))}>Alle fuld</button>
         <button type="button" className={btn} onClick={() => upd(new Map(vals.map((x) => [x.ch, 0])))}>Alle 0</button>
-        <button type="button" className={btn} title="Kopiér alle kanaler som er tændt lige nu ind i cuet" onClick={() => { const m = new Map<number, number>(); for (let c = 1; c <= count * 512; c++) if (dmx.levels[c]! > 0) m.set(c, Math.round(dmx.levels[c]!)); set({ values: [...m].map(([ch, v]) => ({ ch, v, ...(cue.values.find((x) => x.ch === ch)?.label ? { label: cue.values.find((x) => x.ch === ch)!.label! } : {}) })) }); }}>📸 Fang aktuelt lys</button>
+        <button type="button" className={btn} title="Kopiér alle kanaler som er tændt lige nu ind i cuet" onClick={() => set({ values: captureDmx(dmx.levels, !!cue.full, count, cue.values) })}>📸 Fang aktuelt lys</button>
         <button type="button" className={btn} onClick={onFire}>▶ Test cue</button>
         <button type="button" className={btn} onClick={() => dmx.blackout(0)}>Blackout</button>
         <button type="button" className={`${btn} ml-auto`} onClick={() => setGrid((g) => !g)}>{grid ? "Skjul 512-gitter" : "▦ Vis alle 512 kanaler"}</button>

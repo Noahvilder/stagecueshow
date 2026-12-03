@@ -9,7 +9,7 @@
 - [x] Søgning og sang-rækkefølge.
 - [x] Tabs 4–8 strenge + transponering.
 - [x] Dialoger øverst; vindues-snap (frit/gitter/magnet).
-- [ ] Sprogskifter inde i pulten (venter: pultens tekster er ikke oversat endnu).
+- [x] Modul 1: Sprogmenu og sprogvælger i Generelt; skift og genåbning afprøvet. Nogle eksisterende tekster mangler fortsat oversættelse.
 - [x] OSC-cues og virtuel MIDI-port-genkendelse.
 - [x] Lokal Wi-Fi-scenemonitor uden internet (v0.1.4).
 - [ ] ASIO-lyd (venter: stor ombygning af lydmotoren, egen version).
@@ -21,10 +21,12 @@
 - [x] Fase 2: Classic med sætlistefokus, BPM/takt-puls og auto-stop ved sanggrænser.
 - [x] Fase 3: Lydbræt i fuldskærm (store pads, nedtælling, Stop alle, taltaster 1-0); tests består, ikke afprøvet visuelt.
 - [x] Fase 4: Talertimer og faste afviklingsknapper, også på scenemonitor (ikke afprøvet på telefon).
-- [ ] Selvstændig DMX-arbejdsflade: 512-kanals gitter, faderbanker, cue-redigering, live-output og gemning; under afprøvning.
+- [x] Selvstændig DMX-arbejdsflade: faders, gitter, cue-redigering og test af kanal 10/512 afprøvet i browseren; fysisk output kræver Windows og DMX-udstyr.
 - [ ] Lokal fixture-import (næste særskilte opgave; format og filrettigheder skal afklares inden import bygges).
 - [x] Demo-show med indbygget lyd og lys, velkomst-guide i tre trin og genvejsoversigt på ?; afprøvet i pulten.
-- [ ] Prøv pulten uden login fra forsiden (venter: brugerens beslutning – "Prøv direkte i browseren" kræver konto i dag).
+- [x] Modul 1: Browserprøve uden login med lokal demo; GO, gemning og adskillelse fra kontoens shows afprøvet.
+- [x] Modul 1: 10 DMX-universer testet; kanal 10/512 programmeret og afprøvet i browseren. Deaktivering rydder niveauer og fades; fysisk Windows/DMX-output mangler hardwaretest.
+- [x] Live-testkøb gennemført af ejeren.
 
 - [x] Prepare six branded authentication emails and sender integration.
 - [x] Use the requested root-domain sender address while preserving managed delivery and support replies.

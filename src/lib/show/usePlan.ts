@@ -4,10 +4,11 @@ import { tryStripeEnvironment } from "@/lib/stripe";
 import { isDesktopBundle } from "@/lib/desktop";
 import { resolveTier, type Tier } from "./plan";
 
-export function usePlan(): { tier: Tier; trialDaysLeft: number; loading: boolean } {
+export function usePlan(guest = false): { tier: Tier; trialDaysLeft: number; loading: boolean } {
   const [s, setS] = useState<{ tier: Tier; trialDaysLeft: number; loading: boolean }>({ tier: "trial", trialDaysLeft: 7, loading: true });
   useEffect(() => {
     (async () => {
+      if (guest) { setS({ tier: "free", trialDaysLeft: 0, loading: false }); return; }
       if (isDesktopBundle()) { setS({ tier: "pro" as Tier, trialDaysLeft: 0, loading: false }); return; }
       const { data: u } = await supabase.auth.getUser();
       const env = tryStripeEnvironment();
@@ -16,6 +17,6 @@ export function usePlan(): { tier: Tier; trialDaysLeft: number; loading: boolean
       const lic = rows?.[0] ?? null;
       setS({ ...resolveTier(lic ?? null, u.user?.created_at ?? null), loading: false });
     })();
-  }, []);
+  }, [guest]);
   return s;
 }

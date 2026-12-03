@@ -19,4 +19,10 @@ describe("preflight", () => {
     expect(r[0]?.code).toBe("midiEmpty");
   });
   it("is clean for a good show", () => expect(preflight(show([{ id: "a", name: "A", type: "audio", fileId: "f" }]), [])).toEqual([]));
+  it("warns for disabled universes and accepts channel 5120 when ten are enabled", () => {
+    const base = show([{ id: "light", name: "Lights", type: "dmx", values: [{ ch: 5120, v: 255 }], fade: 0 }]);
+    expect(preflight({ ...base, dmx: { protocol: "artnet", host: "", universe: 1, hz: 40, universes: 9 } }, []).map((issue) => issue.code)).toEqual(["dmxUniverse"]);
+    expect(preflight({ ...base, dmx: { protocol: "artnet", host: "", universe: 1, hz: 40, universes: 10 } }, [])).toEqual([]);
+  });
+
 });

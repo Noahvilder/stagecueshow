@@ -1,11 +1,13 @@
 import type { Cue, DmxCue, Show } from "./types";
+import { universeCount } from "./dmx";
 
 /** Full snapshots include zero levels so a recorded blackout remains a scene. */
-export function captureDmx(levels: ArrayLike<number>, full: boolean, universes = 1): DmxCue["values"] {
+export function captureDmx(levels: ArrayLike<number>, full: boolean, universes = 1, previous: DmxCue["values"] = []): DmxCue["values"] {
   const values: DmxCue["values"] = [];
-  for (let ch = 1; ch <= universes * 512; ch++) {
+  const labels = new Map(previous.map((value) => [value.ch, value.label]));
+  for (let ch = 1; ch <= universeCount({ universes }) * 512; ch++) {
     const v = Math.max(0, Math.min(255, Math.round(levels[ch] ?? 0)));
-    if (full || v > 0) values.push({ ch, v });
+    if (full || v > 0) { const label = labels.get(ch); values.push({ ch, v, ...(label ? { label } : {}) }); }
   }
   return values;
 }

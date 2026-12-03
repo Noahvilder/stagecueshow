@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { loadShow, saveShow, cloudSyncOn, setCloudSync } from "@/lib/show/localShows";
+import { loadGuestShow, saveGuestShow } from "@/lib/show/guestShow";
 import { rememberHandle, recallHandle, canWrite } from "@/lib/show/fileHandles";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { OSC_TEMPLATES, sendOsc, isVirtualMidi } from "@/lib/show/osc";
@@ -85,7 +86,7 @@ const CHILD_TYPES: CueType[] = ["audio", "midi", "osc", "fade", "stop", "pause",
 
 type Output = { id: string; label: string };
 
-export function ShowControl({ showId }: { showId: string }) {
+export function ShowControl({ showId, guest = false }: { showId: string; guest?: boolean }) {
   const navigate = useNavigate();
   const lang = useAppLang();
   const tr = (x: string) => trApp(x, lang);
@@ -123,12 +124,12 @@ export function ShowControl({ showId }: { showId: string }) {
   const [guide, setGuide] = useState<{ cue: Cue | null; editing: boolean; sceneId: string } | null>(null);
   const [sceneOpen, setSceneOpen] = useState(false);
   const [sceneName, setSceneName] = useState("");
-  useEffect(() => { setMode(readWorkspaceMode(localStorage.getItem("stagecue.workspace"))); }, []);
-  const changeMode = (m: WorkspaceMode) => { setMode(m); localStorage.setItem("stagecue.workspace", m); };
+  useEffect(() => { setMode(guest ? "theatre" : readWorkspaceMode(localStorage.getItem("stagecue.workspace"))); }, []);
+  const changeMode = (m: WorkspaceMode) => { setMode(m); if (!guest) localStorage.setItem("stagecue.workspace", m); };
   const workspaceState = (k: WinKey): WinState => guided && ["stage", "transport", "list"].includes(k) ? { ...wins[k], open: true, min: false, popped: false } : guided && k === "inspector" ? { ...wins[k], open: false } : wins[k];
-  const plan = usePlan();
-  const pro = hasPro(plan.tier);
-  useEffect(() => { if (!plan.loading && !pro) setCloudSync(false); }, [plan.loading, pro]);
+  const plan = usePlan(guest);
+  const pro = guest || hasPro(plan.tier);
+  useEffect(() => { if (!guest && !plan.loading && !pro) setCloudSync(false); }, [guest, plan.loading, pro]);
   const [proAsk, setProAsk] = useState<ProFeature | null>(null);
   const needPro = useCallback((f: ProFeature) => { if (pro) return true; setProAsk(f); return false; }, [pro]);
   const [shortcuts, setShortcuts] = useState<ShortcutMap>(DEFAULT_SHORTCUTS);
@@ -181,7 +182,7 @@ export function ShowControl({ showId }: { showId: string }) {
   };
   useEffect(() => {
     try {
-      const w = localStorage.getItem(WIN_KEY);
+      const w = guest ? null : localStorage.getItem(WIN_KEY);
       if (w) { const j = JSON.parse(w); for (const k in j) if (j[k]) j[k].popped = false; setWins({ ...defaultWins(), ...j }); }
       const p = localStorage.getItem(PEDAL_KEY);
       if (p) setPedals(JSON.parse(p));
@@ -189,7 +190,7 @@ export function ShowControl({ showId }: { showId: string }) {
       if (n) setNoteSize(Number(n) as 0 | 1 | 2);
     } catch {}
   }, []);
-  useEffect(() => { if (loaded) localStorage.setItem(WIN_KEY, JSON.stringify(wins)); }, [wins, loaded]);
+  useEffect(() => { if (loaded && !guest) localStorage.setItem(WIN_KEY, JSON.stringify(wins)); }, [wins, loaded]);
   useEffect(() => { if (loaded) localStorage.setItem(PEDAL_KEY, JSON.stringify(pedals)); }, [pedals, loaded]);
   useEffect(() => { if (loaded) localStorage.setItem("stagecue.notesize", String(noteSize)); }, [noteSize, loaded]);
 
@@ -222,12 +223,12 @@ export function ShowControl({ showId }: { showId: string }) {
 
   // load + autosave
   useEffect(() => {
-    loadShow(showId).then((data) => {
+    (guest ? Promise.resolve(loadGuestShow()).then((sh) => sh ? { name: sh.name, data: sh } : null) : loadShow(showId)).then((data) => {
       if (!data) { setError("Kunne ikke hente show: ikke fundet"); return; }
       try { const sh = parseShow(JSON.stringify({ ...emptyShow(), ...(data.data as object), name: data.name })); setShow(sh); applyLayout(sh); } catch { setShow({ ...emptyShow(), name: data.name }); }
       setLoaded(true);
     });
-    engine()
+    if (!guest) engine()
       .initMidi()
       .then((o) => { setMidiPorts(o); setMidiIns(engine().midiInputs()); })
       .catch((e) => setError(e.message));
@@ -295,7 +296,7 @@ export function ShowControl({ showId }: { showId: string }) {
     if (!loaded) return;
     setSaved("saving");
     const t = setTimeout(async () => {
-      const ok = await saveShow(showId, show.name, withLayout());
+      const ok = guest ? saveGuestShow(withLayout()) : await saveShow(showId, show.name, withLayout());
       setSaved(ok ? "ok" : "error");
     }, 700);
     return () => clearTimeout(t);
@@ -786,7 +787,7 @@ export function ShowControl({ showId }: { showId: string }) {
           "sep",
           { label: "Importér setliste…", onClick: () => setImportOpen(true), disabled: locked },
           "sep",
-          { label: "Tilbage til shows", onClick: () => { engine().panic(0); navigate({ to: "/hub" }); } },
+          { label: "Tilbage til shows", onClick: () => { engine().panic(0); navigate({ to: guest ? "/" : "/hub" }); } },
         ] },
         { label: "Rediger", items: [
           ...(["audio", "midi", "osc", "fade", "stop", "memo", "dmx", "group"] as CueType[]).map((t) => ({ label: `Nyt ${t}-cue`, onClick: () => addCue(t), disabled: locked })),
@@ -829,7 +830,7 @@ export function ShowControl({ showId }: { showId: string }) {
           "sep",
           ...([["hms", "Tidsformat: Timer:minutter:sekunder"], ["sec", "Tidsformat: Kun sekunder"]] as const).map(([f, label]) => ({ label, checked: timeFmt === f, onClick: () => { trackFeature(`timefmt.${f}`); setTimeFmt(f); localStorage.setItem("stagecue.timefmt", f); } })),
           "sep",
-          { label: backup ? "🛡️ Stop Hot-Standby (bliv master)" : "🛡️ Kør som Hot-Standby backup-PC (Pro)…", onClick: () => { if (backup) setBackup(false); else if (needPro("hotStandby")) setBackup(true); } },
+          { label: backup ? "🛡️ Stop Hot-Standby (bliv master)" : "🛡️ Kør som Hot-Standby backup-PC (Pro)…", disabled: guest, onClick: () => { if (backup) setBackup(false); else if (needPro("hotStandby")) setBackup(true); } },
         ] },
         { label: "Sprog", items: LANGS.map((l) => ({ label: `🌐 ${LANG_NAMES[l]}`, checked: lang === l, onClick: () => { trackFeature(`lang.${l}`); setAppLang(l); } })) },
         { label: "Hjælp", items: [
@@ -852,7 +853,7 @@ export function ShowControl({ showId }: { showId: string }) {
           onChange={(e) => setShow({ ...show, name: e.target.value })}
           aria-label="Show navn"
         />
-        <span className={`max-w-[40%] truncate text-right text-xs ${saved === "error" ? "text-destructive" : "text-muted-foreground"}`}>{saved === "saving" ? tr("Gemmer…") : saved === "error" ? tr("Ikke gemt!") : (cloudSyncOn() ? tr("✓ Gemt lokalt + sky") : tr("✓ Gemt lokalt"))}{fileName ? ` · 💾 ${fileName}${fileSavedAt ? ` (${fileSavedAt})` : ""}${autoSaveMin ? "" : ""}` : autoSaveMin ? " · Autogem: vælg fil med Gem som" : ""}</span>
+        <span className={`max-w-[40%] truncate text-right text-xs ${saved === "error" ? "text-destructive" : "text-muted-foreground"}`}>{saved === "saving" ? tr("Gemmer…") : saved === "error" ? tr("Ikke gemt!") : guest ? tr("Gæst · gemt i denne fane") : (cloudSyncOn() ? tr("✓ Gemt lokalt + sky") : tr("✓ Gemt lokalt"))}{fileName ? ` · 💾 ${fileName}${fileSavedAt ? ` (${fileSavedAt})` : ""}${autoSaveMin ? "" : ""}` : autoSaveMin ? " · Autogem: vælg fil med Gem som" : ""}</span>
         <span className="min-w-[8.5rem] shrink-0 text-right font-mono text-2xl tabular-nums">{clock}</span>
         <button onClick={() => toggleMute()} className={`rounded px-3 py-1.5 text-sm font-bold ${muted ? "bg-destructive text-destructive-foreground" : "bg-secondary"}`} title="Mute alle lydudgange">{muted ? "🔇 PA MUTED" : "🔊 PA"}</button>
         <button onClick={() => void runPreflight()} title="Tjek lydfiler, udgange, MIDI og cues før showet starter" className="rounded bg-secondary px-3 py-1.5 text-sm font-bold">🛡️ {tr("Tjek show")}</button>
@@ -864,7 +865,7 @@ export function ShowControl({ showId }: { showId: string }) {
         {frOpen && <FindReplace show={show} outputs={outputs} midiPorts={midiPorts} onApply={(n) => setShow(n)} onGo={(id) => { setFrOpen(false); goToCue(id); }} onClose={() => setFrOpen(false)} />}
         {keysOpen && <ShortcutManager map={shortcuts} onChange={(m) => { setShortcuts(m); saveShortcuts(m); }} onClose={() => setKeysOpen(false)} />}
         {proAsk && <ProDialog feature={proAsk} onClose={() => setProAsk(null)} />}
-        {!plan.loading && plan.tier !== "pro" && <a href="/priser" target="_blank" rel="noreferrer" title="Opgrader til Pro" className={`rounded px-2 py-1 text-xs font-bold ${plan.tier === "trial" ? "bg-standby/20 text-standby" : "bg-secondary text-muted-foreground"}`}>{plan.tier === "trial" ? tr(`PRO-prøve: ${plan.trialDaysLeft} dage`) : tr("FREE · Opgrader")}</a>}
+        {!guest && !plan.loading && plan.tier !== "pro" && <a href="/priser" target="_blank" rel="noreferrer" title="Opgrader til Pro" className={`rounded px-2 py-1 text-xs font-bold ${plan.tier === "trial" ? "bg-standby/20 text-standby" : "bg-secondary text-muted-foreground"}`}>{plan.tier === "trial" ? tr(`PRO-prøve: ${plan.trialDaysLeft} dage`) : tr("FREE · Opgrader")}</a>}
         <input ref={fileRef} type="file" accept=".json,.stagecue,application/json" hidden onChange={(e) => e.target.files?.[0] && importShow(e.target.files[0])} />
       </header>
 
@@ -1006,7 +1007,7 @@ export function ShowControl({ showId }: { showId: string }) {
           </div>
         </div>
 </FloatingWindow>
-{loaded && <RemoteHost showId={showId} state={remoteState} onCmd={onRemote} getAudio={async (id) => { const c = flat.find((x) => x.id === id); return c?.type === "audio" && c.fileId ? getAudio(c.fileId) : undefined; }} renderPanel={(panel) => <FloatingWindow locked={locked} title={"Telefon & scenemonitors"} state={wins.remote} onChange={(p) => setWin("remote", p)} onFocus={() => focusWin("remote")}>{panel}</FloatingWindow>} />}
+{loaded && !guest && <RemoteHost showId={showId} state={remoteState} onCmd={onRemote} getAudio={async (id) => { const c = flat.find((x) => x.id === id); return c?.type === "audio" && c.fileId ? getAudio(c.fileId) : undefined; }} renderPanel={(panel) => <FloatingWindow locked={locked} title={"Telefon & scenemonitors"} state={wins.remote} onChange={(p) => setWin("remote", p)} onFocus={() => focusWin("remote")}>{panel}</FloatingWindow>} />}
 <FloatingWindow docked={guided} dockedClassName="order-first min-h-96 lg:col-start-1 lg:row-span-2 lg:row-start-1" locked={locked} title={guided ? "Akter / Scener & Cues" : "Setliste & Cues"} state={workspaceState("list")} onChange={(p) => setWin("list", p)} onFocus={() => focusWin("list")}>
 <div data-tour="list" className="flex h-full min-h-0 flex-col">
           {!locked && <div className="flex flex-wrap gap-1 border-b border-border p-2">
@@ -1223,6 +1224,7 @@ export function ShowControl({ showId }: { showId: string }) {
       />}
       {settings && (
         <Settings
+          guest={guest}
           pro={pro}
           autoSaveMin={autoSaveMin}
           setAutoSaveMin={(n) => { trackFeature(n ? "autosave.on" : "autosave.off"); setAutoSaveMin(n); localStorage.setItem("stagecue.autosave", String(n)); }}
@@ -1813,10 +1815,11 @@ function PrefsSection({ show, setShow }: { show: Show; setShow: (s: Show) => voi
 function Settings(props: {
   show: Show; setShow: (s: Show) => void; midiPorts: string[]; midiIns: string[]; outputs: Output[]; onClose: () => void;
   onScanMidi: () => void; onScanAudio: () => void; onTestMidi: (port: string) => void;
-  autoSaveMin: number; setAutoSaveMin: (n: number) => void; pro: boolean;
+  autoSaveMin: number; setAutoSaveMin: (n: number) => void; pro: boolean; guest: boolean;
 }) {
   const { show, setShow } = props;
-  const [sync, setSync] = useState(cloudSyncOn);
+  const [sync, setSync] = useState(() => !props.guest && cloudSyncOn());
+  const lang = useAppLang();
   const [tab, setTab] = useState<SetTab>("audio");
   const tr = useTrApp();
   const setAlias = (kind: "audio" | "midi", key: string, v: string) => {
@@ -1835,11 +1838,12 @@ function Settings(props: {
         </nav>
         <div className="min-w-0 flex-1 overflow-y-auto p-6">
         <div className="mb-5 flex items-center justify-between gap-3 border-b border-border pb-4">
-          <h2 className="text-2xl font-bold">{tr(SET_TABS.find((t) => t[0] === tab)![1])}</h2>
+          <h2 className="text-2xl font-bold">{tr(SET_TABS.find((t) => t[0] === tab)?.[1] ?? "Indstillinger")}</h2>
           <Btn onClick={props.onClose}>Luk</Btn>
         </div>
 
         {tab === "general" && <>
+        <Section title={tr("Sprog")}><label className="flex items-center gap-3 text-sm">🌐 {tr("Sprog")}<select aria-label={tr("Sprog")} className={inputCls} value={lang} onChange={(e) => { const value = LANGS.find((l) => l === e.target.value); if (value) setAppLang(value); }}>{LANGS.map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}</select></label></Section>
         <Section title="Gem automatisk til fil">
           <label className="flex items-center gap-2 text-sm">Gem hvert
             <input type="number" min={0} max={999} className="w-20 rounded border border-border bg-background px-2 py-1 text-sm" value={props.autoSaveMin} onChange={(e) => props.setAutoSaveMin(Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))))} />
@@ -1847,7 +1851,7 @@ function Settings(props: {
           <p className="mt-1 text-xs text-muted-foreground">Gemmer til den fil, du har valgt med "Gem som…".</p>
         </Section>
         <Section title="☁️ Sky-backup (Pro)">
-          {props.pro ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sync} onChange={(e) => { setCloudSync(e.target.checked); setSync(e.target.checked); }} />{tr("Gem også en kopi i skyen, så showet kan åbnes på andre computere")}</label>
+          {props.guest ? <p className="text-sm text-muted-foreground">{tr("Gæst · gemt i denne fane")}</p> : props.pro ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sync} onChange={(e) => { setCloudSync(e.target.checked); setSync(e.target.checked); }} />{tr("Gem også en kopi i skyen, så showet kan åbnes på andre computere")}</label>
             : <p className="text-sm text-muted-foreground">{tr("Sky-backup kræver Pro. Shows gemmes altid lokalt på denne computer.")} <a href="/priser" target="_blank" rel="noreferrer" className="font-semibold text-standby underline">{tr("Opgrader")}</a></p>}
         </Section>
         <Section title="Panic">

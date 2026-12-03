@@ -1,5 +1,5 @@
 import type { Cue, Show } from "./types";
-import { universeCount } from "./dmx";
+import { activeDmxAddress } from "./dmx";
 
 export type PreflightCode = "empty" | "noFile" | "fileMissing" | "badTarget" | "noTarget" | "oscIncomplete" | "midiEmpty" | "dmxUniverse";
 export interface PreflightIssue { code: PreflightCode; cueId?: string; cueName?: string; text: string }
@@ -37,7 +37,7 @@ export function preflight(show: Show, missingFileIds: string[]): PreflightIssue[
       if (!c.target) add("noTarget", c); else if (c.target !== "all" && !ids.has(c.target)) add("badTarget", c);
     } else if (c.type === "osc") { if (!c.address || !c.host || !c.port) add("oscIncomplete", c); }
     else if (c.type === "midi") { if (!c.messages.length) add("midiEmpty", c); }
-    else if (c.type === "dmx") { if (c.values.some((v) => v.ch > universeCount(show.dmx) * 512)) add("dmxUniverse", c); }
+    else if (c.type === "dmx") { if (c.values.some((v) => !activeDmxAddress(v.ch, show.dmx))) add("dmxUniverse", c); }
   }
   return out;
 }

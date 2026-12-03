@@ -14,7 +14,7 @@
 - Desktop .exe uses Tauri v2 in `src-tauri/`, built on GitHub Actions (`.github/workflows/release.yml`) since the sandbox is Linux; v1 window loads the published site, so it needs internet until a static offline bundle exists.
 - Windows app bundles an offline SPA build (STAGECUE_DESKTOP=1 → dist/client/index.html); inside it isOffline() skips login and stores shows in localStorage, so the .exe never needs internet.
 - Windows auto-update uses tauri-plugin-updater via custom Rust commands (update_check/update_install) so no capabilities file is needed; release.yml signs with the TAURI_SIGNING_PRIVATE_KEY secret and publishes latest.json to GitHub Releases.
-- DMX output lives in src/lib/show/dmx.ts as one shared DmxOut (512 levels, LTP fades, Art-Net/sACN via Tauri send_udp with broadcast) — one source of truth for cues and the monitor.
+- DMX output lives in src/lib/show/dmx.ts as one shared DmxOut (up to 10 universes, 512 channels each, LTP fades, Art-Net/sACN via Tauri send_udp with broadcast) — one source of truth for cues and the monitor.
 - The full-screen DMX workspace edits existing show cues (including group children) and uses the shared DmxOut; cue-value edits never transmit until tested, while manual live faders are explicit, preventing accidental output during programming.
 - Console parameter dividers use scoped `.cue-inspector` / `.show-settings` styles and shared semantic theme tokens; exclude nested fields to avoid duplicate lines and keep website forms unaffected.
 - Workspace modes are local presentation preferences over the same Show format; guided cue drafts are saved only on completion, and docked panels never replace the Pro window layout, preserving compatibility and cancellation.
@@ -23,3 +23,6 @@
 - First-visit help in the console (welcome guide, shortcut overview) must never capture keys or block GO; it is dismissed once per device via localStorage.
 
 - Authentication emails use the managed signed email handler and shared email-safe styles; keep all six actions and let /lovable/* bypass application guards so login delivery stays independent of user sessions.
+
+- Browser demos use a public /demo route and isolated tab-local guest storage; never bypass account guards, query licenses, sync guest shows, or mount RemoteHost for guests, so trials cannot affect account data.
+- Both DMX editors use captureDmx with full-scene and label preservation; output and preflight share activeDmxAddress and deactivation clears inactive levels/fades to prevent stale output.

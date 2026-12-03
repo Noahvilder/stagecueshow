@@ -11,7 +11,7 @@ describe("dmx", () => {
   it("sACN universe and data", () => {
     const lv = new Uint8Array(512); lv[0] = 128;
     const p = encodeSacn(lv, 3);
-    expect(p.length).toBe(638); expect((p[113]! << 8) | p[114]!).toBe(3); expect(p[126]).toBe(128);
+    expect(p.length).toBe(638); expect(((p[113] ?? 0) << 8) | (p[114] ?? 0)).toBe(3); expect(p[126]).toBe(128);
     expect(sacnHost(3)).toBe("239.255.0.3");
   });
   it("quick input", () => {
@@ -25,7 +25,7 @@ describe("dmx", () => {
   it("fades halfway and finishes, untouched channels stay", () => {
     const d = new DmxOut(); d.levels[5] = 100;
     d.run({ values: [{ ch: 1, v: 200 }], fade: 2 }, 0);
-    d.step(1000); expect(Math.round(d.levels[1]!)).toBe(100);
+    d.step(1000); expect(Math.round(d.levels[1] ?? 0)).toBe(100);
     d.step(2000); expect(d.levels[1]).toBe(200); expect(d.levels[5]).toBe(100);
   });
   it("full scene zeroes other channels", () => {
@@ -54,9 +54,9 @@ describe("dmx", () => {
     d.run({ values: [{ ch: 1, v: 10 }, { ch: dmxAddr(2, 1), v: 20 }, { ch: dmxAddr(10, 512), v: 30 }], fade: 0 }, 0);
     const f = d.frames();
     expect(f.map((x) => x.universe)).toEqual([3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
-    expect(f[0]!.data[18]).toBe(10); expect(f[1]!.data[18]).toBe(20); expect(f[9]!.data[18 + 511]).toBe(30);
-    expect(f[1]!.data[14]).toBe(3); // Art-Net universe 4 is 3 on the wire
-    expect(f[2]!.data[18]).toBe(0);
+    expect(f[0]?.data[18]).toBe(10); expect(f[1]?.data[18]).toBe(20); expect(f[9]?.data[18 + 511]).toBe(30);
+    expect(f[1]?.data[14]).toBe(3); // Art-Net universe 4 is 3 on the wire
+    expect(f[2]?.data[18]).toBe(0);
   });
   it("sACN multicast address follows each universe", () => {
     const d = new DmxOut(); d.settings = { protocol: "sacn", host: "", universe: 1, hz: 40, universes: 2 };
@@ -73,4 +73,32 @@ describe("dmx", () => {
     expect(d.levels[dmxAddr(3, 7)]).toBe(0); expect(d.levels[dmxAddr(2, 1)]).toBe(50);
     d.blackout(0); expect(d.levels[dmxAddr(2, 1)]).toBe(0);
   });
+  it("clears inactive levels and pending fades before a universe is re-enabled", () => {
+    const d = new DmxOut(); d.configure({ ...DMX_DEFAULTS, universes: 10 });
+    d.run({ values: [{ ch: 5120, v: 255 }], fade: 10 }, 0);
+    d.step(5000); expect(d.levels[5120]).toBe(127.5);
+    d.configure({ ...DMX_DEFAULTS, universes: 1 });
+    expect(d.levels[5120]).toBe(0); expect(d.frames()).toHaveLength(1);
+    d.step(10000); expect(d.levels[5120]).toBe(0);
+    d.run({ values: [{ ch: 5120, v: 255 }], fade: 0 }, 0);
+    d.set(5120, 255); expect(d.levels[5120]).toBe(0);
+    d.configure({ ...DMX_DEFAULTS, universes: 10 });
+    expect(d.frames()[9]?.data[529]).toBe(0);
+    d.run({ values: [{ ch: 5120, v: 255 }], fade: 0 }, 0);
+    expect(d.frames()[9]?.data[529]).toBe(255);
+    d.dispose();
+  });
+  it("encodes all ten sACN universes without crossing channel boundaries", () => {
+    const d = new DmxOut(); d.configure({ ...DMX_DEFAULTS, protocol: "sacn", host: "", universes: 10 });
+    d.run({ values: [{ ch: 512, v: 21 }, { ch: 513, v: 42 }, { ch: 5120, v: 255 }], fade: 0 }, 0);
+    const frames = d.frames(17);
+    expect(frames).toHaveLength(10);
+    expect(frames[0]?.data[637]).toBe(21);
+    expect(frames[1]?.data[126]).toBe(42);
+    expect(frames[9]?.data[637]).toBe(255);
+    expect(frames[9]?.data[114]).toBe(10);
+    expect(frames[9]?.host).toBe("239.255.0.10");
+    d.dispose();
+  });
+
 });
