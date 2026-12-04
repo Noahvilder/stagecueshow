@@ -28,8 +28,9 @@
 - Both DMX editors use captureDmx with full-scene and label preservation; output and preflight share activeDmxAddress and deactivation clears inactive levels/fades to prevent stale output.
 
 - Visual cues share the local blob store and media-reference traversal with audio; retain historical archive paths and folder maps so backups remain compatible.
-- Each console engine owns one manually opened visual-output window; GO never opens popups, stop/panic cancels pending media loads, and media errors must not advance auto-follow.
+- Each console engine owns two manually opened visual-output windows (Engine.visuals, cue.screen picks one, absent = 1) and stop/pause/panic reach both; GO never opens popups, stop/panic cancels pending media loads, and media errors must not advance auto-follow.
 - Ad tracking (Google + Meta) lives in src/lib/site/ads.ts behind `adsAllowed`: tags load only after stored consent, never in the Tauri app, and the consent banner sits in SiteShell only — keeps the console and GO free of overlays and third-party scripts.
 - Group cues without `mode` stay parallel; "sequence"/"shuffle" playlists advance inside Engine.runPlaylist under a per-GO token, so stop, panic and a new GO can never leave an old run advancing.
 - A backup PC replays the master's transport log (RemoteState.tx, fed only by Engine.onTx) with engine.shadow and dmx.hold on, so it plays along without doubling MIDI/OSC/DMX; automatic takeover stays opt-in because a lost link with both PCs alive would double the sound.
 - The ASIO safety buffer lives in src-tauri/src/jitter.rs with std only, so it is unit-tested with plain rustc off Windows; its size is a per-PC localStorage setting, never show data.
+- Cutting a sound cue (src/lib/show/slice.ts) is non-destructive: cut marks live on the cue and split it into cues sharing one file, the first keeping the original id so stop/fade targets survive.

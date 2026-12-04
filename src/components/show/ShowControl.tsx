@@ -61,6 +61,7 @@ import { BandPanel } from "./BandPanel";
 import { SpeakerTimer, type SpeakerRun } from "./SpeakerTimer";
 import { DmxWorkspace } from "./DmxWorkspace";
 import { VisualCueEditor } from "./VisualCueEditor";
+import { sliceInShow } from "@/lib/show/slice";
 import { editDmxCue } from "@/lib/show/dmxWorkspace";
 
 type WinKey = "stage" | "transport" | "list" | "inspector" | "pedal" | "remote" | "midimon" | "cart" | "dmx";
@@ -479,6 +480,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     engine().onMidiIn = (b) => midiRef.current(b);
   }, []);
 
+  const openScreen = (screen: 1 | 2 = 1) => { try { engine().openVisual(screen); } catch (error) { setError((error as Error).message); } };
   // mutations
   const updateCue = (id: string, patch: Partial<Cue>) =>
     setShow((s) => ({
@@ -841,7 +843,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: "🛡️ Tjek show før start", onClick: () => void runPreflight() },
         ] },
         { label: "Værktøjer", items: [
-          { label: "Projektor / skærm", onClick: () => { try { engine().openVisual(); } catch (error) { setError((error as Error).message); } } },
+          { label: "Projektor / skærm 1", onClick: () => openScreen(1) },
+          { label: "Projektor / skærm 2", onClick: () => openScreen(2) },
           { label: "⏱️ Click / Optælling…", onClick: () => setClickOpen(true), disabled: locked },
           { label: "🕒 Timecode (MTC / LTC)…", onClick: () => setTcOpen(true) },
           { label: "💡 DMX Monitor", onClick: () => { setWin("dmx", { open: true, min: false }); focusWin("dmx"); } },
@@ -1172,9 +1175,10 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
             <div className="text-muted-foreground">🔒 Showet er låst til live. Tryk Ctrl+L eller "Lås show" for at redigere.</div>
           ) : selected ? (
             <Inspector
-              onOpenVisual={() => { try { engine().openVisual(); } catch (error) { setError((error as Error).message); } }}
+              onOpenVisual={openScreen}
               loadAudio={(fid, out) => engine().decoded(fid, out)}
               key={selected.id}
+              onSlice={(id, dur) => setShow((sh) => sliceInShow(sh, id, dur))}
               cue={selected}
               show={show}
               flat={flat}
@@ -1261,7 +1265,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           setSelectedId(cue.id); setSelectedSongId(sceneId); if (!guide.editing) { setStandbyId(cue.id); trackFeature(`cue.${cue.type}`); }
         }}
         renderNotes={(cue, change) => <MonitorNotes cue={cue} monitors={show.monitors ?? []} onChange={change} />}
-        renderSettings={(cue, change, onFile) => <Inspector onOpenVisual={() => { try { engine().openVisual(); } catch (error) { setError((error as Error).message); } }} cue={cue} show={show} flat={flat} midiPorts={midiPorts} outputs={outputs} guidedSection="type" onChange={change} onFile={onFile}
+        renderSettings={(cue, change, onFile) => <Inspector onOpenVisual={openScreen} cue={cue} show={show} flat={flat} midiPorts={midiPorts} outputs={outputs} guidedSection="type" onChange={change} onFile={onFile}
           onDelete={() => {}} onStandby={() => {}} onFire={() => engine().execute(cue)} onTestMidi={(m) => engine().sendMidi(m)} needPro={needPro}
           loadAudio={(fid, out) => engine().decoded(fid, out)} channelCount={(out) => engine().channelCount(out)}
           testTone={(out, ch, mono) => { void engine().testTone(out, ch, mono); }}
@@ -1478,7 +1482,9 @@ function ClickExport({ fileId, name, click }: { fileId: string; name: string; cl
 function Inspector(props: {
   cue: Cue; show: Show; flat: Cue[]; midiPorts: string[]; outputs: Output[];
   onChange: (p: Partial<Cue>) => void; onDelete: () => void; onStandby: () => void; onFire: () => void;
-  onOpenVisual: () => void;
+  onOpenVisual: (screen: 1 | 2) => void;
+  /** Split this sound cue at its cut marks; absent where cutting makes no sense (wizard). */
+  onSlice?: (cueId: string, fileSeconds: number) => void;
   onFile: (f: File) => void; onTestMidi: (m: MidiMsg) => void;
   loadAudio: (fileId: string, outputId: string) => Promise<AudioBuffer>;
   needPro: (f: ProFeature) => boolean;
@@ -1566,8 +1572,11 @@ function Inspector(props: {
             <div className="mt-2 flex flex-col gap-3">
           <MixStrip cue={cue} set={set} tr={tr} />
           {cue.fileId && (
-            <Field label="Waveform & trim (træk i markørerne)">
-              <Waveform fileKey={cue.fileId} load={() => props.loadAudio(cue.fileId!, cue.outputId)} startTime={cue.startTime ?? 0} endTime={cue.endTime ?? 0} onChange={(p) => set(p)} />
+            <div className="setting-field flex min-w-0 flex-col gap-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+              {/* A plain block, not a label: a label would hand every tap on the waveform to its first button. */}
+              {tr("Waveform & trim (træk i markørerne)")}
+              <div className="font-normal normal-case tracking-normal text-foreground">
+              <Waveform fileKey={cue.fileId} load={() => props.loadAudio(cue.fileId!, cue.outputId)} startTime={cue.startTime ?? 0} endTime={cue.endTime ?? 0} markers={cue.markers ?? []} onChange={(p) => set(p)} {...(props.onSlice ? { onSlice: (dur: number) => props.onSlice?.(cue.id, dur) } : {})} />
               <div className="mt-1 grid grid-cols-2 gap-2">
                 <Field label="Start (s)"><Num value={cue.startTime ?? 0} step={0.05} min={0} onChange={(n) => set({ startTime: Math.max(0, n) })} /></Field>
                 <Field label="Slut (s, 0 = filens slut)"><Num value={cue.endTime ?? 0} step={0.05} min={0} onChange={(n) => set({ endTime: Math.max(0, n) })} /></Field>
@@ -1576,7 +1585,8 @@ function Inspector(props: {
                 <Btn onClick={props.onFire}>▶ Afspil trim-udsnit</Btn>
                 {(cue.startTime || cue.endTime) ? <button className="text-sm text-muted-foreground underline" onClick={() => set({ startTime: 0, endTime: 0 })}>{tr("Nulstil trim")}</button> : null}
               </div>
-            </Field>
+              </div>
+            </div>
           )}
           {cue.fileId && cue.click && <ClickExport fileId={cue.fileId} name={cue.name} click={cue.click} />}
           {cue.fileId && <Field label="Forlyt (PFL) · Pro"><PflButton fileId={cue.fileId} allow={() => props.needPro("pfl")} play={props.pfl} stop={props.stopPfl} /></Field>}
@@ -1844,7 +1854,7 @@ function PatchSection({ show, setShow, midiPorts, outputs }: { show: Show; setSh
 
 type SetTab = "audio" | "midi" | "patch" | "prefs" | "monitors" | "look" | "dmx" | "general";
 const SET_TABS: [SetTab, string][] = [["audio", "🔊 Lyd"], ["midi", "🎹 MIDI"], ["patch", "🔀 Patch-matrix"], ["prefs", "⚙️ Preferences"], ["monitors", "📱 Scenemonitors"], ["look", "🎨 Udseende"], ["dmx", "💡 DMX / Lys"], ["general", "💾 Generelt & Panic"]];
-const PREF_SKIP = new Set(["id", "type", "messages", "children", "fileId", "fileName", "monitorNotes", "number", "ref", "startTime", "endTime", "outputId", "target", "targetId"]);
+const PREF_SKIP = new Set(["id", "type", "messages", "children", "fileId", "fileName", "monitorNotes", "number", "ref", "startTime", "endTime", "markers", "outputId", "target", "targetId"]);
 const PREF_LABEL: Record<string, string> = { name: "Navn", follow: "Efter cue", preWait: "Pre-wait (s)", postWait: "Post-wait (s)", volume: "Volumen (dB)", pan: "Pan", fadeIn: "Fade ind (s)", fadeOut: "Fade ud (s)", loop: "Loop", duration: "Varighed (s)", channel: "Kanal", host: "IP", port: "Port", address: "Adresse" };
 /** Default MIDI messages for new MIDI cues: type, channel and data values. */
 function MidiPref({ msgs, onChange }: { msgs: MidiMsg[]; onChange: (m: MidiMsg[]) => void }) {

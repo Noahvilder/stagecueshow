@@ -74,3 +74,26 @@ describe("visual media rules", () => {
     expect(execute).toHaveBeenCalledTimes(1);
   });
 });
+describe("two display windows", () => {
+  it("sends a cue to the display it names, and to display 1 when it names none", async () => {
+    const engine = new Engine();
+    const one = vi.spyOn(engine.visuals[0], "play").mockResolvedValue();
+    const two = vi.spyOn(engine.visuals[1], "play").mockResolvedValue();
+    await engine.execute(image({ fileId: "a" }));
+    await engine.execute(image({ fileId: "b", screen: 2 }));
+    expect(one.mock.calls.map(([cue]) => cue.fileId)).toEqual(["a"]);
+    expect(two.mock.calls.map(([cue]) => cue.fileId)).toEqual(["b"]);
+  });
+  it("opens only the display asked for, each in its own window", () => {
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    const engine = new Engine();
+    expect(() => engine.openVisual(2)).toThrow();
+    expect(open.mock.calls.map((call) => call[1])).toEqual(["stagecueshow-projection-2"]);
+  });
+  it("stop all and panic clear both displays", () => {
+    const engine = new Engine();
+    const stops = engine.visuals.map((v) => vi.spyOn(v, "stop"));
+    engine.panic(0);
+    expect(stops.map((s) => s.mock.calls[0])).toEqual([["all", 0], ["all", 0]]);
+  });
+});

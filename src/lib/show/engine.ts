@@ -58,10 +58,13 @@ export interface ActiveRow {
 type AnyCtx = AudioContext & { setSinkId?: (id: string) => Promise<void> };
 
 export class Engine {
-  readonly visual = new VisualOutput();
+  /** Two independent display windows; a visual cue picks one, and stop/pause reach both. */
+  readonly visuals = [new VisualOutput(1), new VisualOutput(2)] as const;
+  get visual() { return this.visuals[0]; }
+  private screenOf(cue: { screen?: 1 | 2 }) { return this.visuals[cue.screen === 2 ? 1 : 0]; }
   private transportGeneration = 0;
-  openVisual() { this.visual.onError = (message) => this.onError(message); this.visual.open(); }
-  closeVisual() { this.visual.close(); }
+  openVisual(screen: 1 | 2 = 1) { const v = this.visuals[screen - 1]!; v.onError = (message) => this.onError(message); v.open(); }
+  closeVisual() { this.visuals.forEach((v) => v.close()); }
   private ctxs = new Map<string, AudioContext>();
   private buffers = new Map<string, AudioBuffer>();
   private players = new Map<string, Player>();
@@ -346,7 +349,7 @@ export class Engine {
       }
       case "video":
       case "image":
-        return this.visual.durationOf(cue);
+        return this.screenOf(cue).durationOf(cue);
       case "wait":
       case "fade":
       case "stop":
@@ -363,7 +366,7 @@ export class Engine {
       switch (cue.type) {
         case "video":
         case "image":
-          await this.visual.play(cue, this.resolveAudio(cue.outputId));
+          await this.screenOf(cue).play(cue, this.resolveAudio(cue.outputId));
           break;
         case "audio":
           await this.playAudio(cue);
@@ -383,14 +386,14 @@ export class Engine {
           this.targets(cue.target).forEach((p) => this.fade(p, dbToGain(cue.volume), cue.duration, cue.stopAfter));
           break;
         case "stop":
-          this.visual.stop(cue.target, cue.duration);
+          this.visuals.forEach((v) => v.stop(cue.target, cue.duration));
           this.targets(cue.target).forEach((p) =>
             cue.duration > 0 ? this.fade(p, 0, cue.duration, true) : this.removePlayer(p.cue.id),
           );
           if (cue.target === "all") { this.groups.forEach((_, id) => this.endPlaylist(id)); } else this.endPlaylist(cue.target);
           break;
         case "pause":
-          this.visual.pause(cue.target);
+          this.visuals.forEach((v) => v.pause(cue.target));
           this.targets(cue.target).forEach((p) => this.togglePause(p));
           break;
         case "wait": {
@@ -501,7 +504,7 @@ export class Engine {
     this.onTx({ k: "panic", fade: fadeSec });
     this.groups.clear();
     ++this.transportGeneration;
-    this.visual.stop("all", fadeSec);
+    this.visuals.forEach((v) => v.stop("all", fadeSec));
     this.timers.forEach(clearTimeout);
     this.timers.clear();
     this.pending.clear();
@@ -519,13 +522,13 @@ export class Engine {
   /** Stopping a playlist also stops every item in it. */
   private halt(id: string) {
     if (this.endPlaylist(id)) this.playlists.get(id)?.children.forEach((ch) => this.halt(ch.id));
-    this.visual.stop(id);
+    this.visuals.forEach((v) => v.stop(id));
     this.pending.forEach((p, k) => { if (p.cueId === id) this.pending.delete(k); });
     this.removePlayer(id);
   }
 
   snapshot(): ActiveRow[] {
-    const rows: ActiveRow[] = this.visual.snapshot();
+    const rows: ActiveRow[] = this.visuals.flatMap((v) => v.snapshot());
     const now = performance.now();
     this.pending.forEach((p, k) =>
       rows.push({ key: "pre" + k, cueId: p.cueId, name: p.name, type: p.type, state: "pre", elapsed: (now - p.start) / 1000, duration: p.dur }),

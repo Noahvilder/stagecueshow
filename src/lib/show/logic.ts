@@ -162,7 +162,7 @@ export function newCue(type: CueType, defaults?: Show["cueDefaults"]): Cue {
 /** Strip per-instance fields so a cue can serve as the default for its type. */
 export function cueAsDefault(c: Cue): Record<string, unknown> {
   const { id: _i, monitorNotes: _m, number: _n, ref: _r, ...rest } = c as unknown as Record<string, unknown>;
-  for (const k of ["fileId", "fileName", "startTime", "endTime", "children"]) delete rest[k];
+  for (const k of ["fileId", "fileName", "startTime", "endTime", "markers", "children"]) delete rest[k];
   return rest;
 }
 

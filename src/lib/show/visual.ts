@@ -14,8 +14,9 @@ export function visualDuration(cue: VisualCue, videoDuration = 0): number {
   return cue.loop ? Infinity : videoDuration;
 }
 
-/** One explicitly opened display per console; no browser globals at module load. */
+/** One explicitly opened display window; a console owns one per screen. No browser globals at module load. */
 export class VisualOutput {
+  constructor(readonly screen: 1 | 2 = 1) {}
   private display: Window | null = null;
   private layer: Layer | null = null;
   private generation = 0;
@@ -26,11 +27,11 @@ export class VisualOutput {
 
   open() {
     if (this.display && !this.display.closed) { this.display.focus(); return; }
-    const display = window.open("", "stagecueshow-projection", "popup,width=960,height=540");
-    if (!display) throw new Error("Tillad pop op-vinduer for at åbne projektor/skærm.");
+    const display = window.open("", this.screen === 1 ? "stagecueshow-projection" : `stagecueshow-projection-${this.screen}`, `popup,width=960,height=540,left=${(this.screen - 1) * 240},top=${(this.screen - 1) * 120}`);
+    if (!display) throw new Error(`Tillad pop op-vinduer for at åbne skærm ${this.screen}.`);
     this.display = display;
     const doc = display.document;
-    doc.title = "StageCueShow · Projektor / skærm";
+    doc.title = `StageCueShow · Skærm ${this.screen}`;
     doc.body.replaceChildren();
     const style = doc.createElement("style");
     doc.documentElement.style.setProperty("--projection", getComputedStyle(document.documentElement).getPropertyValue("--projection"));
@@ -52,7 +53,7 @@ export class VisualOutput {
         this.stop("all"); this.display = null;
         if (this.tick) clearInterval(this.tick);
         this.tick = null;
-        this.onError("Projektor/skærm blev lukket.");
+        this.onError(`Skærm ${this.screen} blev lukket.`);
         return;
       }
       if (l?.cue.type === "video") {
@@ -69,7 +70,7 @@ export class VisualOutput {
   durationOf(cue: VisualCue) { return visualDuration(cue, cue.fileId ? this.durations.get(cue.fileId) ?? 0 : 0); }
 
   async play(cue: VisualCue, audioOutput: string) {
-    if (!this.isOpen()) throw new Error("Åbn projektor/skærm under Værktøjer før GO.");
+    if (!this.isOpen()) throw new Error(`Åbn skærm ${this.screen} under Værktøjer før GO.`);
     if (!cue.fileId) throw new Error("Ingen mediefil valgt.");
     const generation = ++this.generation;
     this.requestedId = cue.id;

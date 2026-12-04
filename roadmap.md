@@ -41,3 +41,5 @@
 - [x] Use the requested root-domain sender address while preserving managed delivery and support replies.
 - [ ] Diagnose Zoho SPF warning (waiting for screenshot with Zoho's recommended record; one SPF record is already publicly present).
 - [x] Custom email sending activated; owner confirmed system mail and contact mail arrive outside spam.
+- [x] Klip i lydcues: klippemærker på lydkurven deler et cue i flere uden at ændre filen; afprøvet i browserdemoen.
+- [x] To uafhængige skærme til video og billeder; afprøvet i browseren med to vinduer, ikke på to fysiske projektorer.

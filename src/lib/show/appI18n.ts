@@ -4,6 +4,21 @@ import { LANGS, detectLang, type Lang } from "@/lib/site/i18n";
 /** The console is written in Danish; this maps Danish UI strings to the other languages. */
 type Row = [en: string, de: string, fr: string, es: string, sv: string, no: string];
 const D: Record<string, Row> = {
+  "Projektor / skærm 1": ["Projector / display 1", "Projektor / Bildschirm 1", "Projecteur / écran 1", "Proyector / pantalla 1", "Projektor / skärm 1", "Projektor / skjerm 1"],
+  "Projektor / skærm 2": ["Projector / display 2", "Projektor / Bildschirm 2", "Projecteur / écran 2", "Proyector / pantalla 2", "Projektor / skärm 2", "Projektor / skjerm 2"],
+  "Vises på": ["Shown on", "Anzeige auf", "Affiché sur", "Se muestra en", "Visas på", "Vises på"],
+  "Skærm": ["Display", "Bildschirm", "Écran", "Pantalla", "Skärm", "Skjerm"],
+  "Åbn skærm": ["Open display", "Bildschirm öffnen", "Ouvrir l'écran", "Abrir pantalla", "Öppna skärm", "Åpne skjerm"],
+  "Lydkurve – træk markørerne for at trimme": ["Waveform – drag the markers to trim", "Wellenform – Marker ziehen zum Trimmen", "Forme d'onde – glissez les repères pour rogner", "Onda – arrastra los marcadores para recortar", "Vågform – dra markörerna för att trimma", "Bølgeform – dra markørene for å trimme"],
+  "Længde": ["Length", "Länge", "Durée", "Duración", "Längd", "Lengde"],
+  "Slut": ["End", "Ende", "Fin", "Fin", "Slut", "Slutt"],
+  "Sæt klippemærker": ["Set cut marks", "Schnittmarken setzen", "Placer des repères de coupe", "Poner marcas de corte", "Sätt klippmärken", "Sett klippemerker"],
+  "Færdig med klippemærker": ["Done with cut marks", "Schnittmarken fertig", "Repères terminés", "Marcas listas", "Klar med klippmärken", "Ferdig med klippemerker"],
+  "Tryk på lydkurven, hvor der skal klippes": ["Tap the waveform where it should be cut", "Auf die Wellenform tippen, wo geschnitten werden soll", "Touchez la forme d'onde à l'endroit de la coupe", "Toca la onda donde quieras cortar", "Tryck på vågformen där det ska klippas", "Trykk på bølgeformen der det skal klippes"],
+  "Fjern klippemærke": ["Remove cut mark", "Schnittmarke entfernen", "Supprimer le repère", "Quitar marca de corte", "Ta bort klippmärke", "Fjern klippemerke"],
+  "Klip til": ["Cut into", "Schneiden in", "Couper en", "Cortar en", "Klipp till", "Klipp til"],
+  "cues": ["cues", "Cues", "cues", "cues", "cues", "cues"],
+  "Lydfilen ændres ikke; hver del bliver sit eget cue": ["The audio file is not changed; each part becomes its own cue", "Die Audiodatei bleibt unverändert; jeder Teil wird ein eigener Cue", "Le fichier audio n'est pas modifié ; chaque partie devient un cue", "El archivo de audio no cambia; cada parte será un cue propio", "Ljudfilen ändras inte; varje del blir ett eget cue", "Lydfilen endres ikke; hver del blir sitt eget cue"],
   "🛡️ BACKUP · Skriv master-PC'ens lokale adresse for at forbinde": ["🛡️ BACKUP · Enter the master PC's local address to connect", "🛡️ BACKUP · Lokale Adresse des Master-PCs eingeben, um zu verbinden", "🛡️ SECOURS · Saisissez l'adresse locale du PC maître pour vous connecter", "🛡️ RESPALDO · Escribe la dirección local del PC maestro para conectar", "🛡️ BACKUP · Ange master-datorns lokala adress för att ansluta", "🛡️ BACKUP · Skriv inn master-PC-ens lokale adresse for å koble til"],
   "Afspilning": ["Playback", "Wiedergabe", "Lecture", "Reproducción", "Uppspelning", "Avspilling"],
   "Samtidig starter alt på ét GO; en playliste spiller ét cue ad gangen": ["Together starts everything on one GO; a playlist plays one cue at a time", "Gleichzeitig startet alles mit einem GO; eine Playlist spielt einen Cue nach dem anderen", "Simultané lance tout sur un GO ; une playlist joue un cue à la fois", "Simultáneo lanza todo con un GO; una lista reproduce un cue cada vez", "Samtidigt startar allt på ett GO; en spellista spelar en cue i taget", "Samtidig starter alt på ett GO; en spilleliste spiller én cue om gangen"],

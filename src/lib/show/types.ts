@@ -51,6 +51,8 @@ export type AudioCue = Base & {
   startTime?: number;
   /** Trim end in seconds (0 = file end). */
   endTime?: number;
+  /** Cut marks in file seconds; "cut" turns the cue into one cue per piece. */
+  markers?: number[];
   /** Mini-mixer: input trim in dB before the fader. */
   trim?: number;
   /** Low-cut (high-pass) on at 80 Hz. */
@@ -76,6 +78,8 @@ export type VisualCue = Base & {
   muted: boolean;
   volume: number;
   outputId: string;
+  /** Which display window shows it; absent = display 1. */
+  screen?: 1 | 2;
 };
 export type OscCue = Base & { type: "osc"; host: string; port: number; address: string; args: string };
 export type FadeCue = Base & {
