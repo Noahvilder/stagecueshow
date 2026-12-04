@@ -43,3 +43,5 @@
 - [x] Custom email sending activated; owner confirmed system mail and contact mail arrive outside spam.
 - [x] Klip i lydcues: klippemærker på lydkurven deler et cue i flere uden at ændre filen; afprøvet i browserdemoen.
 - [x] To uafhængige skærme til video og billeder; afprøvet i browseren med to vinduer, ikke på to fysiske projektorer.
+- [x] Forside og FAQ: "100% offline" ændret til "kan køre 100% offline" på alle sprog.
+- [x] Samlet gennemtest i browserdemoen: 208 tests, alle offentlige sider, hvert menupunkt, alle cue-typer, hele demo-showet med GO, guiden, Classic og telefonbredde; ingen fejl fundet. Ikke dækket: indloggede funktioner (sky-gemning, telefon-fjernbetjening, konto), Windows-appen og fysisk udstyr.
