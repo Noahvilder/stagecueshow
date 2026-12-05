@@ -235,7 +235,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
       <div>
         <input value={show.name} onChange={(e) => edit((s) => ({ ...s, name: e.target.value }))} className={inp + " font-bold"} aria-label="Show navn" />
         <div className="mt-1 text-xs text-muted-foreground">
-          {saved === "saving" ? "Gemmer…" : saved === "error" ? "⚠ Ikke gemt" : "✓ Gemt i skyen"} · {connected ? "sendes live til pulten" : "pulten opdateres næste gang den åbner showet"}
+          {saved === "saving" ? "Gemmer…" : saved === "error" ? "⚠ Ikke gemt" : "✓ Gemt"} · {connected ? "sendes live til pulten" : "pulten opdateres næste gang den åbner showet"}
         </div>
       </div>
       {show.songs.map((song, si) => (

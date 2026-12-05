@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { emptyShow, parseShow } from "@/lib/show/logic";
 import { isValidCode, normCode } from "@/lib/show/remote";
-import { isOffline } from "@/lib/desktop";
+import { isDesktop, isOffline } from "@/lib/desktop";
+import { autoHubMode } from "@/lib/show/mobile";
 import { listShows, createShow, deleteShow } from "@/lib/show/localShows";
 import { readHist, forgetShow, type Hist } from "@/lib/show/showHistory";
 import { createDemoShow } from "@/lib/show/demo";
@@ -50,7 +51,7 @@ function Hub() {
   useEffect(() => {
     const m = localStorage.getItem(MODE_KEY);
     if (m === "pc" || m === "mobile") setMode(m);
-    else setMode(window.matchMedia("(max-width: 700px)").matches ? "mobile" : "pc");
+    else setMode(autoHubMode(isDesktop(), window.matchMedia("(max-width: 700px)").matches));
     if (!isOffline()) supabase.auth.getUser().then(({ data }) => setEmail(data.user?.email ?? ""));
     load();
   }, []);
@@ -90,7 +91,7 @@ function Hub() {
         <section>
           <h2 className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">1 · Vælg mode</h2>
           <div className="grid grid-cols-2 gap-3">
-            {([["pc", "🖥️", "PC / Pult", "Fuldt system: lyd, MIDI, pedal, vinduer"], ["mobile", "📱", "Mobil", "Hurtig fjernbetjening og test fra salen"]] as const).map(([k, ic, t, d]) => (
+            {([["pc", "🖥️", "PC / Pult", "Fuldt system: lyd, MIDI, pedal, vinduer"], ["mobile", "📱", "Mobil", "Rediger showet og styr det fra salen"]] as const).map(([k, ic, t, d]) => (
               <button key={k} onClick={() => pick(k)} className={`rounded-xl border-2 p-4 text-left transition ${mode === k ? "border-go bg-card" : "border-border bg-card/50 opacity-70"}`}>
                 <div className="text-3xl">{ic}</div>
                 <div className="mt-1 text-lg font-black">{t}</div>

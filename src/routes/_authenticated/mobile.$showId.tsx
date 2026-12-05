@@ -21,7 +21,7 @@ function MobilePage() {
   const { showId } = Route.useParams();
   const [code, setCode] = useState<string | null | undefined>(undefined);
   useEffect(() => {
-    const load = () => supabase.from("shows").select("remote_code").eq("id", showId).single().then(({ data }) => setCode(data?.remote_code ?? null));
+    const load = () => supabase.from("shows").select("remote_code").eq("id", showId).maybeSingle().then(({ data }) => setCode(data?.remote_code ?? null));
     load();
     const t = setInterval(() => { if (!document.hidden) load(); }, 5000);
     return () => clearInterval(t);
@@ -30,7 +30,7 @@ function MobilePage() {
   return (
     <>
       <h1 className="sr-only">Mobil fjernbetjening – StageCueShow</h1>
-      <RemoteControl key={code ?? "none"} initialCode={code ?? undefined} backToHub showId={showId} />
+      <RemoteControl initialCode={code ?? undefined} backToHub showId={showId} />
     </>
   );
 }
