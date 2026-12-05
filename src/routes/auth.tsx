@@ -1,5 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { trackConversion } from "@/lib/site/ads";
+import { safeRedirect } from "@/lib/site/redirect";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable/index";
@@ -7,7 +8,7 @@ import { isDesktopBundle, setForceOffline } from "@/lib/desktop";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
-  validateSearch: (s: Record<string, unknown>): { redirect?: string } => (typeof s["redirect"] === "string" && s["redirect"].startsWith("/") && !s["redirect"].startsWith("//") ? { redirect: s["redirect"] } : {}),
+  validateSearch: (s: Record<string, unknown>): { redirect?: string } => { const r = safeRedirect(s["redirect"]); return r ? { redirect: r } : {}; },
   head: () => ({
     meta: [
       { title: "Log ind – StageCueShow Control" },

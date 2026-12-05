@@ -20,6 +20,7 @@ export type Database = {
           day: string
           feature: string
         }
+        ComputedFields: never
         Insert: {
           count?: number
           day?: string
@@ -38,6 +39,7 @@ export type Database = {
           redeemed_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           code: string
           redeemed_at?: string
@@ -69,6 +71,7 @@ export type Database = {
           note: string
           plan: string
         }
+        ComputedFields: never
         Insert: {
           activations_count?: number
           code: string
@@ -103,6 +106,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean
           current_period_end?: string | null
@@ -141,6 +145,7 @@ export type Database = {
           stripe_ref: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount_cents?: number
           created_at?: string
@@ -178,6 +183,7 @@ export type Database = {
           last_seen_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           device_id: string
@@ -204,6 +210,7 @@ export type Database = {
           owner_id: string
           show_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -231,16 +238,17 @@ export type Database = {
       shows: {
         Row: {
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           id: string
           name: string
           remote_code: string | null
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           name?: string
           remote_code?: string | null
@@ -249,7 +257,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           id?: string
           name?: string
           remote_code?: string | null
@@ -271,6 +279,7 @@ export type Database = {
           ticket_no: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -303,6 +312,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -320,14 +330,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      admin_license_overview: { Args: never; Returns: Json }
+      admin_license_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       admin_set_ticket_status: {
         Args: { _id: string; _status: string }
         Returns: undefined
       }
-      admin_stats: { Args: never; Returns: Json }
+      admin_stats: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_tickets: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           body: string
           created_at: string
@@ -360,7 +373,7 @@ export type Database = {
       }
       redeem_license_key: { Args: { _code: string }; Returns: Json }
       shared_shows: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id: string
           name: string

@@ -71,6 +71,13 @@
       "when": 1795177083860,
       "tag": "0009_admin_license_overview",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796454506529,
+      "tag": "0010_lock_role_check_and_usage_counter",
+      "breakpoints": true
     }
   ]
 }
