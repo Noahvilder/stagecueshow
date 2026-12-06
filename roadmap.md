@@ -47,3 +47,4 @@
 - [x] Samlet gennemtest i browserdemoen: 208 tests, alle offentlige sider, hvert menupunkt, alle cue-typer, hele demo-showet med GO, guiden, Classic og telefonbredde; ingen fejl fundet. Ikke dækket: indloggede funktioner (sky-gemning, telefon-fjernbetjening, konto), Windows-appen og fysisk udstyr.
 - [x] Telefon: cue-listen som hovedskærm med Tilføj cue, egen side pr. cue, små GO/Stop-knapper der kan slås fra under Indstillinger; vælges kun automatisk på små skærme uden for Windows-appen. Afprøvet i telefonstørrelse uden pult.
 - [ ] Telefon: GO/Stop og live-redigering afprøvet mod en åben pult (kræver to enheder).
+- [ ] Showoversigt: verificeret sky-status, filter for sky/lokale shows og manuel upload med fejlbesked.

@@ -17,16 +17,39 @@ async function useCloud(): Promise<boolean> {
   return !!data.session;
 }
 
-export async function listShows(): Promise<{ id: string; name: string; updated_at: string }[]> {
-  const local = all().map(({ id, name, updated_at }) => ({ id, name, updated_at }));
-  if (await useCloud()) {
+export type ShowRow = { id: string; name: string; updated_at: string; local: boolean; cloud: boolean | null; localNewer: boolean };
+export type ShowFilter = "all" | "cloud" | "local";
+export function filterShows(rows: ShowRow[], filter: ShowFilter): ShowRow[] {
+  return rows.filter((r) => filter === "all" || (filter === "cloud" ? r.cloud === true : r.local));
+}
+export async function listShows(): Promise<ShowRow[]> {
+  const local: ShowRow[] = all().map(({ id, name, updated_at }) => ({ id, name, updated_at, local: true, cloud: null, localNewer: false }));
+  try {
+    if (await useCloud()) {
     const { data, error } = await supabase.from("shows").select("id,name,updated_at").order("updated_at", { ascending: false });
     if (!error && data) {
       const ids = new Set(data.map((d) => d.id));
-      return [...data, ...local.filter((l) => !ids.has(l.id))].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+      const cloud: ShowRow[] = data.map((d) => {
+        const copy = local.find((l) => l.id === d.id);
+        const localNewer = !!copy && Date.parse(copy.updated_at) > Date.parse(d.updated_at);
+        return { ...(localNewer && copy ? copy : d), local: !!copy, cloud: true, localNewer };
+      });
+      return [...cloud, ...local.filter((l) => !ids.has(l.id)).map((l) => ({ ...l, cloud: false }))].sort((a, b) => b.updated_at.localeCompare(a.updated_at));
     }
+    }
+  } catch {
+    // An unavailable cloud must never be reported as a verified local-only show.
   }
   return local.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+}
+
+/** Explicit one-show upload; never enables auto-sync or overwrites an existing cloud copy. */
+export async function uploadShow(id: string): Promise<void> {
+  const local = all().find((r) => r.id === id);
+  if (!local) throw new Error("Showet findes ikke på denne enhed.");
+  if (!(await useCloud())) throw new Error("Log ind og forbind til internettet for at uploade showet.");
+  const { data, error } = await supabase.from("shows").insert(local as never).select("id").single();
+  if (error || !data) throw new Error(error?.code === "23505" ? "Showet findes allerede i skyen. Ingen kopi blev overskrevet." : "Showet kunne ikke uploades. Den lokale kopi er bevaret.");
 }
 export async function loadShow(id: string): Promise<{ name: string; data: unknown } | null> {
   const local = all().find((x) => x.id === id);

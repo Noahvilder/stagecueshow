@@ -5,7 +5,11 @@ import { emptyShow, parseShow } from "@/lib/show/logic";
 import { isValidCode, normCode } from "@/lib/show/remote";
 import { isDesktop, isOffline } from "@/lib/desktop";
 import { autoHubMode } from "@/lib/show/mobile";
-import { listShows, createShow, deleteShow } from "@/lib/show/localShows";
+import { listShows, createShow, deleteShow, uploadShow, filterShows, type ShowRow, type ShowFilter } from "@/lib/show/localShows";
+import { Button } from "@/components/ui/button";
+import { Cloud, CloudUpload, HardDrive, LoaderCircle, RefreshCw } from "lucide-react";
+import { usePlan } from "@/lib/show/usePlan";
+import { hasPro } from "@/lib/show/plan";
 import { readHist, forgetShow, type Hist } from "@/lib/show/showHistory";
 import { createDemoShow } from "@/lib/show/demo";
 import { putAudio } from "@/lib/show/audioStore";
@@ -25,13 +29,18 @@ export const Route = createFileRoute("/_authenticated/hub")({
   component: Hub,
 });
 
-type Row = { id: string; name: string; updated_at: string };
+type Row = ShowRow;
 const MODE_KEY = "stagecue.mode";
 
 function Hub() {
   const nav = useNavigate();
   const [mode, setMode] = useState<"pc" | "mobile" | null>(null);
   const [rows, setRows] = useState<Row[] | null>(null);
+  const [filter, setFilter] = useState<ShowFilter>("all");
+  const [uploading, setUploading] = useState<string | null>(null);
+  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const plan = usePlan();
+  const visibleRows = rows === null ? null : filterShows(rows, filter);
   const [email, setEmail] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
   const [join, setJoin] = useState("");
@@ -74,6 +83,18 @@ function Hub() {
     load();
   };
   const signOut = async () => { await supabase.auth.signOut(); nav({ to: "/auth", replace: true }); };
+  const upload = async (r: Row) => {
+    if (plan.loading || !hasPro(plan.tier) || uploading) return;
+    if (!confirm(`Upload "${r.name}" til skyen? Lyd- og videofiler bliver på denne enhed. Automatisk sky-backup ændres ikke.`)) return;
+    setUploading(r.id); setMessage(null);
+    try {
+      await uploadShow(r.id);
+      await load();
+      setMessage({ error: false, text: `"${r.name}" er gemt i skyen.` });
+    } catch (e) {
+      setMessage({ error: true, text: e instanceof Error ? e.message : "Upload mislykkedes. Prøv igen." });
+    } finally { setUploading(null); }
+  };
 
   return (
     <div className="min-h-screen bg-background p-4 text-foreground sm:p-8">
@@ -139,9 +160,9 @@ function Hub() {
         </section>
 
         <section>
-          <div className="mb-2 flex items-center justify-between">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-bold uppercase tracking-widest text-muted-foreground">2 · Vælg show</h2>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <button onClick={() => void createDemo()} disabled={demoBusy} className="rounded bg-secondary px-3 py-1.5 text-sm font-semibold disabled:opacity-50">🎬 Demo-show</button>
               <button onClick={() => fileRef.current?.click()} className="rounded bg-secondary px-3 py-1.5 text-sm font-semibold">Importér JSON</button>
               <button onClick={() => create()} className="rounded bg-go px-3 py-1.5 text-sm font-bold text-go-foreground">+ Nyt show</button>
@@ -151,19 +172,37 @@ function Hub() {
               try { await create(parseShow(await f.text())); } catch (err) { alert("Ugyldig fil: " + (err as Error).message); }
             }} />
           </div>
+          <div className="mb-3 flex flex-wrap items-center gap-2 border-b border-border pb-3">
+            <div role="group" aria-label="Vis shows" className="flex flex-wrap gap-1">
+              {([["all", "Alle shows"], ["cloud", "I skyen"], ["local", "På enheden"]] as const).map(([value, label]) => (
+                <Button key={value} size="sm" variant={filter === value ? "secondary" : "ghost"} aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</Button>
+              ))}
+            </div>
+            <Button variant="ghost" size="icon" title="Opdatér sky-status" aria-label="Opdatér sky-status" onClick={() => void load()}><RefreshCw /></Button>
+          </div>
+          {rows?.some((r) => r.cloud === null) && <p role="status" className="mb-3 text-sm text-muted-foreground">Sky-status kunne ikke kontrolleres. De lokale shows vises stadig.</p>}
+          {message && <p role={message.error ? "alert" : "status"} className={`mb-3 text-sm ${message.error ? "text-destructive" : "text-go"}`}>{message.text}</p>}
           <div className="flex flex-col gap-2">
             {rows === null && <div className="text-muted-foreground">Henter…</div>}
             {rows?.length === 0 && <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-border p-6 text-center text-muted-foreground">
               <div>Ingen shows endnu. Prøv et færdigt demo-show med lyd og lys, eller opret dit eget.</div>
               <button onClick={() => void createDemo()} disabled={demoBusy} className="rounded-lg bg-go px-5 py-3 text-lg font-bold text-go-foreground disabled:opacity-50">{demoBusy ? "Bygger demo-show…" : "🎬 Prøv et demo-show"}</button>
             </div>}
-            {rows?.map((r) => (
+            {rows && rows.length > 0 && visibleRows?.length === 0 && <p className="py-4 text-sm text-muted-foreground">Ingen shows i denne visning.</p>}
+            {visibleRows?.map((r) => (
               <div key={r.id} className="flex flex-col gap-2 rounded-lg bg-card p-2">
               <div className="flex flex-wrap items-center gap-2">
                 <button onClick={() => open(r.id)} className="min-w-0 flex-1 p-2 text-left">
                   <div className="truncate text-lg font-bold">{r.name}</div>
                   <div className="text-xs text-muted-foreground">Ændret {new Date(r.updated_at).toLocaleString("da-DK")}</div>
+                  <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                    {r.cloud === true && <span className="inline-flex items-center gap-1 text-go"><Cloud className="size-3.5" />I skyen</span>}
+                    {r.local && <span className="inline-flex items-center gap-1 text-muted-foreground"><HardDrive className="size-3.5" />{r.cloud === false ? "Kun denne enhed" : "Lokal kopi"}</span>}
+                    {r.localNewer && <span className="text-standby">Nyere ændringer kun lokalt</span>}
+                    {r.cloud === null && <span className="text-muted-foreground">Sky-status ukendt</span>}
+                  </div>
                 </button>
+                {r.cloud === false && !isOffline() && <Button variant="outline" size="icon" aria-label={`Upload ${r.name} til skyen`} title={plan.loading ? "Kontrollerer abonnement…" : !hasPro(plan.tier) ? "Sky-backup kræver Pro" : "Upload til skyen"} disabled={plan.loading || !hasPro(plan.tier) || uploading !== null} onClick={() => void upload(r)}>{uploading === r.id ? <LoaderCircle className="animate-spin" /> : <CloudUpload />}</Button>}
                 {!isOffline() && <button onClick={() => setInviteFor(inviteFor === r.id ? null : r.id)} className="rounded px-3 py-2 text-sm font-semibold">👥 Invitér</button>}
                 <button onClick={() => del(r)} className="rounded px-3 py-2 text-sm text-destructive">Slet</button>
                 <button onClick={() => open(r.id)} className="rounded-lg bg-go px-4 py-2 font-bold text-go-foreground">Åbn</button>
