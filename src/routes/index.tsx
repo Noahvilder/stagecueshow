@@ -235,6 +235,26 @@ function LandingBody() {
       </section>
 
       <Benefits />
+      <section className="mx-auto max-w-6xl px-4 py-16">
+        <div className="grid gap-8 rounded-2xl border border-border bg-card p-6 sm:p-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="min-w-0">
+            <h2 className="text-3xl font-black">{t({ en: "Is it hard to learn?", da: "Er det svært at lære?", de: "Ist es schwer zu lernen?", fr: "Est-ce difficile à apprendre ?", es: "¿Es difícil de aprender?", sv: "Är det svårt att lära sig?", no: "Er det vanskelig å lære?" })}</h2>
+            <p className="mt-3 text-muted-foreground">{t({ en: "Start with Simple for guided cue creation. Classic and Advanced give you more controls when you need them — without rebuilding your show.", da: "Start med Simple, hvor du guides gennem oprettelsen af cues. Classic og Advanced giver dig flere muligheder, når du har brug for dem – uden at bygge showet om.", de: "Beginne mit Simple für geführte Cue-Erstellung. Classic und Advanced bieten mehr Steuerung, ohne die Show neu aufzubauen.", fr: "Commencez avec Simple pour créer vos cues pas à pas. Classic et Advanced offrent plus de contrôle sans refaire votre show.", es: "Empieza con Simple para crear cues paso a paso. Classic y Advanced ofrecen más control sin rehacer el show.", sv: "Börja med Simple för guidad cue-skapande. Classic och Advanced ger fler verktyg utan att bygga om showen.", no: "Start med Simple for veiledet oppretting av cues. Classic og Advanced gir flere muligheter uten å bygge showet på nytt." })}</p>
+            <ol className="mt-6 grid gap-4 sm:grid-cols-3">
+              {[
+                { en: "Add your audio", da: "Tilføj din lyd", de: "Audio hinzufügen", fr: "Ajoutez votre audio", es: "Añade tu audio", sv: "Lägg till ditt ljud", no: "Legg til lyden din" },
+                { en: "Arrange your cues", da: "Sæt dine cues i rækkefølge", de: "Cues anordnen", fr: "Organisez vos cues", es: "Ordena tus cues", sv: "Ordna dina cues", no: "Ordne cuene dine" },
+                { en: "Press GO to rehearse", da: "Tryk GO og prøv showet", de: "Mit GO proben", fr: "Appuyez sur GO pour répéter", es: "Pulsa GO para ensayar", sv: "Tryck GO för att repetera", no: "Trykk GO for å øve" },
+              ].map((step, i) => <li key={step.en} className="border-t border-border pt-3"><span className="block font-mono text-sm font-bold text-go">0{i + 1}</span><span className="mt-1 block font-semibold">{t(step)}</span></li>)}
+            </ol>
+            <Link to="/demo" className="mt-6 inline-block rounded-lg border border-border px-4 py-2 font-bold hover:bg-secondary">{t({ en: "Explore the demo — no account needed", da: "Prøv demoen – uden konto", de: "Demo testen — ohne Konto", fr: "Explorez la démo — sans compte", es: "Explora la demo — sin cuenta", sv: "Utforska demon — utan konto", no: "Utforsk demoen — uten konto" })}</Link>
+          </div>
+          <aside className="min-w-0 border-t border-border pt-6 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8">
+            <h3 className="text-xl font-bold">{t({ en: "When is it not the right fit?", da: "Hvornår er det ikke det rette valg?", de: "Wann passt es nicht?", fr: "Quand n'est-ce pas le bon choix ?", es: "¿Cuándo no es la opción adecuada?", sv: "När är det inte rätt val?", no: "Når er det ikke riktig valg?" })}</h3>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t({ en: "If your venue needs a native macOS app or relies on an existing QLab workflow, StageCueShow is not a drop-in replacement. Our desktop app is for Windows; the browser demo lets you explore before deciding.", da: "Hvis dit spillested kræver en macOS-app eller er afhængigt af et eksisterende QLab-arbejdsflow, er StageCueShow ikke en direkte erstatning. Vores desktop-app er til Windows; browserdemoen lader dig prøve før du vælger.", de: "Wenn dein Haus eine native macOS-App oder einen bestehenden QLab-Workflow benötigt, ist StageCueShow kein direkter Ersatz. Unsere Desktop-App ist für Windows; teste zuerst die Browser-Demo.", fr: "Si votre lieu nécessite une application macOS native ou dépend d'un flux QLab existant, StageCueShow n'est pas un remplacement direct. Notre application est pour Windows ; essayez la démo avant de choisir.", es: "Si necesitas una app nativa de macOS o dependes de un flujo QLab existente, StageCueShow no es un sustituto directo. Nuestra app es para Windows; prueba la demo antes de decidir.", sv: "Om din scen kräver en macOS-app eller ett befintligt QLab-arbetsflöde är StageCueShow ingen direkt ersättning. Vår datorapp är för Windows; prova webbdemon först.", no: "Hvis spillestedet krever en macOS-app eller et eksisterende QLab-arbeidsflyt, er StageCueShow ikke en direkte erstatning. Skrivebordsappen er for Windows; prøv nettleserdemoen først." })}</p>
+          </aside>
+        </div>
+      </section>
       <Tour />
       <Redundancy />
 

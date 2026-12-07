@@ -1434,7 +1434,7 @@ function MixStrip({ cue, set, tr }: { cue: AudioCue; set: (p: Record<string, unk
 function Field({ label, children, tip }: { label: string; children: ReactNode; tip?: string }) {
   const tr = useTrApp();
   return (
-    <label title={tip} className="setting-field flex min-w-0 flex-col gap-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+    <label title={tip ? tr(tip) : undefined} className="setting-field flex min-w-0 flex-col gap-1 text-xs font-bold uppercase tracking-wider text-muted-foreground">
       {tr(label)}
       <div className="font-normal normal-case tracking-normal text-foreground">{children}</div>
     </label>
@@ -1907,7 +1907,7 @@ function Settings(props: {
     setShow({ ...show, ioAliases: { ...show.ioAliases, [kind]: cur } });
   };
   const aliasInput = (kind: "audio" | "midi", key: string) => (
-    <input className="w-44 rounded border border-border bg-background px-2 py-1 text-sm" placeholder="Kaldenavn, fx Headphones" title="Dit eget navn for porten – gemmes i showet" value={show.ioAliases?.[kind]?.[key] ?? ""} onChange={(e) => setAlias(kind, key, e.target.value)} />
+    <input className="w-44 rounded border border-border bg-background px-2 py-1 text-sm" placeholder={tr("Kaldenavn, fx Headphones")} title={tr("Dit eget navn for porten – gemmes i showet")} value={show.ioAliases?.[kind]?.[key] ?? ""} onChange={(e) => setAlias(kind, key, e.target.value)} />
   );
   return (
     <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-background/80 p-6" onClick={props.onClose}>
@@ -1924,10 +1924,10 @@ function Settings(props: {
         {tab === "general" && <>
         <Section title={tr("Sprog")}><label className="flex items-center gap-3 text-sm">🌐 {tr("Sprog")}<select aria-label={tr("Sprog")} className={inputCls} value={lang} onChange={(e) => { const value = LANGS.find((l) => l === e.target.value); if (value) setAppLang(value); }}>{LANGS.map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}</select></label></Section>
         <Section title="Gem automatisk til fil">
-          <label className="flex items-center gap-2 text-sm">Gem hvert
+          <label className="flex items-center gap-2 text-sm">{tr("Gem hvert")}
             <input type="number" min={0} max={999} className="w-20 rounded border border-border bg-background px-2 py-1 text-sm" value={props.autoSaveMin} onChange={(e) => props.setAutoSaveMin(Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))))} />
-            minut (0 = fra)</label>
-          <p className="mt-1 text-xs text-muted-foreground">Gemmer til den fil, du har valgt med "Gem som…".</p>
+            {tr("minut (0 = fra)")}</label>
+          <p className="mt-1 text-xs text-muted-foreground">{tr('Gemmer til den fil, du har valgt med "Gem som…".')}</p>
         </Section>
         <Section title="☁️ Sky-backup (Pro)">
           {props.guest ? <p className="text-sm text-muted-foreground">{tr("Gæst · gemt i denne fane")}</p> : props.pro ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sync} onChange={(e) => { setCloudSync(e.target.checked); setSync(e.target.checked); }} />{tr("Gem også en kopi i skyen, så showet kan åbnes på andre computere")}</label>
@@ -1936,7 +1936,7 @@ function Settings(props: {
         <Section title="Panic">
           <Field label="Nød-fade tid (s, 0 = øjeblikkelig)"><Num value={show.panicFade} onChange={(n) => setShow({ ...show, panicFade: Math.max(0, n) })} /></Field>
         </Section>
-        <p className="text-xs text-muted-foreground">Lydfiler gemmes i browseren på denne computer. Show-filen (JSON) indeholder kun filnavne – på en ny computer skal lydfilerne vælges igen. Brug "Backup m. lyd" for at få alt med i én fil.</p>
+        <p className="text-xs text-muted-foreground">{tr('Lydfiler gemmes i browseren på denne computer. Show-filen (JSON) indeholder kun filnavne – på en ny computer skal lydfilerne vælges igen. Brug "Backup m. lyd" for at få alt med i én fil.')}</p>
         </>}
         {tab === "dmx" && <DmxSettingsSection show={show} setShow={setShow} />}
         {tab === "monitors" && <div className="mb-5"><MonitorProfiles show={show} onChange={setShow} /></div>}
@@ -2024,10 +2024,11 @@ function AsioSection({ outputs, onLatency }: { outputs: Output[]; onLatency: (ms
 }
 
 function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
+  const tr = useTrApp();
   return (
     <div className="mb-5 border-b border-border pb-5 last:mb-0 last:border-b-0">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h3 className="text-xs font-bold uppercase text-standby">{title}</h3>
+        <h3 className="text-xs font-bold uppercase text-standby">{tr(title)}</h3>
         {action}
       </div>
       {children}
