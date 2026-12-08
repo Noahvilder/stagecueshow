@@ -96,11 +96,11 @@ describe("backup PC banner", () => {
 
   it("follows the master over two links at once and only loses it when both go quiet", async () => {
     localStorage.setItem("stagecue.backup.lan", "192.168.1.20");
-    localStorage.setItem("stagecue.backup.code", "ABC234");
+    localStorage.setItem("stagecue.backup.code", "ABCDEFGH2345");
     localStorage.setItem("stagecue.backup.auto", "1");
     mount();
     await act(async () => { await vi.advanceTimersByTimeAsync(10); });
-    expect(net.target.endsWith("ABC234")).toBe(true);
+    expect(net.target.endsWith("ABCDEFGH2345")).toBe(true);
     expect(net.role).toBe("backup"); // read-only on the master, and counted there as a backup PC
     act(() => FakeSocket.last!.onmessage!({ data: JSON.stringify(state()) }));
     act(() => net.conn!.h["data"]!({ t: "state", s: state() }));

@@ -33,8 +33,6 @@ describe("verified show storage status", () => {
     mocks.offline = false;
     mocks.session.mockResolvedValue({ data: { session: {} } });
     mocks.order.mockResolvedValue({ data: [], error: null });
-    mocks.insert.mockReturnValue({ select: () => ({ single: mocks.single }) });
-    mocks.single.mockResolvedValue({ data: { id: local.id }, error: null });
   });
 
   it("marks a show local-only only after a successful cloud read", async () => {
