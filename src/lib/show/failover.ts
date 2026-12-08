@@ -26,6 +26,11 @@ export function newTx(log: TxLog | undefined, seen: TxCursor | null): { run: TxE
 
 export const masterLost = (lastHeard: number, now: number) => lastHeard > 0 && now - lastHeard > MASTER_TIMEOUT_MS;
 
+export type LinkStatus = "off" | "connecting" | "live" | "lost";
+/** One connection to the master: unused, never heard yet, delivering, or silent for too long. */
+export const linkStatus = (enabled: boolean, lastHeard: number, now: number): LinkStatus =>
+  !enabled ? "off" : lastHeard <= 0 ? "connecting" : masterLost(lastHeard, now) ? "lost" : "live";
+
 /** Take over without the operator only when it was asked for, and only after the master was actually heard. */
 export const shouldTakeOver = (auto: boolean, lastHeard: number, now: number) => auto && masterLost(lastHeard, now);
 

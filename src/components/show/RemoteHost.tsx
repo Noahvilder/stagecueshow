@@ -8,7 +8,7 @@ import { PEER_PREFIX, makeCode, isValidCode, type RemoteCmd, type RemoteState } 
 
 const CODE_KEY = "stagecue.remotecode";
 
-export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel }: { showId: string; state: RemoteState; onCmd: (c: RemoteCmd) => void; getAudio: (cueId: string) => Promise<Blob | undefined>; renderPanel?: (panel: ReactNode) => ReactNode }) {
+export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBackups }: { showId: string; state: RemoteState; onCmd: (c: RemoteCmd) => void; getAudio: (cueId: string) => Promise<Blob | undefined>; renderPanel?: (panel: ReactNode) => ReactNode; /** How many backup PCs are following this console right now. */ onBackups?: (n: number) => void }) {
   const audioRef = useRef(getAudio);
   audioRef.current = getAudio;
   const [code, setCode] = useState<string | null>(null);
@@ -22,6 +22,11 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel }: { sh
   const roles = useRef(new Map<DataConnection, string>());
   const [roleCount, setRoleCount] = useState<Record<string, number>>({});
   const recount = () => { const r: Record<string, number> = {}; roles.current.forEach((m) => { r[m] = (r[m] ?? 0) + 1; }); setRoleCount(r); };
+  const backups = useRef(new Set<DataConnection>());
+  const [backupCount, setBackupCount] = useState(0);
+  const backupsRef = useRef(onBackups);
+  backupsRef.current = onBackups;
+  const countBackups = () => { setBackupCount(backups.current.size); backupsRef.current?.(backups.current.size); };
   const cmdRef = useRef(onCmd);
   cmdRef.current = onCmd;
   const stateRef = useRef(state);
@@ -52,7 +57,9 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel }: { sh
       peer = new Peer(PEER_PREFIX + code);
       peer.on("open", () => setStatus("Klar – venter på telefon"));
       peer.on("connection", (conn) => {
-        const viewer = conn.metadata?.role === "viewer";
+        const isBackup = conn.metadata?.role === "backup";
+        // A backup PC only listens, exactly like a scene monitor.
+        const viewer = isBackup || conn.metadata?.role === "viewer";
         // Admin-lås: fjernbetjening kræver login som samme bruger som pulten.
         let authed: Promise<boolean> = Promise.resolve(viewer);
         if (!viewer) {
@@ -62,7 +69,8 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel }: { sh
         conn.on("open", async () => {
           if (!(await authed)) { conn.send({ t: "denied" }); setTimeout(() => conn.close(), 300); return; }
           conns.current.add(conn);
-          setCount(conns.current.size);
+          if (isBackup) { backups.current.add(conn); countBackups(); }
+          setCount(conns.current.size - backups.current.size);
           conn.send({ t: "state", s: stateRef.current });
         });
         conn.on("data", async (d) => {
@@ -75,7 +83,7 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel }: { sh
             conn.send({ t: "audio", id: c.id, mime: b?.type || "audio/mpeg", buf: b ? await b.arrayBuffer() : null });
           } else cmdRef.current(c);
         });
-        conn.on("close", () => { conns.current.delete(conn); roles.current.delete(conn); recount(); setCount(conns.current.size); });
+        conn.on("close", () => { conns.current.delete(conn); roles.current.delete(conn); recount(); if (backups.current.delete(conn)) countBackups(); setCount(conns.current.size - backups.current.size); });
       });
       peer.on("disconnected", () => { setStatus("Genforbinder…"); if (!dead) setTimeout(() => { if (!dead && peer && !peer.destroyed) peer.reconnect(); }, 1000); });
       peer.on("error", (e) => {
@@ -87,7 +95,7 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel }: { sh
       });
     };
     start();
-    return () => { dead = true; clearTimeout(retry); peer?.destroy(); conns.current.clear(); roles.current.clear(); setRoleCount({}); setCount(0); };
+    return () => { dead = true; clearTimeout(retry); peer?.destroy(); conns.current.clear(); roles.current.clear(); setRoleCount({}); setCount(0); if (backups.current.size) { backups.current.clear(); countBackups(); } };
   }, [code, enabled]);
 
   useEffect(() => {
@@ -137,6 +145,7 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel }: { sh
       <div className={`w-full rounded px-2 py-1 text-sm font-bold ${count ? "bg-go text-go-foreground" : "bg-muted"}`}>
         {count ? `● ${count} telefon${count > 1 ? "er" : ""} forbundet` : status}
       </div>
+      {backupCount > 0 && <div className="w-full rounded bg-go px-2 py-1 text-sm font-bold text-go-foreground">🛡️ Backup-PC følger med</div>}
       {(state.monitors?.length ?? 0) > 0 && <div className="w-full rounded border border-border p-2 text-left text-sm">
         <div className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Forbundne scenemonitors</div>
         {[...(state.monitors ?? []), { id: "", name: "Fælles / ingen rolle" }].map((m) => { const n = roleCount[m.id] ?? 0; return <div key={m.id} className="flex justify-between"><span>{m.name}</span><span className={n ? "font-bold text-go" : "text-muted-foreground"}>{n ? `● ${n} online` : "–"}</span></div>; })}

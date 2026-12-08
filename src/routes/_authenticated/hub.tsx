@@ -5,7 +5,7 @@ import { emptyShow, parseShow } from "@/lib/show/logic";
 import { isValidCode, normCode } from "@/lib/show/remote";
 import { isDesktop, isOffline } from "@/lib/desktop";
 import { autoHubMode } from "@/lib/show/mobile";
-import { listShows, createShow, deleteShow, uploadShow, filterShows, type ShowRow, type ShowFilter } from "@/lib/show/localShows";
+import { listShows, createShow, deleteShow, pushShow, filterShows, type ShowRow, type ShowFilter } from "@/lib/show/localShows";
 import { Button } from "@/components/ui/button";
 import { Cloud, CloudUpload, HardDrive, LoaderCircle, RefreshCw } from "lucide-react";
 import { usePlan } from "@/lib/show/usePlan";
@@ -84,15 +84,16 @@ function Hub() {
   };
   const signOut = async () => { await supabase.auth.signOut(); nav({ to: "/auth", replace: true }); };
   const upload = async (r: Row) => {
-    if (plan.loading || !hasPro(plan.tier) || uploading) return;
-    if (!confirm(`Upload "${r.name}" til skyen? Lyd- og videofiler bliver på denne enhed. Automatisk sky-backup ændres ikke.`)) return;
+    if (plan.loading || uploading) return;
+    if (!hasPro(plan.tier)) { setMessage({ error: true, text: "Gem til sky er en Pro-funktion. Se Pro under Konto." }); return; }
+    if (!confirm(r.cloud ? `Opdatér "${r.name}" i skyen med ændringerne fra denne enhed?` : `Gem "${r.name}" i skyen? Lyd- og videofiler bliver på denne enhed. Automatisk sky-backup ændres ikke.`)) return;
     setUploading(r.id); setMessage(null);
     try {
-      await uploadShow(r.id);
+      await pushShow(r.id);
       await load();
       setMessage({ error: false, text: `"${r.name}" er gemt i skyen.` });
     } catch (e) {
-      setMessage({ error: true, text: e instanceof Error ? e.message : "Upload mislykkedes. Prøv igen." });
+      setMessage({ error: true, text: e instanceof Error ? e.message : "Showet kunne ikke gemmes i skyen. Prøv igen." });
     } finally { setUploading(null); }
   };
 
@@ -202,7 +203,7 @@ function Hub() {
                     {r.cloud === null && <span className="text-muted-foreground">Sky-status ukendt</span>}
                   </div>
                 </button>
-                {r.cloud === false && !isOffline() && <Button variant="outline" size="icon" aria-label={`Upload ${r.name} til skyen`} title={plan.loading ? "Kontrollerer abonnement…" : !hasPro(plan.tier) ? "Sky-backup kræver Pro" : "Upload til skyen"} disabled={plan.loading || !hasPro(plan.tier) || uploading !== null} onClick={() => void upload(r)}>{uploading === r.id ? <LoaderCircle className="animate-spin" /> : <CloudUpload />}</Button>}
+                {r.local && (r.cloud === false || r.localNewer) && !isOffline() && <Button variant="outline" size="sm" disabled={plan.loading || uploading !== null} onClick={() => void upload(r)}>{uploading === r.id ? <LoaderCircle className="animate-spin" /> : <CloudUpload />}{r.cloud ? "Opdatér i skyen" : "Gem til sky"}</Button>}
                 {!isOffline() && <button onClick={() => setInviteFor(inviteFor === r.id ? null : r.id)} className="rounded px-3 py-2 text-sm font-semibold">👥 Invitér</button>}
                 <button onClick={() => del(r)} className="rounded px-3 py-2 text-sm text-destructive">Slet</button>
                 <button onClick={() => open(r.id)} className="rounded-lg bg-go px-4 py-2 font-bold text-go-foreground">Åbn</button>

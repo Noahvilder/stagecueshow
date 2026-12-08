@@ -5,6 +5,21 @@ import type { RemoteState } from "@/lib/show/remote";
 vi.mock("@/lib/desktop", () => ({ isDesktopBundle: () => true }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
+type FakeConn = { h: Record<string, (d?: unknown) => void>; on: (e: string, f: (d?: unknown) => void) => void; close: () => void };
+const net = vi.hoisted(() => ({ conn: null as FakeConn | null, target: "", role: "" }));
+vi.mock("peerjs", () => ({
+  Peer: class {
+    destroyed = false; disconnected = false;
+    on(e: string, f: () => void) { if (e === "open") queueMicrotask(f); }
+    connect(id: string, o: { metadata: { role: string } }) {
+      const c: FakeConn = { h: {}, on: (e, f) => { c.h[e] = f; }, close: () => {} };
+      net.conn = c; net.target = id; net.role = o.metadata.role;
+      return c;
+    }
+    destroy() {} reconnect() {}
+  },
+}));
+
 import { HotStandby } from "@/components/show/HotStandby";
 
 class FakeSocket {
@@ -77,5 +92,30 @@ describe("backup PC banner", () => {
     act(() => { vi.advanceTimersByTime(8000); });
     expect(onTakeOver).toHaveBeenCalledTimes(1);
     expect(onTakeOver).toHaveBeenCalledWith(true);
+  });
+
+  it("follows the master over two links at once and only loses it when both go quiet", async () => {
+    localStorage.setItem("stagecue.backup.lan", "192.168.1.20");
+    localStorage.setItem("stagecue.backup.code", "ABC234");
+    localStorage.setItem("stagecue.backup.auto", "1");
+    mount();
+    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
+    expect(net.target.endsWith("ABC234")).toBe(true);
+    expect(net.role).toBe("backup"); // read-only on the master, and counted there as a backup PC
+    act(() => FakeSocket.last!.onmessage!({ data: JSON.stringify(state()) }));
+    act(() => net.conn!.h["data"]!({ t: "state", s: state() }));
+    expect(screen.getByRole("status").textContent).toContain("To forbindelser");
+    // The network cable drops: the internet link keeps delivering, so nothing is taken over.
+    for (let i = 0; i < 5; i++) {
+      await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
+      act(() => net.conn!.h["data"]!({ t: "state", s: state() }));
+    }
+    const text = screen.getByRole("status").textContent ?? "";
+    expect(text).toContain("Følger master-pulten");
+    expect(text).toContain("Lokalt netværk: ⚠ tabt");
+    expect(text).toContain("Internet: ● forbundet");
+    expect(onTakeOver).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
+    expect(onTakeOver).toHaveBeenCalledExactlyOnceWith(true);
   });
 });

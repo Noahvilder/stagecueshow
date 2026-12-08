@@ -5,16 +5,21 @@ const mocks = vi.hoisted(() => ({
   session: vi.fn(),
   order: vi.fn(),
   insert: vi.fn(),
-  single: vi.fn(),
+  update: vi.fn(),
+  current: vi.fn(),
 }));
 vi.mock("@/lib/desktop", () => ({ isOffline: () => mocks.offline }));
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     auth: { getSession: mocks.session },
-    from: () => ({ select: () => ({ order: mocks.order }), insert: mocks.insert }),
+    from: () => ({
+      select: () => ({ order: mocks.order, eq: () => ({ maybeSingle: mocks.current }) }),
+      insert: (row: unknown) => ({ select: () => mocks.insert(row) }),
+      update: (row: unknown) => ({ eq: () => ({ select: () => mocks.update(row) }) }),
+    }),
   },
 }));
-import { filterShows, listShows, uploadShow, cloudSyncOn } from "./localShows";
+import { filterShows, listShows, pushShow, cloudSyncOn } from "./localShows";
 
 const old = "2026-12-01T10:00:00.000Z";
 const newer = "2026-12-06T10:00:00.000Z";
@@ -61,28 +66,55 @@ describe("verified show storage status", () => {
     expect(mocks.order).not.toHaveBeenCalled();
   });
 
-  it("uploads the stored show once without enabling automatic cloud sync", async () => {
-    await uploadShow(local.id);
+  const stored = () => JSON.parse(localStorage.getItem("stagecue.localShows") ?? "[]");
+
+  it("creates the cloud copy once without enabling automatic cloud sync", async () => {
+    mocks.current.mockResolvedValue({ data: null, error: null });
+    mocks.insert.mockResolvedValue({ data: [{ updated_at: newer }], error: null });
+    await pushShow(local.id);
     expect(mocks.insert).toHaveBeenCalledExactlyOnceWith(local);
+    expect(mocks.update).not.toHaveBeenCalled();
     expect(cloudSyncOn()).toBe(false);
-    expect(JSON.parse(localStorage.getItem("stagecue.localShows") ?? "[]")).toEqual([local]);
+    expect(stored()).toEqual([local]);
   });
 
-  it("reports failed uploads and never removes the local copy", async () => {
-    mocks.single.mockResolvedValue({ data: null, error: { code: "42501" } });
-    await expect(uploadShow(local.id)).rejects.toThrow();
-    expect(JSON.parse(localStorage.getItem("stagecue.localShows") ?? "[]")).toEqual([local]);
+  it("updates an older cloud copy with the newer changes from this device", async () => {
+    const cloudTime = "2026-12-06T10:00:01.000Z";
+    mocks.current.mockResolvedValue({ data: { updated_at: old }, error: null });
+    mocks.update.mockResolvedValue({ data: [{ updated_at: cloudTime }], error: null });
+    await pushShow(local.id);
+    expect(mocks.update).toHaveBeenCalledExactlyOnceWith({ name: local.name, data: local.data, updated_at: newer });
+    expect(mocks.insert).not.toHaveBeenCalled();
+    // The device copy takes the cloud's timestamp, so saving again is not refused as "cloud is newer".
+    expect(stored()).toEqual([{ ...local, updated_at: cloudTime }]);
   });
 
-  it("refuses duplicate cloud copies instead of overwriting them", async () => {
-    mocks.single.mockResolvedValue({ data: null, error: { code: "23505" } });
-    await expect(uploadShow(local.id)).rejects.toThrow();
-    expect(mocks.insert).toHaveBeenCalledTimes(1);
+  it("never replaces a cloud copy that is newer than this device's", async () => {
+    localStorage.setItem("stagecue.localShows", JSON.stringify([{ ...local, updated_at: old }]));
+    mocks.current.mockResolvedValue({ data: { updated_at: newer }, error: null });
+    await expect(pushShow(local.id)).rejects.toThrow("nyere");
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.insert).not.toHaveBeenCalled();
   });
 
-  it("refuses upload without a signed-in session", async () => {
+  it("writes nothing when the cloud copy cannot be checked", async () => {
+    mocks.current.mockResolvedValue({ data: null, error: { code: "PGRST000" } });
+    await expect(pushShow(local.id)).rejects.toThrow();
+    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(mocks.update).not.toHaveBeenCalled();
+  });
+
+  it("reports a failed save and keeps the copy on this device", async () => {
+    mocks.current.mockResolvedValue({ data: null, error: null });
+    mocks.insert.mockResolvedValue({ data: null, error: { code: "42501" } });
+    await expect(pushShow(local.id)).rejects.toThrow("bevaret");
+    expect(stored()).toEqual([local]);
+  });
+
+  it("refuses to save to the cloud without a signed-in session", async () => {
     mocks.session.mockResolvedValue({ data: { session: null } });
-    await expect(uploadShow(local.id)).rejects.toThrow();
+    await expect(pushShow(local.id)).rejects.toThrow();
+    expect(mocks.current).not.toHaveBeenCalled();
     expect(mocks.insert).not.toHaveBeenCalled();
   });
 });

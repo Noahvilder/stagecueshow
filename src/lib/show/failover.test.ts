@@ -60,3 +60,13 @@ describe("taking over", () => {
     } finally { delete g.__TAURI_INTERNALS__; }
   });
 });
+
+describe("one connection to the master", () => {
+  it("is off, connecting, live or lost", async () => {
+    const { linkStatus, MASTER_TIMEOUT_MS } = await import("./failover");
+    expect(linkStatus(false, 5000, 5100)).toBe("off");
+    expect(linkStatus(true, 0, 99999)).toBe("connecting");
+    expect(linkStatus(true, 5000, 5000 + MASTER_TIMEOUT_MS)).toBe("live");
+    expect(linkStatus(true, 5000, 5001 + MASTER_TIMEOUT_MS)).toBe("lost");
+  });
+});

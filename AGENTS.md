@@ -9,7 +9,7 @@
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
 - Shows are stored per user in the `shows` table (JSON in `data`); audio blobs stay in the PC's IndexedDB and reach phones over the PeerJS channel — keeps large files off the cloud.
-- Hub storage badges use verified cloud reads, retaining unknown status on failure; explicit uploads insert without overwrite or enabling auto-sync, so status cannot imply an unverified backup.
+- Hub storage badges use verified cloud reads, retaining unknown status on failure; explicit saves (`pushShow`, hub and console) never replace a newer cloud copy or enable auto-sync, so status cannot imply an unverified backup.
 - The PC host writes its current remote code to `shows.remote_code` so mobile mode can auto-connect without typing the code.
 - Monitor profiles and per-profile cue notes live in show JSON and travel in PeerJS state snapshots; viewer connections cannot send transport or other editing commands, only `setMonitorNote`.
 - Desktop .exe uses Tauri v2 in `src-tauri/`, built on GitHub Actions (`.github/workflows/release.yml`) since the sandbox is Linux; v1 window loads the published site, so it needs internet until a static offline bundle exists.
@@ -36,3 +36,4 @@
 - The ASIO safety buffer lives in src-tauri/src/jitter.rs with std only, so it is unit-tested with plain rustc off Windows; its size is a per-PC localStorage setting, never show data.
 - Cutting a sound cue (src/lib/show/slice.ts) is non-destructive: cut marks live on the cue and split it into cues sharing one file, the first keeping the original id so stop/fade targets survive.
 - The phone show page (RemoteControl with showId) keeps MobileBuilder mounted as the main screen and follows the pult's remote code without remounting; its small GO/Stop pair is a per-device localStorage preference (src/lib/show/mobile.ts) — an open cue edit must survive the pult connecting, and layout choices are never show data.
+- A backup PC keeps a local-network and an internet link to the master at once (HotStandby); the master counts as lost only when every link is silent, and it connects with PeerJS role "backup" (read-only like a viewer) so the master can show that it is being followed.

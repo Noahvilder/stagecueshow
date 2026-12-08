@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { loadShow, saveShow, cloudSyncOn, setCloudSync } from "@/lib/show/localShows";
+import { loadShow, saveShow, pushShow, cloudSyncOn, setCloudSync } from "@/lib/show/localShows";
 import { loadGuestShow, saveGuestShow } from "@/lib/show/guestShow";
 import { rememberHandle, recallHandle, canWrite } from "@/lib/show/fileHandles";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -300,6 +300,20 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   }, [warnings]);
   const toggleMute = (on?: boolean) => setMuted((m) => { const v = on ?? !m; engine().setMute(v); return v; });
   scRef.current.mute = () => toggleMute();
+  const [cloudSave, setCloudSave] = useState<{ busy: boolean; at: string }>({ busy: false, at: "" });
+  /** Explicit "save to cloud": stores the current show on this PC first, then sends that exact copy. */
+  const saveToCloud = async () => {
+    if (cloudSave.busy || !needPro("cloud")) return;
+    setCloudSave({ busy: true, at: "" });
+    try {
+      await saveShow(showId, show.name, withLayout());
+      await pushShow(showId);
+      setCloudSave({ busy: false, at: new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }) });
+    } catch (e) {
+      setCloudSave({ busy: false, at: "" });
+      setError(e instanceof Error ? e.message : "Showet kunne ikke gemmes i skyen.");
+    }
+  };
   useEffect(() => {
     if (!loaded) return;
     setSaved("saving");
@@ -330,6 +344,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [timeFmt, setTimeFmt] = useState<"hms" | "sec">("hms");
   useEffect(() => { const f = localStorage.getItem("stagecue.timefmt"); if (f === "hms" || f === "sec") setTimeFmt(f); }, []);
   const [backup, setBackup] = useState(false);
+  /** Backup PCs following this console: null until one has been seen, so a lost backup can be told from none. */
+  const [followers, setFollowers] = useState<number | null>(null);
   // Transport log for a backup PC; the epoch marks this console session.
   const [txLog, setTxLog] = useState<TxLog>({ epoch: 0, ev: [] });
   useEffect(() => { setTxLog((l) => ({ ...l, epoch: Date.now() })); }, []);
@@ -901,6 +917,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           aria-label="Show navn"
         />
         <span className={`max-w-[40%] truncate text-right text-xs ${saved === "error" ? "text-destructive" : "text-muted-foreground"}`}>{saved === "saving" ? tr("Gemmer…") : saved === "error" ? tr("Ikke gemt!") : guest ? tr("Gæst · gemt i denne fane") : (cloudSyncOn() ? tr("✓ Gemt lokalt + sky") : tr("✓ Gemt lokalt"))}{fileName ? ` · 💾 ${fileName}${fileSavedAt ? ` (${fileSavedAt})` : ""}${autoSaveMin ? "" : ""}` : autoSaveMin ? " · Autogem: vælg fil med Gem som" : ""}</span>
+        {!guest && !isOffline() && <button onClick={() => void saveToCloud()} disabled={cloudSave.busy} title={tr("Gemmer showet i skyen nu. Lyd- og videofiler bliver på denne computer.")} className="shrink-0 rounded bg-secondary px-3 py-1.5 text-sm font-bold disabled:opacity-60">☁️ {cloudSave.busy ? tr("Gemmer i skyen…") : cloudSave.at ? `${tr("✓ I skyen kl.")} ${cloudSave.at}` : tr("Gem i skyen")}</button>}
+        {!backup && followers !== null && <span role="status" className={`shrink-0 rounded px-2 py-1 text-xs font-black ${followers > 0 ? "bg-go text-go-foreground" : "animate-pulse bg-destructive text-destructive-foreground"}`}>{followers > 0 ? tr("🛡️ Backup-PC følger med") : tr("⚠️ Backup-PC tabt")}</span>}
         <span className="min-w-[8.5rem] shrink-0 text-right font-mono text-2xl tabular-nums">{clock}</span>
         <button onClick={() => toggleMute()} className={`rounded px-3 py-1.5 text-sm font-bold ${muted ? "bg-destructive text-destructive-foreground" : "bg-secondary"}`} title="Mute alle lydudgange">{muted ? "🔇 PA MUTED" : "🔊 PA"}</button>
         <button onClick={() => void runPreflight()} title="Tjek lydfiler, udgange, MIDI og cues før showet starter" className="rounded bg-secondary px-3 py-1.5 text-sm font-bold">🛡️ {tr("Tjek show")}</button>
@@ -1054,7 +1072,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           </div>
         </div>
 </FloatingWindow>
-{loaded && !guest && <RemoteHost showId={showId} state={remoteState} onCmd={onRemote} getAudio={async (id) => { const c = flat.find((x) => x.id === id); return c?.type === "audio" && c.fileId ? getAudio(c.fileId) : undefined; }} renderPanel={(panel) => <FloatingWindow locked={locked} title={"Telefon & scenemonitors"} state={wins.remote} onChange={(p) => setWin("remote", p)} onFocus={() => focusWin("remote")}>{panel}</FloatingWindow>} />}
+{loaded && !guest && <RemoteHost showId={showId} state={remoteState} onBackups={(n) => setFollowers((f) => (n > 0 || f !== null ? n : null))} onCmd={onRemote} getAudio={async (id) => { const c = flat.find((x) => x.id === id); return c?.type === "audio" && c.fileId ? getAudio(c.fileId) : undefined; }} renderPanel={(panel) => <FloatingWindow locked={locked} title={"Telefon & scenemonitors"} state={wins.remote} onChange={(p) => setWin("remote", p)} onFocus={() => focusWin("remote")}>{panel}</FloatingWindow>} />}
 <FloatingWindow docked={guided} dockedClassName="order-first min-h-96 lg:col-start-1 lg:row-span-2 lg:row-start-1" locked={locked} title={guided ? "Akter / Scener & Cues" : "Setliste & Cues"} state={workspaceState("list")} onChange={(p) => setWin("list", p)} onFocus={() => focusWin("list")}>
 <div data-tour="list" className="flex h-full min-h-0 flex-col">
           {!locked && <div className="flex flex-wrap gap-1 border-b border-border p-2">
