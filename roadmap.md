@@ -17,7 +17,7 @@
 - [x] Release: Playlister i gruppe-cues (i rækkefølge, tilfældig, gentag, pause mellem numre); afprøvet i browserdemoen med GO og Stop alt.
 - [ ] Release: Fixture-profiler og lokal import med åbne/licenserede formater.
 - [x] ASIO-lyd: sikkerhedsbuffer med valg af forsinkelse, status for udfald og driverfejl, tjek af manglende ASIO-udgang; bufferlogikken er testet, selve Windows-delen er ikke bygget eller hørt endnu.
-- [x] Release: Backup-PC følger masterens GO/stop (lydløs eller med lyd), lokal forbindelse uden internet i Windows-appen og valgfri automatisk overtagelse; testet med simuleret master, ikke med to rigtige PC'er.
+- [x] Release: Backup-PC følger masterens GO/stop (lydløs eller med lyd), samtidig lokal og internetforbindelse, manuelt indtastet masterkode og valgfri automatisk overtagelse; internet, GO, masterstatus og manuel overtagelse er afprøvet med to åbne pulte på testkonto. Lokal Windows-forbindelse og automatisk overtagelse kræver fortsat fysisk test med to PC'er.
 - [ ] Release: Konverteringssporing med samtykke for Google og Meta er bygget (tilmelding, demo, download, køb); venter på Google-målings-ID og Meta Pixel-ID fra ejeren.
 - [ ] Release: Resterende oversættelser, samlet regressionstest og ny Windows-udgivelse.
 - [ ] Release: Fysisk DMX-, ASIO- og to-PC-test (kræver ejerens udstyr).
@@ -47,4 +47,4 @@
 - [x] Samlet gennemtest i browserdemoen: 208 tests, alle offentlige sider, hvert menupunkt, alle cue-typer, hele demo-showet med GO, guiden, Classic og telefonbredde; ingen fejl fundet. Ikke dækket: indloggede funktioner (sky-gemning, telefon-fjernbetjening, konto), Windows-appen og fysisk udstyr.
 - [x] Telefon: cue-listen som hovedskærm med Tilføj cue, egen side pr. cue, små GO/Stop-knapper der kan slås fra under Indstillinger; vælges kun automatisk på små skærme uden for Windows-appen. Afprøvet i telefonstørrelse uden pult.
 - [ ] Telefon: GO/Stop og live-redigering afprøvet mod en åben pult (kræver to enheder).
-- [ ] Showoversigt: verificeret sky-status, filter for sky/lokale shows og manuel upload med fejlbesked.
+- [x] Showoversigt og pult: verificeret sky-status, filtre, tydelig Gem til sky/Opdatér i skyen og fejlbeskeder; nyere sky-kopier overskrives ikke, heller ikke når automatisk sky-backup er slået til. Begge knapper, sky-filter og genåbning er afprøvet med en isoleret testkonto; 228 automatiske tests består.

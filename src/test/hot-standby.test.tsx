@@ -41,6 +41,7 @@ describe("backup PC banner", () => {
     localStorage.clear();
     localStorage.setItem("stagecue.lang", "da");
     FakeSocket.last = null;
+    net.conn = null; net.target = ""; net.role = "";
     [onState, onAudible, onTakeOver].forEach((f) => f.mockClear());
   });
   afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllGlobals(); });
@@ -99,8 +100,7 @@ describe("backup PC banner", () => {
     localStorage.setItem("stagecue.backup.code", "ABCDEFGH2345");
     localStorage.setItem("stagecue.backup.auto", "1");
     mount();
-    await act(async () => { await vi.advanceTimersByTimeAsync(10); });
-    expect(net.target.endsWith("ABCDEFGH2345")).toBe(true);
+    await act(async () => { await vi.waitFor(() => expect(net.target.endsWith("ABCDEFGH2345")).toBe(true)); });
     expect(net.role).toBe("backup"); // read-only on the master, and counted there as a backup PC
     act(() => FakeSocket.last!.onmessage!({ data: JSON.stringify(state()) }));
     act(() => net.conn!.h["data"]!({ t: "state", s: state() }));

@@ -63,6 +63,12 @@ export async function pushShow(id: string): Promise<void> {
   const now = all().find((r) => r.id === id);
   if (now && now.updated_at === updated_at) upsertLocal({ ...now, updated_at: row.updated_at });
 }
+/** Save the current editor state locally, then run the protected explicit cloud save.
+ * This must not call saveShow first: automatic sync has no newer-cloud guard. */
+export async function saveShowToCloud(id: string, name: string, data: unknown): Promise<void> {
+  upsertLocal({ id, name, data, updated_at: new Date().toISOString() });
+  await pushShow(id);
+}
 export async function loadShow(id: string): Promise<{ name: string; data: unknown } | null> {
   const local = all().find((x) => x.id === id);
   if (await useCloud()) {

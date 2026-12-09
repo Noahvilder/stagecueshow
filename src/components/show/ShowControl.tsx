@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { loadShow, saveShow, pushShow, cloudSyncOn, setCloudSync } from "@/lib/show/localShows";
+import { loadShow, saveShow, saveShowToCloud, cloudSyncOn, setCloudSync } from "@/lib/show/localShows";
 import { loadGuestShow, saveGuestShow } from "@/lib/show/guestShow";
 import { rememberHandle, recallHandle, canWrite } from "@/lib/show/fileHandles";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -306,8 +306,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     if (cloudSave.busy || !needPro("cloud")) return;
     setCloudSave({ busy: true, at: "" });
     try {
-      await saveShow(showId, show.name, withLayout());
-      await pushShow(showId);
+      await saveShowToCloud(showId, show.name, withLayout());
       setCloudSave({ busy: false, at: new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" }) });
     } catch (e) {
       setCloudSave({ busy: false, at: "" });

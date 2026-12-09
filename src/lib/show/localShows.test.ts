@@ -19,7 +19,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     }),
   },
 }));
-import { filterShows, listShows, pushShow, cloudSyncOn } from "./localShows";
+import { filterShows, listShows, pushShow, saveShowToCloud, cloudSyncOn, setCloudSync } from "./localShows";
 
 const old = "2026-12-01T10:00:00.000Z";
 const newer = "2026-12-06T10:00:00.000Z";
@@ -114,5 +114,15 @@ describe("verified show storage status", () => {
     await expect(pushShow(local.id)).rejects.toThrow();
     expect(mocks.current).not.toHaveBeenCalled();
     expect(mocks.insert).not.toHaveBeenCalled();
+  });
+
+  it("keeps the newer-cloud guard when the console saves while automatic sync is on", async () => {
+    setCloudSync(true);
+    mocks.current.mockResolvedValue({ data: { updated_at: "2099-01-01T00:00:00.000Z" }, error: null });
+    await expect(saveShowToCloud(local.id, "Nyeste lokale navn", { songs: [] })).rejects.toThrow("nyere");
+    expect(mocks.update).not.toHaveBeenCalled();
+    expect(mocks.insert).not.toHaveBeenCalled();
+    expect(stored()[0]?.name).toBe("Nyeste lokale navn");
+    expect(cloudSyncOn()).toBe(true);
   });
 });
