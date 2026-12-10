@@ -48,3 +48,6 @@
 - [x] Telefon: cue-listen som hovedskærm med Tilføj cue, egen side pr. cue, små GO/Stop-knapper der kan slås fra under Indstillinger; vælges kun automatisk på små skærme uden for Windows-appen. Afprøvet i telefonstørrelse uden pult.
 - [ ] Telefon: GO/Stop og live-redigering afprøvet mod en åben pult (kræver to enheder).
 - [x] Showoversigt og pult: verificeret sky-status, filtre, tydelig Gem til sky/Opdatér i skyen og fejlbeskeder; nyere sky-kopier overskrives ikke, heller ikke når automatisk sky-backup er slået til. Begge knapper, sky-filter og genåbning er afprøvet med en isoleret testkonto; 228 automatiske tests består.
+
+- [ ] Projektion: fuldskærmsflade med hjørner, masker, bløde overlapningskanter, kildeudsnit og RGB-DMX; automatiske tests og browserkontrol.
+- [ ] Projektion: fysisk kontrol med to projektorer og RGB-LED/Art-Net (kræver Windows-build og ejerens udstyr).

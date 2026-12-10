@@ -1,12 +1,14 @@
 import type { Cue, Show } from "./types";
 import { activeDmxAddress } from "./dmx";
+import { normalizeProjection, pixelPatchErrors } from "./projection";
 import { isAsio } from "./asio";
 import { isPlaylist } from "./logic";
 
-export type PreflightCode = "empty" | "noFile" | "fileMissing" | "badTarget" | "noTarget" | "oscIncomplete" | "midiEmpty" | "dmxUniverse" | "asioMissing" | "playlistStuck";
+export type PreflightCode = "empty" | "noFile" | "fileMissing" | "badTarget" | "noTarget" | "oscIncomplete" | "midiEmpty" | "dmxUniverse" | "asioMissing" | "playlistStuck" | "pixelPatch";
 export interface PreflightIssue { code: PreflightCode; cueId?: string; cueName?: string; text: string }
 
 const TEXT: Record<PreflightCode, string> = {
+  pixelPatch: "Video til DMX: ugyldige eller overlappende kanaler",
   empty: "Showet har ingen cues",
   noFile: "Cue uden mediefil",
   fileMissing: "Mediefilen findes ikke på denne computer",
@@ -33,10 +35,12 @@ export interface PreflightEnv { audioOutputs: string[]; resolveAudio?: (id: stri
 /** Static show check before going live. `missingFileIds` = audio files not found locally. */
 export function preflight(show: Show, missingFileIds: string[], env?: PreflightEnv): PreflightIssue[] {
   const cues = allCues(show);
-  if (!cues.length) return [{ code: "empty", text: TEXT.empty }];
+
   const ids = new Set(cues.map((c) => c.id));
   const missing = new Set(missingFileIds);
   const out: PreflightIssue[] = [];
+  if (!cues.length) out.push({ code: "empty", text: TEXT.empty });
+  for (const error of pixelPatchErrors(normalizeProjection(show.projection), show.dmx)) out.push({ code: "pixelPatch", text: `${TEXT.pixelPatch}: ${error}` });
   const add = (code: PreflightCode, c: Cue) => out.push({ code, cueId: c.id, cueName: c.name, text: TEXT[code] });
   for (const c of cues) {
     if (c.type === "audio" && env) {

@@ -2,6 +2,7 @@ import { getAudio } from "./audioStore";
 import { dbToGain } from "./logic";
 import type { VisualCue } from "./types";
 import type { ActiveRow } from "./engine";
+import { normalizeScreen, paintProjection, projectionMatrix, samplePixels, type ProjectionScreen } from "./projection";
 
 interface Layer {
   cue: VisualCue; element: HTMLVideoElement | HTMLImageElement; url: string;
@@ -24,6 +25,61 @@ export class VisualOutput {
   private tick: ReturnType<typeof setInterval> | null = null;
   private durations = new Map<string, number>();
   onError: (message: string) => void = () => {};
+  onPixels: (values: Map<number, number>) => void = () => {};
+  private surface: HTMLCanvasElement | null = null;
+  private sampler: HTMLCanvasElement | null = null;
+  private settings = normalizeScreen();
+  private test = false;
+  private pixels = false;
+  private pixelChannels = new Set<number>();
+  get testPattern() { return this.test; }
+  get pixelsEnabled() { return this.pixels; }
+  configureProjection(settings?: ProjectionScreen) {
+    this.enablePixels(false); // changing a patch must never start physical output
+    this.settings = normalizeScreen(settings);
+    this.renderProjection();
+  }
+  setTestPattern(enabled: boolean) {
+    if (enabled && !this.isOpen()) throw new Error(`Åbn skærm ${this.screen} før testbilledet.`);
+    this.test = enabled;
+    this.renderProjection();
+  }
+  enablePixels(enabled: boolean) {
+    if (enabled && !this.isOpen()) throw new Error(`Åbn skærm ${this.screen} før video til DMX.`);
+    this.pixels = enabled;
+    if (!enabled) this.clearPixels();
+  }
+  private clearPixels() {
+    if (this.pixelChannels.size) this.onPixels(new Map([...this.pixelChannels].map((ch) => [ch, 0])));
+    this.pixelChannels.clear();
+  }
+  preview(ctx: CanvasRenderingContext2D) {
+    if (this.surface && this.isOpen()) { ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); ctx.globalAlpha = Number(this.surface.style.opacity || 1); ctx.drawImage(this.surface, 0, 0, ctx.canvas.width, ctx.canvas.height); ctx.globalAlpha = 1; return true; }
+    return false;
+  }
+  private renderProjection() {
+    const canvas = this.surface, display = this.display;
+    if (!canvas || !display || display.closed) return;
+    try {
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      const l = this.layer;
+      paintProjection(ctx, this.settings, l?.element ?? null, this.test, l?.cue.fit);
+      const w = Math.max(1, display.innerWidth), h = Math.max(1, display.innerHeight);
+      canvas.style.transform = projectionMatrix(this.settings.corners, w, h);
+      const opacity = this.test ? 1 : l ? Number(display.getComputedStyle(l.element).opacity || 1) : 0;
+      canvas.style.opacity = String(opacity);
+      if (this.pixels && (this.test || l)) {
+        const sample = this.sampler?.getContext("2d", { willReadFrequently: true });
+        if (sample) {
+          sample.drawImage(canvas, 0, 0, sample.canvas.width, sample.canvas.height);
+          const data = sample.getImageData(0, 0, sample.canvas.width, sample.canvas.height);
+          const values = samplePixels(data.data, data.width, data.height, this.settings.strips, opacity);
+          this.pixelChannels = new Set(values.keys()); this.onPixels(values);
+        }
+      } else if (!l && !this.test) this.clearPixels();
+    } catch (error) { this.enablePixels(false); this.onError(`Projektion: ${error instanceof Error ? error.message : String(error)}`); }
+  }
 
   open() {
     if (this.display && !this.display.closed) { this.display.focus(); return; }
@@ -35,8 +91,13 @@ export class VisualOutput {
     doc.body.replaceChildren();
     const style = doc.createElement("style");
     doc.documentElement.style.setProperty("--projection", getComputedStyle(document.documentElement).getPropertyValue("--projection"));
-    style.textContent = "html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--projection)}img,video{position:absolute;inset:0;width:100%;height:100%;background:var(--projection)}";
+    style.textContent = "html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--projection,#000)}img,video{position:absolute;inset:0;width:100%;height:100%;visibility:hidden}canvas{position:absolute;inset:0;width:100%;height:100%;transform-origin:0 0}";
     doc.head.append(style);
+    this.surface = doc.createElement("canvas"); this.surface.width = 1280; this.surface.height = 720;
+    this.surface.setAttribute("aria-label", `StageCueShow · Projektion ${this.screen}`);
+    doc.body.append(this.surface);
+    this.sampler = doc.createElement("canvas"); this.sampler.width = 160; this.sampler.height = 90;
+    this.renderProjection();
     doc.body.addEventListener("dblclick", () => {
       if (doc.fullscreenElement) void doc.exitFullscreen().catch(() => {});
       else void doc.documentElement.requestFullscreen().catch(() => {});
@@ -60,6 +121,7 @@ export class VisualOutput {
         const opacity = Number(this.display?.getComputedStyle(l.element).opacity ?? 1);
         (l.element as HTMLVideoElement).volume = Math.min(1, dbToGain(l.cue.volume)) * opacity;
       }
+      this.renderProjection();
       if (!l || l.paused || l.stopping || !Number.isFinite(l.duration)) return;
       const remaining = l.duration - this.elapsed(l);
       if (remaining <= Math.max(0, l.cue.fadeOut)) this.stop(l.cue.id, Math.max(0, remaining));
@@ -117,9 +179,11 @@ export class VisualOutput {
       doc.body.append(element);
       const duration = this.durationOf(cue);
       const layer: Layer = { cue, element, url, started: performance.now(), offset: 0, paused: false, duration, fade: null, stopping: false };
+      this.test = false;
       this.layer = layer;
       if (cue.fadeIn > 0) layer.fade = element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: cue.fadeIn * 1000, fill: "forwards" });
       if (previous) this.dispose(previous);
+      this.renderProjection();
     } catch (error) { this.release(element, url); throw error; }
     finally { if (generation === this.generation) this.requestedId = null; }
   }
@@ -134,10 +198,11 @@ export class VisualOutput {
   }
   private dispose(l: Layer) { l.fade?.cancel(); this.release(l.element, l.url); }
   stop(target = "all", seconds = 0) {
+    if (target === "all") { this.test = false; this.enablePixels(false); }
     if (target === "all" || target === this.requestedId) { ++this.generation; this.requestedId = null; }
     const l = this.layer;
-    if (!l || (target !== "all" && target !== l.cue.id)) return;
-    const clear = () => { if (this.layer === l) this.layer = null; this.dispose(l); };
+    if (!l || (target !== "all" && target !== l.cue.id)) { this.renderProjection(); return; }
+    const clear = () => { if (this.layer === l) this.layer = null; this.dispose(l); if (!this.layer) this.clearPixels(); this.renderProjection(); };
     if (seconds <= 0 || l.paused) return clear();
     l.stopping = true;
     const opacity = this.display?.getComputedStyle(l.element).opacity ?? "1";
@@ -162,6 +227,6 @@ export class VisualOutput {
   close() {
     this.stop();
     if (this.tick) clearInterval(this.tick);
-    this.tick = null; this.display?.close(); this.display = null;
+    this.tick = null; this.display?.close(); this.display = null; this.surface = null; this.sampler = null;
   }
 }

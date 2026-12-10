@@ -1,3 +1,4 @@
+import type { ProjectionSettings } from "./projection";
 /** What happens to the NEXT cue after this one fires. */
 export type Follow = "manual" | "withStart" | "afterEnd";
 export type MidiKind = "noteon" | "noteoff" | "cc" | "pc" | "polyat" | "chanat" | "pitchbend" | "start" | "stop" | "continue" | "clock";
@@ -136,6 +137,8 @@ export interface Show {
   monitors?: MonitorProfile[];
   /** DMX (Art-Net/sACN) output and channel names. */
   dmx?: DmxSettings & { names?: Record<number, string> };
+  /** Per-display mapping; test patterns and live pixel arming are never saved. */
+  projection?: ProjectionSettings;
   /** Friendly names for hardware ports, travels with the show. */
   ioAliases?: { audio?: Record<string, string>; midi?: Record<string, string> };
   /** Per cue type: starting values for newly created cues. */

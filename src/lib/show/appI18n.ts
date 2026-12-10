@@ -4,6 +4,8 @@ import { LANGS, detectLang, type Lang } from "@/lib/site/i18n";
 /** The console is written in Danish; this maps Danish UI strings to the other languages. */
 type Row = [en: string, de: string, fr: string, es: string, sv: string, no: string];
 const D: Record<string, Row> = {
+  "Projektion & mapping": ["Projection & mapping", "Projektion & Mapping", "Projection et mapping", "Proyección y mapping", "Projektion & mapping", "Projeksjon og mapping"],
+  "Video til DMX: ugyldige eller overlappende kanaler": ["Video to DMX: invalid or overlapping channels", "Video zu DMX: ungültige oder überlappende Kanäle", "Vidéo vers DMX : canaux invalides ou superposés", "Vídeo a DMX: canales inválidos o superpuestos", "Video till DMX: ogiltiga eller överlappande kanaler", "Video til DMX: ugyldige eller overlappende kanaler"],
   "Gem i skyen": ["Save to cloud", "In Cloud speichern", "Enregistrer dans le cloud", "Guardar en la nube", "Spara i molnet", "Lagre i skyen"],
   "Gemmer i skyen…": ["Saving to cloud…", "Speichert in Cloud…", "Enregistrement cloud…", "Guardando en la nube…", "Sparar i molnet…", "Lagrer i skyen…"],
   "✓ I skyen kl.": ["✓ In cloud at", "✓ In Cloud um", "✓ Dans le cloud à", "✓ En la nube a las", "✓ I molnet kl.", "✓ I skyen kl."],

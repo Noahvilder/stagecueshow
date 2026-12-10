@@ -59,6 +59,7 @@ import { CueWizard } from "./CueWizard";
 import { readWorkspaceMode, saveGuidedCue, workspacePlayback, type WorkspaceMode } from "@/lib/show/workspace";
 import { BandPanel } from "./BandPanel";
 import { SpeakerTimer, type SpeakerRun } from "./SpeakerTimer";
+import { ProjectionWorkspace } from "./ProjectionWorkspace";
 import { DmxWorkspace } from "./DmxWorkspace";
 import { VisualCueEditor } from "./VisualCueEditor";
 import { sliceInShow } from "@/lib/show/slice";
@@ -123,6 +124,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [mode, setMode] = useState<WorkspaceMode>("pro");
   const [cartFull, setCartFull] = useState(false);
   const [dmxFull, setDmxFull] = useState(false);
+  const [projectionFull, setProjectionFull] = useState(false);
   const guided = mode === "theatre";
   const [autoStop, setAutoStop] = useState(true);
   useEffect(() => { setAutoStop(localStorage.getItem("stagecue.autostop") !== "0"); }, []);
@@ -224,7 +226,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const withLayout = (): Show => ({ ...show, layout: { wins: Object.fromEntries(Object.entries(wins).map(([k, v]) => [k, { ...v, popped: false }])), snap, goGuard, timeMode, timeFmt, noteSize, pedals } });
   const flat = useMemo(() => flatten(show), [show]);
   const playFlat = useMemo(() => workspacePlayback(show, mode, autoStop), [show, mode, autoStop]);
-  useEffect(() => { dmx.configure(show.dmx); }, [show.dmx]);
+  useEffect(() => { dmx.configure(show.dmx); engineRef.current?.visuals.forEach((v) => v.enablePixels(false)); }, [show.dmx]);
+  useEffect(() => { engine().configureProjection(show.projection); }, [show.projection]);
   const standbyIdx = flat.findIndex((c) => c.id === standbyId);
   const standby = standbyIdx >= 0 ? flat[standbyIdx] : null;
   const selected = flat.find((c) => c.id === selectedId) ?? null;
@@ -858,6 +861,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: "🛡️ Tjek show før start", onClick: () => void runPreflight() },
         ] },
         { label: "Værktøjer", items: [
+          { label: "Projektion & mapping", onClick: () => setProjectionFull(true) },
           { label: "Projektor / skærm 1", onClick: () => openScreen(1) },
           { label: "Projektor / skærm 2", onClick: () => openScreen(2) },
           { label: "⏱️ Click / Optælling…", onClick: () => setClickOpen(true), disabled: locked },
@@ -1256,6 +1260,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
 <Button variant="outline" size="sm" className="mx-2 mt-2" onClick={() => setDmxFull(true)}>DMX arbejdsflade</Button>
 <DmxMonitor show={show} />
 </FloatingWindow>
+{projectionFull && <ProjectionWorkspace show={show} engine={engine()} locked={locked} onChange={(projection) => setShow((s) => ({ ...s, projection }))} onGo={go} onStop={() => engine().panic(0)} onClose={() => setProjectionFull(false)} />}
 {dmxFull && <DmxWorkspace show={show} selectedId={selectedId} locked={locked} onSelect={setSelectedId}
   onEdit={(id, patch) => setShow((s) => editDmxCue(s, id, patch, locked))}
   onAdd={() => {

@@ -1,3 +1,4 @@
+import { normalizeProjection, pixelPatchErrors, type ProjectionSettings } from "./projection";
 import { VisualOutput } from "./visual";
 import { sendOsc } from "./osc";
 import { dmx } from "./dmx";
@@ -65,6 +66,23 @@ export class Engine {
   private transportGeneration = 0;
   openVisual(screen: 1 | 2 = 1) { const v = this.visuals[screen - 1]!; v.onError = (message) => this.onError(message); v.open(); }
   closeVisual() { this.visuals.forEach((v) => v.close()); }
+  private projection = normalizeProjection();
+  configureProjection(settings?: ProjectionSettings) {
+    this.projection = normalizeProjection(settings);
+    this.visuals.forEach((v, i) => {
+      v.onPixels = (values) => { if (!dmx.hold && !this.shadow) dmx.fadeTo(values, 0); };
+      v.configureProjection(this.projection.screens[i]);
+    });
+  }
+  enablePixelOutput(screen: 1 | 2, enabled: boolean) {
+    if (enabled) {
+      if (this.shadow || dmx.hold) throw new Error("Backup-PC må ikke sende video til DMX.");
+      const errors = pixelPatchErrors(this.projection, dmx.settings);
+      if (errors.length) throw new Error(errors.join(" · "));
+      if (!this.projection.screens[screen - 1]?.strips.length) throw new Error("Tilføj en LED-strip før video til DMX.");
+    }
+    this.visuals[screen - 1]!.enablePixels(enabled);
+  }
   private ctxs = new Map<string, AudioContext>();
   private buffers = new Map<string, AudioBuffer>();
   private players = new Map<string, Player>();
