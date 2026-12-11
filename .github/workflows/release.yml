@@ -50,6 +50,9 @@ jobs:
           "Using $dir"
       - run: bunx @tauri-apps/cli@2 build
         env:
+          # The runner's Clang can be older than its Visual Studio C++ library;
+          # this is Microsoft's switch to let bindgen read the ASIO headers anyway.
+          BINDGEN_EXTRA_CLANG_ARGS: "-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH"
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
       - name: Write latest.json for in-app updates
