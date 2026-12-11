@@ -41,7 +41,7 @@ jobs:
           # while asio-sys already adds those folders to the compiler search path.
           Get-ChildItem -Path $dir -Recurse -File | Where-Object { $_.Extension -in '.h', '.cpp' } | ForEach-Object {
             $content = Get-Content $_.FullName -Raw
-            $updated = $content -replace '#include\s+"host/pc/', '#include "' -replace '#include\s+"common/', '#include "'
+            $updated = $content -replace '#include\s+"host/pc/', '#include "' -replace '#include\s+"host/', '#include "' -replace '#include\s+"common/', '#include "'
             if ($updated -ne $content) {
               Set-Content $_.FullName $updated -NoNewline -Encoding utf8
             }
