@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createDemoShow, demoShow, renderTone, DEMO_RATE, type DemoTone } from "./demo";
-import { parseShow } from "./logic";
+import { ensureNumbers, parseShow } from "./logic";
 import { allCues, preflight } from "./preflight";
 
 describe("demo show", () => {
@@ -24,7 +24,7 @@ describe("demo show", () => {
   });
   it("survives save and reopen unchanged", () => {
     const show = demoShow({ music: "a", bell: "b", finale: "c" });
-    expect(parseShow(JSON.stringify(show))).toEqual(show);
+    expect(parseShow(JSON.stringify(show))).toEqual(ensureNumbers(show));
   });
   it("uses Danish names in Danish and English names elsewhere", () => {
     const f = { music: "a", bell: "b", finale: "c" };

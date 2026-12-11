@@ -161,7 +161,7 @@ export function newCue(type: CueType, defaults?: Show["cueDefaults"]): Cue {
 
 /** Strip per-instance fields so a cue can serve as the default for its type. */
 export function cueAsDefault(c: Cue): Record<string, unknown> {
-  const { id: _i, monitorNotes: _m, number: _n, ref: _r, ...rest } = c as unknown as Record<string, unknown>;
+  const { id: _i, monitorNotes: _m, number: _n, ref: _r, orderOk: _o, ...rest } = c as unknown as Record<string, unknown>;
   for (const k of ["fileId", "fileName", "startTime", "endTime", "markers", "children"]) delete rest[k];
   return rest;
 }
@@ -209,6 +209,7 @@ export function emptyShow(): Show {
 }
 
 export function moveCue(show: Show, cueId: string, toSong: string, beforeId: string | null): Show {
+  show = ensureNumbers(show);
   let moving: Cue | undefined;
   const songs = show.songs.map((s) => ({
     ...s,
@@ -224,6 +225,7 @@ export function moveCue(show: Show, cueId: string, toSong: string, beforeId: str
 }
 
 export function moveSong(show: Show, songId: string, beforeId: string | null): Show {
+  show = ensureNumbers(show);
   const song = show.songs.find((s) => s.id === songId);
   if (!song || songId === beforeId) return show;
   const rest = show.songs.filter((s) => s.id !== songId);
@@ -236,7 +238,7 @@ export function moveSong(show: Show, songId: string, beforeId: string | null): S
 export function parseShow(text: string): Show {
   const d = JSON.parse(text);
   if (!d || !Array.isArray(d.songs)) throw new Error("Ugyldig show-fil");
-  return { ...emptyShow(), ...d, typeColors: d.typeColors ?? {} };
+  return ensureNumbers({ ...emptyShow(), ...d, typeColors: d.typeColors ?? {} });
 }
 
 /** Playable [start, end] window of an audio file after trim. */
@@ -249,6 +251,10 @@ export function trimSpan(dur: number, startTime = 0, endTime = 0): { start: numb
 
 /** Insert a new cue: right after the selected cue, else first in the selected song, else last in the last song. */
 export function insertCue(show: Show, cue: Cue, selectedCueId: string | null, selectedSongId: string | null): Show {
+  return ensureNumbers(insertUnnumberedCue(ensureNumbers(show), cue, selectedCueId, selectedSongId));
+}
+
+function insertUnnumberedCue(show: Show, cue: Cue, selectedCueId: string | null, selectedSongId: string | null): Show {
   const songs = [...show.songs];
   let si = selectedCueId ? songs.findIndex((sg) => sg.cues.some((x) => x.id === selectedCueId)) : -1;
   if (si >= 0) {
@@ -267,6 +273,7 @@ export function insertCue(show: Show, cue: Cue, selectedCueId: string | null, se
 
 /** Move a cue one step up/down within its song. */
 export function shiftCue(show: Show, cueId: string, d: -1 | 1): Show {
+  show = ensureNumbers(show);
   return { ...show, songs: show.songs.map((sg) => {
     const i = sg.cues.findIndex((c) => c.id === cueId); const j = i + d;
     if (i < 0 || j < 0 || j >= sg.cues.length) return sg;
@@ -275,7 +282,10 @@ export function shiftCue(show: Show, cueId: string, d: -1 | 1): Show {
 }
 
 /** Numeric value of a cue number ("1.5" → 1.5); NaN when the cue has none. */
-export const cueNum = (c: { number?: string }): number => (c.number ? parseFloat(c.number) : NaN);
+export const cueNum = (c: { number?: string }): number => {
+  const n = c.number?.trim();
+  return n && /^\d+(?:[.,]\d+)?$/.test(n) ? Number(n.replace(",", ".")) : NaN;
+};
 
 const fmtNum = (n: number, d: number) => String(Number(n.toFixed(d)));
 

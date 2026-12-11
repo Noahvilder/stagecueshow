@@ -37,3 +37,5 @@
 - Cutting a sound cue (src/lib/show/slice.ts) is non-destructive: cut marks live on the cue and split it into cues sharing one file, the first keeping the original id so stop/fade targets survive.
 - The phone show page (RemoteControl with showId) keeps MobileBuilder mounted as the main screen and follows the pult's remote code without remounting; its small GO/Stop pair is a per-device localStorage preference (src/lib/show/mobile.ts) — an open cue edit must survive the pult connecting, and layout choices are never show data.
 - A backup PC keeps a local-network and an internet link to the master at once (HotStandby); the master counts as lost only when every link is silent, and it connects with PeerJS role "backup" (read-only like a viewer) so the master can show that it is being followed.
+- Cue numbering is normalized by ensureNumbers before import, insertion and movement; existing numbers are preserved, so changing order cannot change cue identity.
+- Preflight accepts descending numbers only for the exact numberOrderKey pair stored in show JSON; repairs are explicit and movement-button visibility is a per-device view preference.

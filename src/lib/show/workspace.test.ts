@@ -13,7 +13,7 @@ describe("shared show in Pro and Teater & Skole", () => {
     const cue = newCue("memo");
     const saved = saveGuidedCue(show, cue, false, null, "scene2");
     expect(saved.songs[0]?.cues).toEqual([]);
-    expect(saved.songs[1]?.cues).toEqual([cue]);
+    expect(saved.songs[1]?.cues).toEqual([{ ...cue, number: "1" }]);
     expect(show.songs[1]?.cues).toEqual([]);
   });
   it("keeps individual audio outputs and timing in the same exportable show format", () => {
@@ -22,7 +22,7 @@ describe("shared show in Pro and Teater & Skole", () => {
     const second = { ...newCue("audio"), outputId: "#4", channel: 7 };
     const saved = saveGuidedCue(saveGuidedCue(show, first, false, null, "scene"), second, false, first.id, "scene");
     const reopened = parseShow(JSON.stringify(saved));
-    expect(reopened.songs[0]?.cues).toEqual([first, second]);
+    expect(reopened.songs[0]?.cues).toEqual([{ ...first, number: "1" }, { ...second, number: "2" }]);
   });
   it("edits a cue in place without moving or duplicating it", () => {
     const cue = newCue("wait");
@@ -45,8 +45,8 @@ describe("shared show in Pro and Teater & Skole", () => {
     const cue = newCue("wait");
     const show = { ...emptyShow(), songs: [{ id: "one", name: "1", cues: [old] }, { id: "two", name: "2", cues: [] }] };
     const saved = saveGuidedCue(show, cue, false, old.id, "two");
-    expect(saved.songs[0]?.cues).toEqual([old]);
-    expect(saved.songs[1]?.cues).toEqual([cue]);
+    expect(saved.songs[0]?.cues).toEqual([{ ...old, number: "1" }]);
+    expect(saved.songs[1]?.cues).toEqual([{ ...cue, number: "2" }]);
   });
 });
 describe("Classic auto-stop", () => {

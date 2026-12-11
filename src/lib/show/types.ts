@@ -24,7 +24,7 @@ interface Base {
   stikord?: string;
   /** Cue number, decimals allowed ("1.5"). Stored on the cue and never changed by moving it. */
   number?: string;
-  /** Number of the following cue for which a higher-number-first order was accepted as intended. */
+  /** Exact cue-number pair accepted as intended (numberOrderKey). */
   orderOk?: string;
   /** Script/manuscript reference. */
   ref?: string;

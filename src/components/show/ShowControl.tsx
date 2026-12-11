@@ -47,7 +47,7 @@ import { setAppLang, useAppLang, trApp, useTrApp } from "@/lib/show/appI18n";
 import { diagShort, diagUi, explain, type Diag } from "@/lib/show/diagnose";
 import { HelpTips } from "@/components/show/HelpTips";
 import { WelcomeGuide } from "@/components/show/WelcomeGuide";
-import { numberOrderIssues, preflight, type PreflightIssue } from "@/lib/show/preflight";
+import { numberOrderIssues, numberOrderKey, preflight, type PreflightIssue } from "@/lib/show/preflight";
 import { newTx, pushTx, type TxCursor, type TxEvent, type TxLog } from "@/lib/show/failover";
 import { ASIO_PRESETS, asioHealth, asioStatus, isAsio, savedAsioLatency, type AsioStatus } from "@/lib/show/asio";
 import { isDesktop, isOffline } from "@/lib/desktop";
@@ -994,7 +994,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                 {orderIssues.map((o) => (
                   <div key={"o" + o.cue.id} className="flex flex-wrap items-center gap-2 rounded border border-border p-2 text-sm">
                     <span className="min-w-0 flex-1 basis-full"><b>{o.cue.name}</b>: {tr("Cue-nummeret er højere end det næste cues nummer")} <span className="font-mono">({o.cue.number} → {o.next.number} {o.next.name})</span></span>
-                    <button onClick={() => patchCue(o.cue.id, { orderOk: o.next.number! })} title={tr("Rækkefølgen er bevidst – advar ikke igen for dette cue")} className="rounded bg-secondary px-3 py-1 font-semibold">✓ {tr("Bevidst")}</button>
+                    <button onClick={() => patchCue(o.cue.id, { orderOk: numberOrderKey(o.cue, o.next) })} title={tr("Rækkefølgen er bevidst – advar ikke igen for dette cue")} className="rounded bg-secondary px-3 py-1 font-semibold">✓ {tr("Bevidst")}</button>
                     {o.fix && <button onClick={() => patchCue(o.fix!.id, { number: o.fix!.number })} className="rounded bg-secondary px-3 py-1 font-semibold">🔧 {tr("Giv")} «{o.fix.name}» {tr("nummer")} {o.fix.number}</button>}
                     <button onClick={() => { setPf(null); goToCue(o.cue.id); }} className="rounded bg-standby px-3 py-1 font-bold text-background">🎯 {tr("Gå til cue")}</button>
                   </div>

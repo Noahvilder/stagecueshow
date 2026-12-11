@@ -51,3 +51,8 @@
 
 - [ ] Projektion: fuldskærmsflade med hjørner, masker, bløde overlapningskanter, kildeudsnit og RGB-DMX; automatiske tests og browserkontrol.
 - [ ] Projektion: fysisk kontrol med to projektorer og RGB-LED/Art-Net (kræver Windows-build og ejerens udstyr).
+
+- [x] v0.1.7: Faste cue-numre, bevidst rækkefølge og op/ned-indstilling; 238 automatiske tests består.
+- [x] v0.1.7: Rust-låsefil regenereret, og Windows-versionen er 0.1.7 i alle tre versionsfiler.
+- [x] v0.1.7: Browserkontrol af ældre show, flytning, Bevidst, enkeltrettelse, samlet omnummerering, annullering og op/ned-indstilling inklusive tastaturgenvej.
+- [ ] v0.1.7: Ny Windows-kørsel og installationstest (kræver GitHub Actions og Windows-PC).

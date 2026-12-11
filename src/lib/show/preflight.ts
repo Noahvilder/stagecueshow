@@ -63,6 +63,9 @@ export function preflight(show: Show, missingFileIds: string[], env?: PreflightE
 
 export interface OrderIssue { cue: Cue; next: Cue; /** A single renumbering that restores the order, when one exists. */ fix?: { id: string; name: string; number: string } }
 
+/** Acceptance applies only to this exact pair and its current numbers. */
+export const numberOrderKey = (cue: Cue, next: Cue): string => JSON.stringify([cue.number, next.id, next.number]);
+
 /** Places where a cue has a higher number than the cue after it, unless that was accepted as intended. */
 export function numberOrderIssues(show: Show): OrderIssue[] {
   const list = show.songs.flatMap((s) => s.cues).filter((c) => !Number.isNaN(cueNum(c)));
@@ -70,7 +73,7 @@ export function numberOrderIssues(show: Show): OrderIssue[] {
   const out: OrderIssue[] = [];
   list.forEach((cue, i) => {
     const next = list[i + 1];
-    if (!next || !(cueNum(cue) > cueNum(next)) || cue.orderOk === next.number) return;
+    if (!next || !(cueNum(cue) > cueNum(next)) || cue.orderOk === numberOrderKey(cue, next)) return;
     const before = i > 0 ? cueNum(list[i - 1]!) : 0;
     const after = list[i + 2];
     const a = numberBetween(before, cueNum(next), used);
