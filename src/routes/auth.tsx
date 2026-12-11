@@ -69,8 +69,8 @@ function AuthPage() {
       <form onSubmit={submit} className="flex w-full max-w-sm flex-col gap-3 rounded-xl border border-border bg-card p-6">
         <div className="font-mono text-xl font-black tracking-widest text-go">STAGECUESHOW</div>
         <h1 className="text-2xl font-black">{mode === "in" ? "Log ind" : mode === "up" ? "Opret konto" : "Glemt adgangskode"}</h1>
-        <input type="email" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 rounded-lg bg-input px-3 text-base outline-none" />
-        {mode !== "forgot" && <input type="password" required minLength={6} placeholder="Adgangskode" value={pw} onChange={(e) => setPw(e.target.value)} className="h-12 rounded-lg bg-input px-3 text-base outline-none" />}
+        <input type="email" name="email" autoComplete="username" required placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} className="h-12 rounded-lg bg-input px-3 text-base outline-none" />
+        {mode !== "forgot" && <input type="password" name="password" autoComplete={mode === "in" ? "current-password" : "new-password"} required minLength={6} placeholder="Adgangskode" value={pw} onChange={(e) => setPw(e.target.value)} className="h-12 rounded-lg bg-input px-3 text-base outline-none" />}
         {mode === "up" && (
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1" />

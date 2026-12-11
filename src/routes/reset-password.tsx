@@ -51,8 +51,8 @@ function ResetPage() {
           <p className="text-sm text-muted-foreground">Åbn linket fra din email for at nulstille. Er linket udløbet, så <a href="/auth" className="underline">bed om et nyt</a>.</p>
         ) : (
           <>
-            <input type="password" required minLength={6} placeholder="Ny adgangskode" value={pw} onChange={(e) => setPw(e.target.value)} className="h-12 rounded-lg bg-input px-3 text-base outline-none" />
-            <input type="password" required minLength={6} placeholder="Gentag adgangskode" value={pw2} onChange={(e) => setPw2(e.target.value)} className="h-12 rounded-lg bg-input px-3 text-base outline-none" />
+            <input type="password" name="new-password" autoComplete="new-password" required minLength={6} placeholder="Ny adgangskode" value={pw} onChange={(e) => setPw(e.target.value)} className="h-12 rounded-lg bg-input px-3 text-base outline-none" />
+            <input type="password" name="confirm-password" autoComplete="new-password" required minLength={6} placeholder="Gentag adgangskode" value={pw2} onChange={(e) => setPw2(e.target.value)} className="h-12 rounded-lg bg-input px-3 text-base outline-none" />
             <button disabled={busy} className="h-12 rounded-lg bg-go text-lg font-black text-go-foreground disabled:opacity-40">Gem adgangskode</button>
           </>
         )}
