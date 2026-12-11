@@ -22,8 +22,10 @@ interface Base {
   notes?: string;
   /** Short trigger phrase: when to press GO for this cue. */
   stikord?: string;
-  /** User cue number, decimals allowed ("1.5"). Empty = list position. */
+  /** Cue number, decimals allowed ("1.5"). Stored on the cue and never changed by moving it. */
   number?: string;
+  /** Number of the following cue for which a higher-number-first order was accepted as intended. */
+  orderOk?: string;
   /** Script/manuscript reference. */
   ref?: string;
   monitorNotes?: Record<string, string>;
@@ -132,6 +134,8 @@ export interface Show {
   panicFade: number;
   typeColors: Partial<Record<CueType, string>>;
   songs: Song[];
+  /** Cue numbers are stored on every cue (see ensureNumbers); absent on shows from before fixed numbers. */
+  numbered?: boolean;
   /** Soundboard (cart) pads for jingles and effects. */
   cart?: CartPad[];
   monitors?: MonitorProfile[];

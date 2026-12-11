@@ -273,3 +273,74 @@ export function shiftCue(show: Show, cueId: string, d: -1 | 1): Show {
     const cues = [...sg.cues]; [cues[i], cues[j]] = [cues[j]!, cues[i]!]; return { ...sg, cues };
   }) };
 }
+
+/** Numeric value of a cue number ("1.5" → 1.5); NaN when the cue has none. */
+export const cueNum = (c: { number?: string }): number => (c.number ? parseFloat(c.number) : NaN);
+
+const fmtNum = (n: number, d: number) => String(Number(n.toFixed(d)));
+
+/** A free cue number strictly between two numbers (whole if one fits, else decimals), or after `p` when `n` is undefined. */
+export function numberBetween(p: number, n: number | undefined, used: Set<string>): string | null {
+  const whole = Math.floor(p) + 1;
+  if (n === undefined) { let w = whole; while (used.has(String(w))) w++; return String(w); }
+  if (!(p < n)) return null;
+  if (whole < n && !used.has(String(whole))) return String(whole);
+  for (let d = 1; d <= 4; d++) {
+    const s = fmtNum((p + n) / 2, d); const v = Number(s);
+    if (v > p && v < n && !used.has(s)) return s;
+  }
+  return null;
+}
+
+/** Free numbers for `k` new cues in a row between `p` and `n`. */
+function numberRun(p: number, n: number | undefined, k: number, used: Set<string>, max: number): string[] {
+  const out: string[] = [];
+  const take = (s: string) => { out.push(s); used.add(s); };
+  if (n !== undefined && p < n) {
+    if (k === 1) { const s = numberBetween(p, n, used); if (s) { take(s); return out; } }
+    else if (Math.floor(p) + k < n && Array.from({ length: k }, (_, i) => String(Math.floor(p) + 1 + i)).every((s) => !used.has(s))) {
+      for (let i = 1; i <= k; i++) take(String(Math.floor(p) + i));
+      return out;
+    } else for (let d = 1; d <= 4; d++) {
+      const vals = Array.from({ length: k }, (_, i) => fmtNum(p + (i + 1) * 10 ** -d, d));
+      if (vals.every((s) => Number(s) > p && Number(s) < n && !used.has(s))) { vals.forEach(take); return out; }
+    }
+    p = max; // no room here: continue after the highest number; the show check flags the order
+  }
+  for (let i = 0; i < k; i++) { const s = numberBetween(p, undefined, used)!; take(s); p = Number(s); }
+  return out;
+}
+
+/**
+ * Give every cue a stored number, so moving cues never changes a number.
+ * First run on an older show freezes the list positions that were displayed; after that
+ * (`numbered`), a new cue gets a free number that fits where it was inserted.
+ * Returns the same object when nothing is missing.
+ */
+export function ensureNumbers(show: Show): Show {
+  const flat = show.songs.flatMap((s) => s.cues);
+  if (show.numbered && flat.every((c) => c.number)) return show;
+  const given = new Map<string, string>();
+  if (!show.numbered) flat.forEach((c, i) => { if (!c.number) given.set(c.id, String(i + 1)); });
+  else {
+    const used = new Set(flat.map((c) => c.number).filter((x): x is string => !!x));
+    const max = flat.reduce((m, c) => { const v = cueNum(c); return v > m ? v : m; }, 0);
+    let prev = 0;
+    for (let i = 0; i < flat.length; i++) {
+      const c = flat[i]!;
+      if (c.number) { const v = cueNum(c); if (!Number.isNaN(v)) prev = v; continue; }
+      let j = i; while (j < flat.length && !flat[j]!.number) j++;
+      const nv = j < flat.length ? cueNum(flat[j]!) : NaN;
+      const nums = numberRun(prev, Number.isNaN(nv) ? undefined : nv, j - i, used, max);
+      for (let k = i; k < j; k++) given.set(flat[k]!.id, nums[k - i]!);
+      prev = Number(nums[nums.length - 1]); i = j - 1;
+    }
+  }
+  return { ...show, numbered: true, songs: show.songs.map((s) => (s.cues.some((c) => given.has(c.id)) ? { ...s, cues: s.cues.map((c) => (given.has(c.id) ? { ...c, number: given.get(c.id)! } : c)) } : s)) };
+}
+
+/** Renumber every cue 1, 2, 3 … in list order (an explicit user action). */
+export function renumberAll(show: Show): Show {
+  let n = 0;
+  return { ...show, numbered: true, songs: show.songs.map((s) => ({ ...s, cues: s.cues.map((c) => { const { orderOk: _ok, ...rest } = c; return { ...rest, number: String(++n) } as Cue; }) })) };
+}

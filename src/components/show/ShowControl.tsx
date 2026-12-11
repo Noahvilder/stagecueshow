@@ -10,7 +10,7 @@ import { downloadBlob, renderClickVideo, safeName } from "@/lib/show/clickExport
 import { collectFileIds, packArchive, unpackArchive } from "@/lib/show/archive";
 import { AUDIO_DIR, AUDIO_EXT, isMediaFile, SHOW_FILE, audioRefs, diskNames, matchFiles, type AudioRef } from "@/lib/show/projectFolder";
 import {
-  DEFAULT_TYPE_COLORS, TYPE_LABEL, deepCues, isPlaylist, cueColor, emptyShow, flatten, fmt, fmtTime, moveCue, moveSong, insertCue, shiftCue,
+  DEFAULT_TYPE_COLORS, TYPE_LABEL, deepCues, isPlaylist, cueColor, emptyShow, flatten, fmt, fmtTime, moveCue, moveSong, insertCue, shiftCue, ensureNumbers, renumberAll,
   newCue, cueAsDefault, newMidiMsg, MIDI_KINDS, midiKindInfo, noteName, nextStandbyIndex, parseShow, uid,
 } from "@/lib/show/logic";
 import type { Cue, CueType, MidiKind, MidiMsg, Show } from "@/lib/show/types";
@@ -47,7 +47,7 @@ import { setAppLang, useAppLang, trApp, useTrApp } from "@/lib/show/appI18n";
 import { diagShort, diagUi, explain, type Diag } from "@/lib/show/diagnose";
 import { HelpTips } from "@/components/show/HelpTips";
 import { WelcomeGuide } from "@/components/show/WelcomeGuide";
-import { preflight, type PreflightIssue } from "@/lib/show/preflight";
+import { numberOrderIssues, preflight, type PreflightIssue } from "@/lib/show/preflight";
 import { newTx, pushTx, type TxCursor, type TxEvent, type TxLog } from "@/lib/show/failover";
 import { ASIO_PRESETS, asioHealth, asioStatus, isAsio, savedAsioLatency, type AsioStatus } from "@/lib/show/asio";
 import { isDesktop, isOffline } from "@/lib/desktop";
@@ -97,7 +97,9 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const lang = useAppLang();
   const tr = (x: string) => trApp(x, lang);
   const engineRef = useRef<Engine | null>(null);
-  const [show, setShow] = useState<Show>(emptyShow);
+  const [show, setShowRaw] = useState<Show>(emptyShow);
+  // Every change passes through here, so each cue always carries a stored number that moving it cannot change.
+  const setShow = useCallback((v: Show | ((s: Show) => Show)) => setShowRaw((prev) => ensureNumbers(typeof v === "function" ? v(prev) : v)), []);
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState<"ok" | "saving" | "error">("ok");
   const [standbyId, setStandbyId] = useState<string | null>(null);
@@ -289,6 +291,11 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   };
   const [pf, setPf] = useState<PreflightIssue[] | null>(null);
   const runPreflight = async () => { await checkMissing(); const miss: string[] = []; for (const r of audioRefs(show)) if (!(await getAudio(r.fileId))) miss.push(r.fileId); setPf(preflight(show, miss, { audioOutputs: outputs.map((o) => o.id), resolveAudio: (id) => resolveOut(show, "audio", id, outputs) })); };
+  // Number-order warnings are shown live, so "intended" and the fix take effect without a new check.
+  const orderIssues = useMemo(() => numberOrderIssues(show), [show]);
+  const pfRest = useMemo(() => (pf ?? []).filter((x) => x.code !== "numberOrder"), [pf]);
+  const pfCount = pfRest.length + orderIssues.length + diags.length;
+  const patchCue = (id: string, p: Partial<Cue>) => setShow((s) => ({ ...s, songs: s.songs.map((sg) => (sg.cues.some((c) => c.id === id) ? { ...sg, cues: sg.cues.map((c) => (c.id === id ? ({ ...c, ...p } as Cue) : c)) } : sg)) }));
   const toggleLock = () => { if (!locked) void runPreflight(); setLocked((l) => !l); };
   const prevWarn = useRef<string[]>([]);
   useEffect(() => {
@@ -970,13 +977,13 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       )}
       {pf && (
         <div className="fixed inset-0 z-[100005] flex items-start justify-center overflow-y-auto bg-background/70 p-6" onClick={() => setPf(null)}>
-          <div role="dialog" aria-label="Show-tjek" className={`w-full max-w-xl rounded-lg border-2 bg-card p-4 shadow-2xl ${pf.length + diags.length ? "border-destructive" : "border-go"}`} onClick={(e) => e.stopPropagation()}>
+          <div role="dialog" aria-label="Show-tjek" className={`w-full max-w-xl rounded-lg border-2 bg-card p-4 shadow-2xl ${pfCount ? "border-destructive" : "border-go"}`} onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center"><h2 className="flex-1 text-lg font-black">🛡️ {tr("Tjek show før start")}</h2><button onClick={() => setPf(null)} className="px-2 text-muted-foreground hover:text-foreground" aria-label="Luk">✕</button></div>
-            {pf.length + diags.length === 0 ? (
+            {pfCount === 0 ? (
               <div className="rounded bg-go p-4 text-center text-lg font-black text-background">✓ {tr("Showet er klar")} – 0 {tr("fejl")}<div className="mt-1 text-sm font-semibold">{show.songs.length} {tr("sange")} · {flat.length} cues · {tr("alle udgange forbundet")}</div></div>
             ) : (
               <div className="flex flex-col gap-2">
-                <div className="font-black text-destructive">⚠️ {pf.length + diags.length} {tr("ting skal tjekkes")}</div>
+                <div className="font-black text-destructive">⚠️ {pfCount} {tr("ting skal tjekkes")}</div>
                 {diags.map((d) => (
                   <div key={"d" + d.code + d.slot} className="flex flex-wrap items-center gap-2 rounded border border-border p-2 text-sm">
                     <span className="flex-1">{diagShort(d, lang)}</span>
@@ -984,7 +991,15 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                     {d.cues?.[0] && <button onClick={() => { setPf(null); goToCue(d.cues![0]!); }} className="rounded bg-standby px-3 py-1 font-bold text-background">🎯 {tr("Gå til cue")}</button>}
                   </div>
                 ))}
-                {pf.map((x, i) => (
+                {orderIssues.map((o) => (
+                  <div key={"o" + o.cue.id} className="flex flex-wrap items-center gap-2 rounded border border-border p-2 text-sm">
+                    <span className="min-w-0 flex-1 basis-full"><b>{o.cue.name}</b>: {tr("Cue-nummeret er højere end det næste cues nummer")} <span className="font-mono">({o.cue.number} → {o.next.number} {o.next.name})</span></span>
+                    <button onClick={() => patchCue(o.cue.id, { orderOk: o.next.number! })} title={tr("Rækkefølgen er bevidst – advar ikke igen for dette cue")} className="rounded bg-secondary px-3 py-1 font-semibold">✓ {tr("Bevidst")}</button>
+                    {o.fix && <button onClick={() => patchCue(o.fix!.id, { number: o.fix!.number })} className="rounded bg-secondary px-3 py-1 font-semibold">🔧 {tr("Giv")} «{o.fix.name}» {tr("nummer")} {o.fix.number}</button>}
+                    <button onClick={() => { setPf(null); goToCue(o.cue.id); }} className="rounded bg-standby px-3 py-1 font-bold text-background">🎯 {tr("Gå til cue")}</button>
+                  </div>
+                ))}
+                {pfRest.map((x, i) => (
                   <div key={i} className="flex flex-wrap items-center gap-2 rounded border border-border p-2 text-sm">
                     <span className="flex-1"><b>{x.cueName ?? ""}</b>{x.cueName ? ": " : ""}{tr(x.text)}</span>
                     {x.code === "fileMissing" && <button onClick={() => { setPf(null); void relink(); }} className="rounded bg-secondary px-3 py-1 font-semibold">🔎 {tr("Find lydfiler")}</button>}
@@ -993,7 +1008,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                 ))}
               </div>
             )}
-            <div className="mt-3 flex justify-end gap-2"><button onClick={() => void runPreflight()} className="rounded bg-secondary px-3 py-1.5 text-sm font-semibold">↻ {tr("Tjek igen")}</button></div>
+            <div className="mt-3 flex flex-wrap justify-end gap-2">{orderIssues.length > 0 && <button onClick={() => { if (confirm(tr("Alle cues får nye numre 1, 2, 3 … i den rækkefølge, de står i. Fortsæt?"))) setShow((s) => renumberAll(s)); }} className="rounded bg-secondary px-3 py-1.5 text-sm font-semibold">{tr("Nummerér alle cues forfra (1, 2, 3 …)")}</button>}<button onClick={() => void runPreflight()} className="rounded bg-secondary px-3 py-1.5 text-sm font-semibold">↻ {tr("Tjek igen")}</button></div>
           </div>
         </div>
       )}
@@ -1171,7 +1186,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                       {view.type && <TypeTag show={show} cue={c} />}
                       {view.follow && <span className="w-24 text-right font-mono text-xs text-muted-foreground">{followLabel(c)}</span>}
                       {guided && !locked && selectedId === c.id && <Button variant="secondary" size="sm" className="col-span-full justify-self-start" onClick={(e) => { e.stopPropagation(); setGuide({ cue: c, editing: true, sceneId: song.id }); }}>Rediger cue</Button>}
-                      {!locked && selectedId === c.id && <span className="col-span-full flex gap-1 pb-0.5"><button onClick={(e) => { e.stopPropagation(); setShow((s) => shiftCue(s, c.id, -1)); }} className="rounded bg-secondary px-2 text-xs hover:bg-accent" aria-label="Flyt cue op" title="Flyt cue op (Alt+↑)">▲ Op</button><button onClick={(e) => { e.stopPropagation(); setShow((s) => shiftCue(s, c.id, 1)); }} className="rounded bg-secondary px-2 text-xs hover:bg-accent" aria-label="Flyt cue ned" title="Flyt cue ned (Alt+↓)">▼ Ned</button><span className="text-xs text-muted-foreground">Alt+↑/↓</span></span>}
+                      {view.move && !locked && selectedId === c.id && <span className="col-span-full flex gap-1 pb-0.5"><button onClick={(e) => { e.stopPropagation(); setShow((s) => shiftCue(s, c.id, -1)); }} className="rounded bg-secondary px-2 text-xs hover:bg-accent" aria-label="Flyt cue op" title="Flyt cue op (Alt+↑)">▲ Op</button><button onClick={(e) => { e.stopPropagation(); setShow((s) => shiftCue(s, c.id, 1)); }} className="rounded bg-secondary px-2 text-xs hover:bg-accent" aria-label="Flyt cue ned" title="Flyt cue ned (Alt+↓)">▼ Ned</button><span className="text-xs text-muted-foreground">Alt+↑/↓</span></span>}
                     </div>
                   );
                 })}
@@ -1465,6 +1480,16 @@ function Field({ label, children, tip }: { label: string; children: ReactNode; t
 
 const inputCls = "w-full rounded border border-input bg-background px-2 py-1.5 text-sm outline-none focus:border-ring";
 
+/** Cue number box: saved when you leave the field or press Enter; an empty box keeps the current number. */
+function CueNumberField({ value, onCommit }: { value: string; onCommit: (n: string) => void }) {
+  const [draft, setDraft] = useState(value);
+  useEffect(() => setDraft(value), [value]);
+  return <input className={inputCls} inputMode="decimal" aria-label="Cue-nummer" value={draft}
+    onChange={(e) => setDraft(e.target.value.replace(",", ".").replace(/[^0-9.]/g, ""))}
+    onBlur={() => { if (draft && !Number.isNaN(parseFloat(draft)) && draft !== value) onCommit(draft); else setDraft(value); }}
+    onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />;
+}
+
 function Num({ value, onChange, step = 0.1, min, max }: { value: number; onChange: (n: number) => void; step?: number; min?: number; max?: number }) {
   return <input type="number" className={inputCls} value={value} step={step} min={min} max={max} onChange={(e) => onChange(parseFloat(e.target.value) || 0)} />;
 }
@@ -1544,7 +1569,7 @@ function Inspector(props: {
       {tab === "general" && <>
       <Field label="Navn"><input className={inputCls} value={cue.name} onChange={(e) => set({ name: e.target.value })} /></Field>
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Cue-nummer (fx 1, 1.5, 12.25)"><input className={inputCls} inputMode="decimal" placeholder="auto" value={cue.number ?? ""} onChange={(e) => set({ number: e.target.value.replace(",", ".").replace(/[^0-9.]/g, "") })} /></Field>
+        <Field label="Cue-nummer (fx 1, 1.5, 12.25)"><CueNumberField value={cue.number ?? ""} onCommit={(number) => set({ number })} /></Field>
         <Field label="Manuskript-ref (side/replik)"><input className={inputCls} placeholder={tr("fx s. 34")} value={cue.ref ?? ""} onChange={(e) => set({ ref: e.target.value })} /></Field>
       </div>
       <Field label="Stikord (hvornår skal der trykkes GO?)"><input className={inputCls} placeholder={tr("fx Efter guitarsolo")} value={cue.stikord ?? ""} onChange={(e) => set({ stikord: e.target.value })} /></Field>

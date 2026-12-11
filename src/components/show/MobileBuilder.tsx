@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { loadShow, saveShow } from "@/lib/show/localShows";
-import { DEFAULT_TYPE_COLORS, TYPE_LABEL, cueColor, emptyShow, newCue, newMidiMsg, parseShow, uid, MIDI_KINDS, midiKindInfo, noteName } from "@/lib/show/logic";
+import { DEFAULT_TYPE_COLORS, TYPE_LABEL, cueColor, emptyShow, ensureNumbers, newCue, newMidiMsg, parseShow, uid, MIDI_KINDS, midiKindInfo, noteName } from "@/lib/show/logic";
 import type { Cue, CueType, Follow, MidiMsg, Show } from "@/lib/show/types";
 import { MonitorNotes } from "./MonitorNotes";
 
@@ -53,7 +53,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
 
   if (!show) return <div className="p-6 text-center text-muted-foreground">Henter show…</div>;
 
-  const edit = (f: (s: Show) => Show) => { dirty.current = true; setShow((s) => (s ? f(s) : s)); };
+  const edit = (f: (s: Show) => Show) => { dirty.current = true; setShow((s) => (s ? ensureNumbers(f(s)) : s)); };
   const updSong = (id: string, f: (cues: Cue[]) => Cue[], name?: string) =>
     edit((s) => ({ ...s, songs: s.songs.map((sg) => (sg.id === id ? { ...sg, name: name ?? sg.name, cues: f(sg.cues) } : sg)) }));
   const updCue = (id: string, p: Partial<Cue>) =>

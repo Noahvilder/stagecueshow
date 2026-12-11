@@ -2,10 +2,10 @@ import type { Cue, Show } from "./types";
 import { activeDmxAddress } from "./dmx";
 import { normalizeProjection, pixelPatchErrors } from "./projection";
 import { isAsio } from "./asio";
-import { isPlaylist } from "./logic";
+import { cueNum, isPlaylist, numberBetween } from "./logic";
 
-export type PreflightCode = "empty" | "noFile" | "fileMissing" | "badTarget" | "noTarget" | "oscIncomplete" | "midiEmpty" | "dmxUniverse" | "asioMissing" | "playlistStuck" | "pixelPatch";
-export interface PreflightIssue { code: PreflightCode; cueId?: string; cueName?: string; text: string }
+export type PreflightCode = "empty" | "noFile" | "fileMissing" | "badTarget" | "noTarget" | "oscIncomplete" | "midiEmpty" | "dmxUniverse" | "asioMissing" | "playlistStuck" | "pixelPatch" | "numberOrder";
+export interface PreflightIssue { code: PreflightCode; cueId?: string; cueName?: string; text: string; /** Untranslated extra, e.g. the two cue numbers. */ detail?: string }
 
 const TEXT: Record<PreflightCode, string> = {
   pixelPatch: "Video til DMX: ugyldige eller overlappende kanaler",
@@ -18,6 +18,7 @@ const TEXT: Record<PreflightCode, string> = {
   midiEmpty: "MIDI-cue uden beskeder",
   dmxUniverse: "Lys-cue bruger et univers, der ikke er slået til",
   asioMissing: "Bruger en ASIO-udgang, som ikke findes på denne computer",
+  numberOrder: "Cue-nummeret er højere end det næste cues nummer",
   playlistStuck: "Playlisten går i stå: et nummer med loop slutter aldrig",
 };
 
@@ -56,5 +57,25 @@ export function preflight(show: Show, missingFileIds: string[], env?: PreflightE
     else if (c.type === "midi") { if (!c.messages.length) add("midiEmpty", c); }
     else if (c.type === "dmx") { if (c.values.some((v) => !activeDmxAddress(v.ch, show.dmx))) add("dmxUniverse", c); }
   }
+  for (const o of numberOrderIssues(show)) out.push({ code: "numberOrder", cueId: o.cue.id, cueName: o.cue.name, text: TEXT.numberOrder, detail: `${o.cue.number} → ${o.next.number}` });
+  return out;
+}
+
+export interface OrderIssue { cue: Cue; next: Cue; /** A single renumbering that restores the order, when one exists. */ fix?: { id: string; name: string; number: string } }
+
+/** Places where a cue has a higher number than the cue after it, unless that was accepted as intended. */
+export function numberOrderIssues(show: Show): OrderIssue[] {
+  const list = show.songs.flatMap((s) => s.cues).filter((c) => !Number.isNaN(cueNum(c)));
+  const used = new Set(list.map((c) => c.number!));
+  const out: OrderIssue[] = [];
+  list.forEach((cue, i) => {
+    const next = list[i + 1];
+    if (!next || !(cueNum(cue) > cueNum(next)) || cue.orderOk === next.number) return;
+    const before = i > 0 ? cueNum(list[i - 1]!) : 0;
+    const after = list[i + 2];
+    const a = numberBetween(before, cueNum(next), used);
+    const b = a ? null : (!after || cueNum(cue) < cueNum(after)) ? numberBetween(cueNum(cue), after ? cueNum(after) : undefined, used) : null;
+    out.push({ cue, next, ...(a ? { fix: { id: cue.id, name: cue.name, number: a } } : b ? { fix: { id: next.id, name: next.name, number: b } } : {}) });
+  });
   return out;
 }
