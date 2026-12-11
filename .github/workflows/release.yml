@@ -37,6 +37,15 @@ jobs:
           Expand-Archive asiosdk.zip -DestinationPath asiosdk
           $common = Get-ChildItem -Recurse -Directory asiosdk | Where-Object { $_.Name -eq 'common' } | Select-Object -First 1
           $dir = $common.Parent.FullName
+          # ASIO SDK 2.3.5 prefixes some includes with their SDK-relative folder,
+          # while asio-sys already adds those folders to the compiler search path.
+          Get-ChildItem -Path $dir -Recurse -File | Where-Object { $_.Extension -in '.h', '.cpp' } | ForEach-Object {
+            $content = Get-Content $_.FullName -Raw
+            $updated = $content -replace '#include\s+"host/pc/', '#include "' -replace '#include\s+"common/', '#include "'
+            if ($updated -ne $content) {
+              Set-Content $_.FullName $updated -NoNewline -Encoding utf8
+            }
+          }
           "CPAL_ASIO_DIR=$dir" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "Using $dir"
       - run: bunx @tauri-apps/cli@2 build
