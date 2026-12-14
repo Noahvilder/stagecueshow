@@ -3,7 +3,7 @@ import { SiteShell, meta } from "@/components/site/SiteShell";
 import { useT } from "@/lib/site/i18n";
 import { trackConversion } from "@/lib/site/ads";
 import { getLatestRelease } from "@/lib/site/release.functions";
-import setupAsset from "@/assets/StageCue_0.1.5_x64-setup.exe.asset.json";
+import { FALLBACK_RELEASE } from "@/lib/site/release";
 
 export const Route = createFileRoute("/download")({
   head: () => meta("Download StageCueShow for Windows", "Get StageCueShow for Windows 10/11. System requirements, quick start guide and release notes.", "/download"),
@@ -15,7 +15,7 @@ export const Route = createFileRoute("/download")({
 function Download() {
   const t = useT();
   const latest = Route.useLoaderData() ?? null;
-  const file = latest ?? { version: "0.1.5", name: "StageCue_0.1.5_x64-setup.exe", url: setupAsset.url };
+  const file = latest ?? FALLBACK_RELEASE;
   return (
     <section className="mx-auto max-w-4xl px-4 py-20">
       <h1 className="text-4xl font-black sm:text-5xl">{t({ en: "Download StageCueShow", da: "Download StageCueShow", de: "StageCueShow herunterladen", fr: "Télécharger StageCueShow", es: "Descargar StageCueShow", sv: "Ladda ner StageCueShow", no: "Last ned StageCueShow" })}</h1>
