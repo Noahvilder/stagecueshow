@@ -61,7 +61,9 @@
 - [x] v0.1.7: Browserkontrol af ældre show, flytning, Bevidst, enkeltrettelse, samlet omnummerering, annullering og op/ned-indstilling inklusive tastaturgenvej.
 - [x] v0.1.7: Windows-udgivelse bygget og lagt på GitHub.
 - [x] v0.1.8: Version sat til 0.1.8 i alle tre versionsfiler; 260 automatiske tests består.
-- [ ] v0.1.8: Ny Windows-kørsel fra main og installationstest (kræver GitHub Actions og Windows-PC).
+- [x] v0.1.8: Windows-udgivelse bygget og lagt på GitHub.
+- [x] v0.1.9: Version sat til 0.1.9 i alle tre versionsfiler (svævende notifikationer og én samlet showfil).
+- [ ] v0.1.9: Tag v0.1.9 eller ny Windows-kørsel fra main på GitHub, og installationstest (kræver GitHub og Windows-PC).
 
 - [x] Pult: svævende notifikationer nederst til højre; status lukker efter 4 sekunder, fejl forbliver til kryds/løsning. Simuleret MIDI-afbrydelse, genforbindelse, genopstået fejl og uændret GO-placering afprøvet i browseren; 274 tests består. Fysisk MIDI ikke afprøvet.
 
