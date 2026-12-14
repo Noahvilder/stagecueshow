@@ -205,7 +205,7 @@ export function emptyShow(): Show {
     panicFade: 2,
     typeColors: {},
     monitors: defaultMonitors(),
-    songs: [{ id: uid(), name: "Sang 1", cues: [] }],
+    songs: [{ id: uid(), name: tn("Sang 1"), cues: [] }],
   };
 }
 
@@ -267,7 +267,7 @@ function insertUnnumberedCue(show: Show, cue: Cue, selectedCueId: string | null,
   si = selectedSongId ? songs.findIndex((sg) => sg.id === selectedSongId) : -1;
   if (si >= 0) { songs[si] = { ...songs[si]!, cues: [cue, ...songs[si]!.cues] }; return { ...show, songs }; }
   si = songs.length - 1;
-  if (si < 0) return { ...show, songs: [{ id: uid(), name: "Sang 1", cues: [cue] }] };
+  if (si < 0) return { ...show, songs: [{ id: uid(), name: tn("Sang 1"), cues: [cue] }] };
   songs[si] = { ...songs[si]!, cues: [...songs[si]!.cues, cue] };
   return { ...show, songs };
 }

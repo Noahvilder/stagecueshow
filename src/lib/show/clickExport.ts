@@ -43,7 +43,7 @@ export async function renderClickVideo(audio: Blob, click: ClickInfo, onProgress
     g.fillStyle = "#f5f5f5"; g.textAlign = "center";
     g.font = "bold 260px sans-serif"; g.fillText(String(bpm), 640, 360);
     g.font = "36px sans-serif"; g.fillStyle = "#9ca3af";
-    g.fillText(ramp ? (inRamp ? `BPM · RAMPE ${click.startBpm} → ${click.endBpm}` : `BPM · HOLD ${click.endBpm}`) : `BPM · ${click.meter}`, 640, 430);
+    g.fillText(ramp ? (inRamp ? tn("BPM · RAMPE {0} → {1}", click.startBpm, click.endBpm) : tn("BPM · HOLD {0}", click.endBpm)) : `BPM · ${click.meter}`, 640, 430);
     g.fillText(tn("Takt {0}", b.bar), 640, 680);
     const gap = Math.min(140, 1100 / per), x0 = 640 - ((per - 1) * gap) / 2;
     const flash = t >= b.time && t - b.time < 0.15;

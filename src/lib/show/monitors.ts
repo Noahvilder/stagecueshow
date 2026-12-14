@@ -7,7 +7,7 @@ export const defaultMonitors = (): MonitorProfile[] => [
   { id: "bass", name: tn("Bas"), mode: "lyrics" },
   { id: "keys", name: tn("Keys"), mode: "lyrics" },
   { id: "drums", name: tn("Trommer"), mode: "hud" },
-  { id: "tech", name: "Lys / Teknik", mode: "hud" },
+  { id: "tech", name: tn("Lys / Teknik"), mode: "hud" },
 ];
 
 export function monitorBody(cue: { notes?: string; text?: string; monitorNotes?: Record<string, string> } | undefined, id?: string): string {

@@ -405,6 +405,9 @@ export function trApp(s: string, lang: Lang, ...args: Arg[]): string {
   return fill(s, args);
 }
 
+/** True when `s` has its own row or pattern, i.e. it is translated rather than passed through. */
+export const hasTr = (s: string) => !!(D[s] ?? D2[s] ?? D3[s]) || P.some(([re]) => re.test(s));
+
 const KEY = "stagecue.lang";
 const EVT = "stagecue:lang";
 const stored = (): Lang => { const s = localStorage.getItem(KEY) as Lang | null; return s && LANGS.includes(s) ? s : detectLang(navigator.language); };
@@ -413,10 +416,12 @@ export function curLang(): Lang { try { return typeof window === "undefined" ? "
 /** Translate now, outside React. Inside a component use `useTrApp()` so the text follows a language change. */
 export const tn: TrFn = (s, ...args) => trApp(s, curLang(), ...args);
 export function setAppLang(l: Lang) { localStorage.setItem(KEY, l); window.dispatchEvent(new Event(EVT)); }
+/** Set once the browser's language has been read, so later dialogs open in it instead of flashing the default first. */
+let known: Lang | null = null;
 export function useAppLang(initial: Lang = "da"): Lang {
-  const [lang, setLang] = useState<Lang>(initial);
+  const [lang, setLang] = useState<Lang>(() => known ?? initial);
   useEffect(() => {
-    const read = () => { const next = stored(); setLang(next); document.documentElement.lang = next; };
+    const read = () => { const next = stored(); known = next; setLang(next); document.documentElement.lang = next; };
     read();
     window.addEventListener(EVT, read);
     window.addEventListener("storage", read);

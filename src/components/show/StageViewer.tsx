@@ -173,7 +173,7 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
   if (!viewMode) return (
     <div className="relative flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-foreground">
       <a href="/show" className="web-only absolute left-4 top-4 rounded bg-secondary px-3 py-1.5 text-sm font-semibold">{tr("← Tilbage")}</a>
-      <div className={`text-sm font-bold ${online ? "text-go" : "text-destructive"}`}>{stale ? tr("◐ Venter på signal…") : online ? `● Forbundet · ${state?.showName ?? ""}` : tr("○ Forbinder…")}</div>
+      <div className={`text-sm font-bold ${online ? "text-go" : "text-destructive"}`}>{stale ? tr("◐ Venter på signal…") : online ? tr("● Forbundet · {0}", state?.showName ?? "") : tr("○ Forbinder…")}</div>
       <h1 className="text-3xl font-black">{tr("Vælg din rolle på scenen")}</h1>
       <button onClick={() => { localStorage.removeItem(VIEW_KEY); setHist(readHist()); setTarget(""); setState(null); }} className="text-sm text-muted-foreground underline">{tr("⇄ Skift show (seneste shows)")}</button>
       {state?.monitors?.map((m) => <Button key={m.id} variant="secondary" className="h-auto min-h-16 w-full max-w-sm whitespace-normal p-4 text-xl font-bold" onClick={() => { setMonitorId(m.id); setMode(null); }}>{m.name}</Button>)}

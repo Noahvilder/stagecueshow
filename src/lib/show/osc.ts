@@ -49,7 +49,7 @@ export async function sendOsc(c: Pick<OscCue, "host" | "port" | "address" | "arg
   try {
     await t.invoke("send_osc", { host: c.host || "127.0.0.1", port: c.port, data: Array.from(encodeOsc(c.address, parseOscArgs(c.args))) });
     return null;
-  } catch (e) { return `OSC fejlede: ${String(e)}`; }
+  } catch (e) { return tn("OSC fejlede: {0}", String(e)); }
 }
 
 /** Known virtual (software) MIDI ports used to talk to other programs on the same PC. */

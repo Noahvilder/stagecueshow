@@ -520,7 +520,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     if (type === "group" && !needPro("group")) return;
     if (guided) {
       const sceneId = selectedSongId ?? show.songs.find((s) => s.cues.some((c) => c.id === selectedId))?.id ?? show.songs[0]?.id;
-      if (!sceneId) { setSceneName(`Akt/Scene ${show.songs.length + 1}`); setSceneOpen(true); return; }
+      if (!sceneId) { setSceneName(tr("Akt/Scene {0}", show.songs.length + 1)); setSceneOpen(true); return; }
       setGuide({ cue: newCue(type, show.cueDefaults), editing: false, sceneId }); return;
     }
     const c = newCue(type, show.cueDefaults);
@@ -549,7 +549,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     setShow((s) => {
       const songs = [...s.songs];
       let si = songs.findIndex((sg) => sg.id === songId);
-      if (si < 0) { if (!songs.length) return { ...s, songs: [{ id: uid(), name: "Sang 1", cues: made }] }; si = songs.length - 1; }
+      if (si < 0) { if (!songs.length) return { ...s, songs: [{ id: uid(), name: tr("Sang 1"), cues: made }] }; si = songs.length - 1; }
       const cues = [...songs[si]!.cues];
       const at = beforeId ? cues.findIndex((x) => x.id === beforeId) : -1;
       cues.splice(at < 0 ? cues.length : at, 0, ...made);
@@ -578,7 +578,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       const songs = [...s.songs];
       let si = songs.findIndex((sg) => sg.cues.some((x) => x.id === selectedId));
       if (si < 0) si = songs.length - 1;
-      if (si < 0) return { ...s, songs: [{ id: uid(), name: "Sang 1", cues: [c] }] };
+      if (si < 0) return { ...s, songs: [{ id: uid(), name: tr("Sang 1"), cues: [c] }] };
       const cues = [...songs[si]!.cues];
       const ci = cues.findIndex((x) => x.id === selectedId);
       cues.splice(ci < 0 ? cues.length : ci + 1, 0, c);
@@ -593,7 +593,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   };
   const addSong = () => {
     if (locked) return;
-    if (guided) { setSceneName(`Akt/Scene ${show.songs.length + 1}`); setSceneOpen(true); return; }
+    if (guided) { setSceneName(tr("Akt/Scene {0}", show.songs.length + 1)); setSceneOpen(true); return; }
     setShow((s) => ({ ...s, songs: [...s.songs, { id: uid(), name: tr("Sang {0}", s.songs.length + 1), cues: [] }] }));
   };
   const renameSong = (id: string, name: string) => setShow((s) => ({ ...s, songs: s.songs.map((sg) => (sg.id === id ? { ...sg, name } : sg)) }));
@@ -862,22 +862,22 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         { label: tr("Rediger"), items: [
           ...(["audio", "video", "image", "midi", "osc", "fade", "stop", "memo", "dmx", "group"] as CueType[]).map((t) => ({ label: tr("Nyt {0}-cue", t), onClick: () => addCue(t), disabled: locked })),
           "sep",
-          { label: "🔍 Find & erstat…", keys: "Ctrl+H", onClick: () => setFrOpen(true), disabled: locked },
+          { label: tr("🔍 Find & erstat…"), keys: "Ctrl+H", onClick: () => setFrOpen(true), disabled: locked },
           "sep",
           { label: locked ? tr("Lås show op") : tr("Lås show til live"), keys: "Ctrl+L", onClick: toggleLock },
           { label: tr("🛡️ Tjek show før start"), onClick: () => void runPreflight() },
         ] },
         { label: tr("Værktøjer"), items: [
-          { label: "Projektion & mapping", onClick: () => setProjectionFull(true) },
+          { label: tr("Projektion & mapping"), onClick: () => setProjectionFull(true) },
           { label: tr("Projektor / skærm 1"), onClick: () => openScreen(1) },
           { label: tr("Projektor / skærm 2"), onClick: () => openScreen(2) },
           { label: tr("⏱️ Click / Optælling…"), onClick: () => setClickOpen(true), disabled: locked },
           { label: tr("🕒 Timecode (MTC / LTC)…"), onClick: () => setTcOpen(true) },
-          { label: "💡 DMX Monitor", onClick: () => { setWin("dmx", { open: true, min: false }); focusWin("dmx"); } },
-          { label: "💡 DMX arbejdsflade", onClick: () => setDmxFull(true) },
+          { label: tr("💡 DMX Monitor"), onClick: () => { setWin("dmx", { open: true, min: false }); focusWin("dmx"); } },
+          { label: tr("💡 DMX arbejdsflade"), onClick: () => setDmxFull(true) },
           { label: tr("🎛️ Lydbræt (jingles)"), onClick: () => { setWin("cart", { open: true, min: false }); focusWin("cart"); } },
           { label: tr("⛶ Lydbræt i fuldskærm"), onClick: () => setCartFull(true) },
-          { label: "🔍 Find & erstat…", keys: "Ctrl+H", onClick: () => setFrOpen(true), disabled: locked },
+          { label: tr("🔍 Find & erstat…"), keys: "Ctrl+H", onClick: () => setFrOpen(true), disabled: locked },
           { label: tr("📋 Importér setliste…"), onClick: () => setImportOpen(true), disabled: locked },
           { label: tr("⌨️ Genveje…"), keys: "?", onClick: () => setKeysOpen(true) },
           { label: tr("👋 Velkomst-guide"), onClick: () => setTour(true) },
@@ -930,7 +930,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         {!guest && !isOffline() && <button onClick={() => void saveToCloud()} disabled={cloudSave.busy} title={tr("Gemmer showet i skyen nu. Lyd- og videofiler bliver på denne computer.")} className="shrink-0 rounded bg-secondary px-3 py-1.5 text-sm font-bold disabled:opacity-60">☁️ {cloudSave.busy ? tr("Gemmer i skyen…") : cloudSave.at ? `${tr("✓ I skyen kl.")} ${cloudSave.at}` : tr("Gem i skyen")}</button>}
         {!backup && followers !== null && <span role="status" className={`shrink-0 rounded px-2 py-1 text-xs font-black ${followers > 0 ? "bg-go text-go-foreground" : "animate-pulse bg-destructive text-destructive-foreground"}`}>{followers > 0 ? tr("🛡️ Backup-PC følger med") : tr("⚠️ Backup-PC tabt")}</span>}
         <span className="min-w-[8.5rem] shrink-0 text-right font-mono text-2xl tabular-nums">{clock}</span>
-        <button onClick={() => toggleMute()} className={`rounded px-3 py-1.5 text-sm font-bold ${muted ? "bg-destructive text-destructive-foreground" : "bg-secondary"}`} title={tr("Mute alle lydudgange")}>{muted ? "🔇 PA MUTED" : "🔊 PA"}</button>
+        <button onClick={() => toggleMute()} className={`rounded px-3 py-1.5 text-sm font-bold ${muted ? "bg-destructive text-destructive-foreground" : "bg-secondary"}`} title={tr("Mute alle lydudgange")}>{muted ? tr("🔇 PA MUTED") : "🔊 PA"}</button>
         <button onClick={() => void runPreflight()} title={tr("Tjek lydfiler, udgange, MIDI og cues før showet starter")} className="rounded bg-secondary px-3 py-1.5 text-sm font-bold">🛡️ {tr("Tjek show")}</button>
         <button onClick={() => setKeysOpen(true)} title={tr("Vis alle tastaturgenveje (?)")} aria-label={tr("Genveje")} className="rounded bg-secondary px-3 py-1.5 text-sm font-black">?</button>
         <button onClick={toggleLock} title={tr("Lås mod utilsigtede ændringer under live-afvikling (Ctrl+L)")} className={`rounded px-3 py-1.5 text-sm font-black ${locked ? "bg-standby text-background" : "bg-secondary"}`}>{locked ? tr("🔒 LÅST TIL LIVE") : tr("🔓 Lås show")}</button>
@@ -1090,8 +1090,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           </div>
         </div>
 </FloatingWindow>
-{loaded && !guest && <RemoteHost showId={showId} state={remoteState} onBackups={(n) => setFollowers((f) => (n > 0 || f !== null ? n : null))} onCmd={onRemote} getAudio={async (id) => { const c = flat.find((x) => x.id === id); return c?.type === "audio" && c.fileId ? getAudio(c.fileId) : undefined; }} renderPanel={(panel) => <FloatingWindow locked={locked} title={"Telefon & scenemonitors"} state={wins.remote} onChange={(p) => setWin("remote", p)} onFocus={() => focusWin("remote")}>{panel}</FloatingWindow>} />}
-<FloatingWindow docked={guided} dockedClassName="order-first min-h-96 lg:col-start-1 lg:row-span-2 lg:row-start-1" locked={locked} title={guided ? "Akter / Scener & Cues" : "Setliste & Cues"} state={workspaceState("list")} onChange={(p) => setWin("list", p)} onFocus={() => focusWin("list")}>
+{loaded && !guest && <RemoteHost showId={showId} state={remoteState} onBackups={(n) => setFollowers((f) => (n > 0 || f !== null ? n : null))} onCmd={onRemote} getAudio={async (id) => { const c = flat.find((x) => x.id === id); return c?.type === "audio" && c.fileId ? getAudio(c.fileId) : undefined; }} renderPanel={(panel) => <FloatingWindow locked={locked} title={tr("Telefon & scenemonitors")} state={wins.remote} onChange={(p) => setWin("remote", p)} onFocus={() => focusWin("remote")}>{panel}</FloatingWindow>} />}
+<FloatingWindow docked={guided} dockedClassName="order-first min-h-96 lg:col-start-1 lg:row-span-2 lg:row-start-1" locked={locked} title={guided ? tr("Akter / Scener & Cues") : tr("Setliste & Cues")} state={workspaceState("list")} onChange={(p) => setWin("list", p)} onFocus={() => focusWin("list")}>
 <div data-tour="list" className="flex h-full min-h-0 flex-col">
           {!locked && <div className="flex flex-wrap gap-1 border-b border-border p-2">
             {guided ? <Button variant="secondary" disabled={!show.songs.length} onClick={() => {
@@ -1243,7 +1243,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           )}
         </div>
 </FloatingWindow>
-<FloatingWindow locked={locked} title={"MIDI-controller"} state={wins.pedal} onChange={(p) => setWin("pedal", p)} onFocus={() => focusWin("pedal")}>
+<FloatingWindow locked={locked} title={tr("MIDI-controller")} state={wins.pedal} onChange={(p) => setWin("pedal", p)} onFocus={() => focusWin("pedal")}>
 <PedalPanel map={pedals} learning={learning} last={lastMidi} onLearn={setLearning} onClear={(k) => setPedals((m) => { const n = { ...m }; delete n[k]; return n; })} />
 </FloatingWindow>
 <FloatingWindow locked={locked} title={tr("Lydbræt (jingles)")} state={wins.cart} onChange={(p) => setWin("cart", p)} onFocus={() => focusWin("cart")}>
@@ -1271,7 +1271,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     if (made.length) setShow((s) => ({ ...s, cart: [...(s.cart ?? []), ...made] }));
   }} />
 </div>}
-<FloatingWindow locked={locked} title={"DMX Monitor"} state={wins.dmx} onChange={(p) => setWin("dmx", p)} onFocus={() => focusWin("dmx")}>
+<FloatingWindow locked={locked} title={tr("DMX Monitor")} state={wins.dmx} onChange={(p) => setWin("dmx", p)} onFocus={() => focusWin("dmx")}>
 <Button variant="outline" size="sm" className="mx-2 mt-2" onClick={() => setDmxFull(true)}>{tr("DMX arbejdsflade")}</Button>
 <DmxMonitor show={show} />
 </FloatingWindow>
@@ -1285,7 +1285,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     setSelectedId(cue.id);
   }}
   onFire={(cue) => { void engine().execute(cue); }} onGo={go} onClose={() => setDmxFull(false)} />}
-<FloatingWindow locked={locked} title={"MIDI Monitor"} state={wins.midimon} onChange={(p) => setWin("midimon", p)} onFocus={() => focusWin("midimon")}>
+<FloatingWindow locked={locked} title={tr("MIDI Monitor")} state={wins.midimon} onChange={(p) => setWin("midimon", p)} onFocus={() => focusWin("midimon")}>
 <MidiMonitor rows={show.ioAliases?.midi ? midiLog.map((r) => ({ ...r, port: show.ioAliases?.midi?.[r.port]?.trim() || r.port })) : midiLog} paused={monPaused} setPaused={setMonPaused} onClear={() => setMidiLog([])} ins={midiIns.map((p) => show.ioAliases?.midi?.[p]?.trim() || p)} outs={midiPorts.map((p) => show.ioAliases?.midi?.[p]?.trim() || p)} />
 </FloatingWindow>
 </div>
@@ -1293,7 +1293,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       {sceneOpen && <Dialog open onOpenChange={setSceneOpen}><DialogContent className="z-[100010]" aria-describedby={undefined}><DialogHeader><DialogTitle>{tr("Opret Akt/Scene")}</DialogTitle></DialogHeader><form onSubmit={(e) => {
         e.preventDefault(); if (!sceneName.trim() || locked) return;
         const id = uid(); setShow((s) => ({ ...s, songs: [...s.songs, { id, name: sceneName.trim(), cues: [] }] })); setSelectedSongId(id); setSelectedId(null); setSceneOpen(false);
-      }}><label className="block space-y-2 text-sm font-semibold">{tr("Navn")}<input autoFocus aria-label="Akt/Scene-navn" className={inputCls} value={sceneName} onChange={(e) => setSceneName(e.target.value)} /></label><div className="mt-4 flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setSceneOpen(false)}>{tr("Annuller")}</Button><Button type="submit" disabled={!sceneName.trim()}>{tr("Opret Akt/Scene")}</Button></div></form></DialogContent></Dialog>}
+      }}><label className="block space-y-2 text-sm font-semibold">{tr("Navn")}<input autoFocus aria-label={tr("Akt/Scene-navn")} className={inputCls} value={sceneName} onChange={(e) => setSceneName(e.target.value)} /></label><div className="mt-4 flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setSceneOpen(false)}>{tr("Annuller")}</Button><Button type="submit" disabled={!sceneName.trim()}>{tr("Opret Akt/Scene")}</Button></div></form></DialogContent></Dialog>}
       {guide && !locked && <CueWizard show={show} initial={guide.cue} editing={guide.editing} sceneId={guide.sceneId} onClose={() => setGuide(null)} allowType={(t) => t !== "group" || needPro("group")}
         onSave={async (draft, file, sceneId) => {
           let cue = draft;
@@ -1361,7 +1361,7 @@ function followLabel(c: Cue) {
 function summary(c: Cue, ports: string[], show?: Show): string {
   switch (c.type) {
     case "group":
-      return `${c.children.length} ${isPlaylist(c) ? `cues ${c.mode === "shuffle" ? tn("i tilfældig rækkefølge") : "efter hinanden"}${c.loop ? " · gentages" : ""}` : "cues samtidig"}: ${c.children.map((x) => x.name).join(", ")}`;
+      return `${c.children.length} ${isPlaylist(c) ? `cues ${c.mode === "shuffle" ? tn("i tilfældig rækkefølge") : tn("efter hinanden")}${c.loop ? tn(" · gentages") : ""}` : tn("cues samtidig")}: ${c.children.map((x) => x.name).join(", ")}`;
     case "video":
     case "image":
       return `${c.fileName || "ingen fil"} · ${c.type === "image" ? c.duration > 0 ? `${c.duration}s` : "behold" : c.loop ? "loop" : "video"}`;
@@ -1376,17 +1376,17 @@ function summary(c: Cue, ports: string[], show?: Show): string {
     case "osc":
       return `${c.host}:${c.port} ${c.address} ${c.args}`;
     case "fade":
-      return `${c.target === "all" ? "alle" : tn("mål")} → ${c.volume}dB over ${c.duration}s`;
+      return `${c.target === "all" ? tn("alle") : tn("mål")} → ${c.volume}dB over ${c.duration}s`;
     case "stop":
-      return `${c.target === "all" ? "alle" : tn("mål")} · fade ${c.duration}s`;
+      return `${c.target === "all" ? tn("alle") : tn("mål")} · fade ${c.duration}s`;
     case "pause":
-      return c.target === "all" ? "alle" : tn("mål");
+      return c.target === "all" ? tn("alle") : tn("mål");
     case "wait":
       return `${c.duration}s`;
     case "memo":
       return c.text.split("\n")[0] ?? "";
     case "dmx":
-      return `${c.values.length} kanaler · fade ${c.fade}s${c.full ? tn(" · hel scene") : ""}`;
+      return tn("{0} kanaler · fade {1}s{2}", c.values.length, c.fade, c.full ? tn(" · hel scene") : "");
   }
 }
 
@@ -1521,7 +1521,7 @@ function ClickExport({ fileId, name, click }: { fileId: string; name: string; cl
     <Field label={tr("Eksportér click")}>
       <div className="flex flex-wrap items-center gap-2">
         <Btn onClick={wav}>⬇ WAV</Btn>
-        <Btn onClick={() => { if (prog === null) void mp4(); }}>{prog === null ? "⬇ MP4 (video)" : `${tr("Laver video…")} ${Math.round(prog * 100)}%`}</Btn>
+        <Btn onClick={() => { if (prog === null) void mp4(); }}>{prog === null ? tr("⬇ MP4 (video)") : `${tr("Laver video…")} ${Math.round(prog * 100)}%`}</Btn>
       </div>
       <div className="mt-1 text-xs text-muted-foreground">{tr("Videoen optages i realtid, så den tager lige så lang tid som clicket.")}</div>
     </Field>
@@ -1552,7 +1552,7 @@ function Inspector(props: {
   const tr = useTrApp();
   const typeTab: Record<string, string> = { video: tr("Video"), image: tr("Billede"), audio: tr("🔊 Lyd"), midi: "🎹 MIDI", osc: "🌐 OSC", fade: tr("📉 Fade"), stop: tr("⏹ Stop"), pause: tr("⏸ Pause"), wait: tr("⏱ Vent"), memo: tr("📝 Tekst"), dmx: tr("💡 Lys"), group: tr("🗂 Gruppe") };
   const [tab, setTab] = useState<"type" | "general" | "notes">("type");
-  const tabs: [typeof tab, string][] = [["type", typeTab[cue.type] ?? "Cue"], ["general", tr("⚙️ Generelt")], ["notes", "📋 Noter & monitor"]];
+  const tabs: [typeof tab, string][] = [["type", typeTab[cue.type] ?? "Cue"], ["general", tr("⚙️ Generelt")], ["notes", tr("📋 Noter & monitor")]];
   return (
     <div className="cue-inspector flex flex-col gap-3">
       {!props.guidedSection && <>
@@ -1694,7 +1694,7 @@ function Inspector(props: {
                 <select className={inputCls} value={m.port} onChange={(e) => upd({ port: e.target.value })}>
                   <option value="">{tr("Vælg port…")}</option>
                   {slots(show, "midi").length > 0 && <optgroup label={tr("Nummererede udgange")}>{slots(show, "midi").map((sl, i) => <option key={i} value={slotRef(i + 1)}>{slotLabel(i + 1, sl, "midi")}</option>)}</optgroup>}
-                  {midiPorts.map((p) => <option key={p} value={p}>{ioName(p, show.ioAliases?.midi?.[p])}{isVirtualMidi(p) ? " · virtuel" : ""}</option>)}
+                  {midiPorts.map((p) => <option key={p} value={p}>{ioName(p, show.ioAliases?.midi?.[p])}{isVirtualMidi(p) ? tr(" · virtuel") : ""}</option>)}
                   {m.port && !midiPorts.includes(m.port) && !m.port.startsWith("#") && <option value={m.port}>{m.port} ({tr("ikke tilsluttet")})</option>}
                 </select>
                 {(() => { const k = midiKindInfo(m.kind); return (<>
@@ -1846,8 +1846,8 @@ function BusSection({ show, setShow, outputs }: { show: Show; setShow: (s: Show)
   return (
     <div className="mb-4">
       <div className="mb-1 text-sm font-semibold">{tr("PA og PAFL")}</div>
-      {row("PA (standard)", tr("Cues uden valgt lydudgang spiller her"), "paOut", "paCh", false)}
-      {row("PAFL / forlyt", tr("Forlyt-knappen i cue-editoren spiller her, fx dine høretelefoner"), "pflOut", "pflCh", true)}
+      {row(tr("PA (standard)"), tr("Cues uden valgt lydudgang spiller her"), "paOut", "paCh", false)}
+      {row(tr("PAFL / forlyt"), tr("Forlyt-knappen i cue-editoren spiller her, fx dine høretelefoner"), "pflOut", "pflCh", true)}
     </div>
   );
 }
@@ -1863,7 +1863,7 @@ function PatchSection({ show, setShow, midiPorts, outputs }: { show: Show; setSh
     return (
       <div className="mb-3">
         <div className="mb-1 flex items-center justify-between text-sm font-semibold">
-          <span>{kind === "audio" ? tr("Lydudgange") : "MIDI-udgange"}</span>
+          <span>{kind === "audio" ? tr("Lydudgange") : tr("MIDI-udgange")}</span>
           <button className="text-go" onClick={() => setList(kind, [...list, { alias: "", hw: "" }])}>+ {kind === "audio" ? tr("Lyd") : "MIDI"} {list.length + 1}</button>
         </div>
         {list.length === 0 && <p className="text-xs text-muted-foreground">{tr("Ingen numre endnu.")}</p>}
@@ -2001,7 +2001,7 @@ function Settings(props: {
         {tab === "patch" && <PatchSection show={show} setShow={setShow} midiPorts={props.midiPorts} outputs={props.outputs} />}
         {tab === "prefs" && <PrefsSection show={show} setShow={setShow} />}
         {tab === "midi" && <>
-        <Section title="MIDI-udgange" action={<Btn onClick={props.onScanMidi}>{tr("Scan")}</Btn>}>
+        <Section title={tr("MIDI-udgange")} action={<Btn onClick={props.onScanMidi}>{tr("Scan")}</Btn>}>
           {props.midiPorts.length ? props.midiPorts.map((p) => (
             <div key={p} className="flex items-center justify-between gap-2 border-b border-border py-1.5">
               <span className="min-w-0 flex-1 truncate">{p}</span>
@@ -2011,7 +2011,7 @@ function Settings(props: {
           )) : <p className="text-sm text-muted-foreground">{tr("Ingen MIDI-porte fundet. Opret fx loopMIDI-porte på Windows og tryk Scan.")}</p>}
         </Section>
 
-        <Section title="MIDI-indgange">
+        <Section title={tr("MIDI-indgange")}>
           {props.midiIns.length ? props.midiIns.map((p) => (
             <div key={p} className="flex items-center justify-between gap-2 border-b border-border py-1.5"><span className="min-w-0 flex-1 truncate">{p}</span>{aliasInput("midi", p)}</div>
           )) : <p className="text-sm text-muted-foreground">{tr("Ingen MIDI-indgange fundet.")}</p>}

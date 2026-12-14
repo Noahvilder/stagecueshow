@@ -39,3 +39,4 @@
 - A backup PC keeps a local-network and an internet link to the master at once (HotStandby); the master counts as lost only when every link is silent, and it connects with PeerJS role "backup" (read-only like a viewer) so the master can show that it is being followed.
 - Cue numbering is normalized by ensureNumbers before import, insertion and movement; existing numbers are preserved, so changing order cannot change cue identity.
 - Preflight accepts descending numbers only for the exact numberOrderKey pair stored in show JSON; repairs are explicit and movement-button visibility is a per-device view preference.
+- UI text is Danish source wrapped in `tr`/`tn`/`loc` (appI18n.ts) with rows for all six languages; appI18n.test.ts fails on a missing row.

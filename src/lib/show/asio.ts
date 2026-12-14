@@ -61,8 +61,8 @@ export async function closeAsio() { await tauri()?.("asio_close").catch(() => {}
 
 /** One-line health summary for the audio settings. */
 export function asioHealth(s: AsioStatus): { ok: boolean; text: string } {
-  const base = `${s.name} · ${(s.rate / 1000).toFixed(s.rate % 1000 ? 1 : 0)} kHz · ${s.channels} kanaler · buffer ${s.queued_ms} ms`;
-  if (s.error) return { ok: false, text: `${base} · driverfejl: ${s.error}` };
+  const base = tn("{0} · {1} kHz · {2} kanaler · buffer {3} ms", s.name, (s.rate / 1000).toFixed(s.rate % 1000 ? 1 : 0), s.channels, s.queued_ms);
+  if (s.error) return { ok: false, text: tn("{0} · driverfejl: {1}", base, s.error) };
   if (s.underruns > 0) return { ok: false, text: tn("{0} · {1} udfald – vælg en større buffer", base, s.underruns) };
   return { ok: true, text: tn("{0} · ingen udfald", base) };
 }

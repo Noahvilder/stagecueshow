@@ -145,12 +145,12 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
   const panel = (
     <div className="flex flex-col items-center gap-3 p-3 text-center">
       <div className={`w-full rounded px-2 py-1 text-sm font-bold ${count ? "bg-go text-go-foreground" : "bg-muted"}`}>
-        {count ? `● ${count} telefon${count > 1 ? "er" : ""} forbundet` : status}
+        {count ? (count > 1 ? tr("● {0} telefoner forbundet", count) : tr("● 1 telefon forbundet")) : status}
       </div>
       {backupCount > 0 && <div className="w-full rounded bg-go px-2 py-1 text-sm font-bold text-go-foreground">{tr("🛡️ Backup-PC følger med")}</div>}
       {(state.monitors?.length ?? 0) > 0 && <div className="w-full rounded border border-border p-2 text-left text-sm">
         <div className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Forbundne scenemonitors")}</div>
-        {[...(state.monitors ?? []), { id: "", name: tr("Fælles / ingen rolle") }].map((m) => { const n = roleCount[m.id] ?? 0; return <div key={m.id} className="flex justify-between"><span>{m.name}</span><span className={n ? "font-bold text-go" : "text-muted-foreground"}>{n ? `● ${n} online` : "–"}</span></div>; })}
+        {[...(state.monitors ?? []), { id: "", name: tr("Fælles / ingen rolle") }].map((m) => { const n = roleCount[m.id] ?? 0; return <div key={m.id} className="flex justify-between"><span>{m.name}</span><span className={n ? "font-bold text-go" : "text-muted-foreground"}>{n ? tr("● {0} online", n) : "–"}</span></div>; })}
       </div>}
       {enabled && qr && <img src={qr} alt={tr("QR-kode til telefon")} className="rounded bg-foreground p-1" width={200} height={200} />}
       <div className="text-xs text-muted-foreground">{tr("Scan én gang – telefonen husker showet og forbinder selv næste gang. Koden er fast for dette show:")}</div>
@@ -167,7 +167,7 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
         <div className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Uden internet – samme Wi-Fi")}</div>
         {localQr && <img src={localQr} alt={tr("QR-kode til lokal scenemonitor")} className="mx-auto rounded bg-foreground p-1" width={180} height={180} />}
         <div className="font-mono font-bold text-standby">{localUrl}</div>
-        <div className={local.n ? "font-bold text-go" : "text-xs text-muted-foreground"}>{local.n ? `● ${local.n} lokal${local.n > 1 ? "e" : ""} monitor${local.n > 1 ? "s" : ""}` : tr("Scan med en telefon på samme Wi-Fi som computeren.")}</div>
+        <div className={local.n ? "font-bold text-go" : "text-xs text-muted-foreground"}>{local.n ? (local.n > 1 ? tr("● {0} lokale monitors", local.n) : tr("● 1 lokal monitor")) : tr("Scan med en telefon på samme Wi-Fi som computeren.")}</div>
       </div>}
     </div>
   );

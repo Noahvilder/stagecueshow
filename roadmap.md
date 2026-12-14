@@ -19,7 +19,9 @@
 - [x] ASIO-lyd: sikkerhedsbuffer med valg af forsinkelse, status for udfald og driverfejl, tjek af manglende ASIO-udgang; bufferlogikken er testet, selve Windows-delen er ikke bygget eller hørt endnu.
 - [x] Release: Backup-PC følger masterens GO/stop (lydløs eller med lyd), samtidig lokal og internetforbindelse, manuelt indtastet masterkode og valgfri automatisk overtagelse; internet, GO, masterstatus og manuel overtagelse er afprøvet med to åbne pulte på testkonto. Lokal Windows-forbindelse og automatisk overtagelse kræver fortsat fysisk test med to PC'er.
 - [ ] Release: Konverteringssporing med samtykke for Google og Meta er bygget (tilmelding, demo, download, køb); venter på Google-målings-ID og Meta Pixel-ID fra ejeren.
-- [ ] Release: Resterende oversættelser, samlet regressionstest og ny Windows-udgivelse.
+- [x] Oversættelser: alle tekster i pult, telefon, scenemonitor, login, konto, vilkår og privatliv på alle seks sprog; pulten gennemgået på tysk i browserdemoen, 242 tests består. Indloggede sider (showoversigt, konto, telefon, scenemonitor) er ikke set i browseren.
+- [ ] Oversættelser: Windows-installationsguiden, systemmails og den lokale Wi-Fi-scenemonitor i Windows-appen.
+- [ ] Release: Samlet regressionstest og ny Windows-udgivelse.
 - [ ] Release: Fysisk DMX-, ASIO- og to-PC-test (kræver ejerens udstyr).
 - [ ] Release: Udgiv hjemmesiden efter samlet godkendelse.
 - [ ] Eksterne links i systembrowser (kræver opener-plugin i ny .exe-build).

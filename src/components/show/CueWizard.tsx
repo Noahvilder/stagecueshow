@@ -53,7 +53,7 @@ export function CueWizard(props: {
           setCue(newCue(type, props.show.cueDefaults)); setFile(null); setError(null);
         }}><Plus />{TYPE_LABEL[type]}</Button>)}</div>}
         {step === 1 && cue && <div className="show-settings space-y-4">
-          {!props.editing && <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Akt/Scene")}<select aria-label="Akt/Scene" className={INPUT} value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{props.show.songs.map((s) => <option key={s.id} value={s.id}>{s.name.replace(/^Sang (\d+)$/, "Akt/Scene $1")}</option>)}</select></label>}
+          {!props.editing && <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Akt/Scene")}<select aria-label={tr("Akt/Scene")} className={INPUT} value={sceneId} onChange={(e) => setSceneId(e.target.value)}>{props.show.songs.map((s) => <option key={s.id} value={s.id}>{s.name.replace(/^Sang (\d+)$/, "Akt/Scene $1")}</option>)}</select></label>}
           <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Navn")}<input autoFocus aria-label={tr("Cue-navn")} className={INPUT} value={cue.name} onChange={(e) => change({ name: e.target.value })} /></label>
           <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Stikord")}<input aria-label={tr("Stikord")} className={INPUT} value={cue.stikord ?? ""} onChange={(e) => change({ stikord: e.target.value })} /></label>
           <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Manuskript-ref")}<input aria-label={tr("Manuskript-ref")} className={INPUT} value={cue.ref ?? ""} onChange={(e) => change({ ref: e.target.value })} /></label>
@@ -68,7 +68,7 @@ export function CueWizard(props: {
           <details className="border-t border-border pt-3"><summary className="cursor-pointer text-sm font-semibold">{tr("Noter & monitor")}</summary><div className="pt-3">{props.renderNotes(cue, change)}</div></details>
         </div>}
         {step === 4 && cue && <dl className="divide-y divide-border text-sm">{[
-          ["Akt/Scene", props.show.songs.find((s) => s.id === sceneId)?.name.replace(/^Sang (\d+)$/, "Akt/Scene $1") ?? ""],
+          [tr("Akt/Scene"), props.show.songs.find((s) => s.id === sceneId)?.name.replace(/^Sang (\d+)$/, "Akt/Scene $1") ?? ""],
           [tr("Type"), TYPE_LABEL[cue.type]], [tr("Navn"), cue.name], [tr("Stikord"), cue.stikord || "—"],
           ...(cue.type === "audio" ? [[tr("Lydfil"), cue.fileName], [tr("Udgang"), cue.outputId || tr("Standard udgang")], [tr("Volumen"), `${cue.volume} dB`]] : []),
           [tr("Forsinkelse efter GO"), `${cue.preWait} s`], [tr("Næste cue"), cue.follow === "manual" ? tr("Venter på GO") : `${cue.follow === "withStart" ? tr("Ved start") : tr("Ved slut")} + ${cue.postWait} s`],

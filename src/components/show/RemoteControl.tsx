@@ -235,7 +235,7 @@ export function RemoteControl({ initialCode, backToHub, showId }: { initialCode?
             <div className="grid grid-cols-3 gap-1 rounded-lg bg-secondary p-1">
               {(["build", "live", "cues"] as const).map((t) => (
                 <button key={t} onClick={() => setTab(t)} className={`h-10 rounded-md text-sm font-bold ${view === t ? "bg-background text-foreground" : "text-muted-foreground"}`}>
-                  {t === "build" ? "Cues" : t === "live" ? "Live / GO" : tr("Test")}
+                  {t === "build" ? "Cues" : t === "live" ? tr("Live / GO") : tr("Test")}
                 </button>
               ))}
             </div>
@@ -292,7 +292,7 @@ export function RemoteControl({ initialCode, backToHub, showId }: { initialCode?
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${on ? "bg-go text-go-foreground" : "bg-destructive text-destructive-foreground"}`}>{statusText}</span>
         {!backToHub && <button onClick={forget} className="shrink-0 rounded-full bg-secondary px-2.5 py-1 text-xs font-bold">{tr("Skift pult")}</button>}
         {state?.locked && <span className="shrink-0 text-xs font-bold text-standby" title={tr("Pulten er låst til live")}>🔒</span>}
-        <button disabled={!on} onClick={() => send({ t: "mute", on: !state?.muted })} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold disabled:opacity-30 ${state?.muted ? "bg-destructive text-destructive-foreground" : "bg-secondary"}`}>{state?.muted ? "🔇 PA muted" : "🔊 PA"}</button>
+        <button disabled={!on} onClick={() => send({ t: "mute", on: !state?.muted })} className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold disabled:opacity-30 ${state?.muted ? "bg-destructive text-destructive-foreground" : "bg-secondary"}`}>{state?.muted ? tr("🔇 PA muted") : "🔊 PA"}</button>
       </header>
       <main className="flex-1 overflow-y-auto p-3">{tab === "live" ? livePane : cuesPane}</main>
       <footer className="border-t border-border p-2">
@@ -300,7 +300,7 @@ export function RemoteControl({ initialCode, backToHub, showId }: { initialCode?
         <div className="mt-2 grid grid-cols-2 gap-1 rounded-lg bg-secondary p-1">
           {(["live", "cues"] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)} className={`h-10 rounded-md text-sm font-bold ${tab === t ? "bg-background text-foreground" : "text-muted-foreground"}`}>
-              {t === "live" ? "Live / GO" : "Cues & test"}
+              {t === "live" ? tr("Live / GO") : tr("Cues & test")}
             </button>
           ))}
         </div>

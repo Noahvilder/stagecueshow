@@ -119,7 +119,7 @@ export function DmxCueEditor({ cue, show, set, onFire }: { cue: DmxCue; show: Sh
         <button type="button" className={btn} title={tr("Kopiér alle kanaler som er tændt lige nu ind i cuet")} onClick={() => set({ values: captureDmx(dmx.levels, !!cue.full, count, cue.values) })}>{tr("📸 Fang aktuelt lys")}</button>
         <button type="button" className={btn} onClick={onFire}>{tr("▶ Test cue")}</button>
         <button type="button" className={btn} onClick={() => dmx.blackout(0)}>{tr("Blackout")}</button>
-        <button type="button" className={`${btn} ml-auto`} onClick={() => setGrid((g) => !g)}>{grid ? "Skjul 512-gitter" : tr("▦ Vis alle 512 kanaler")}</button>
+        <button type="button" className={`${btn} ml-auto`} onClick={() => setGrid((g) => !g)}>{grid ? tr("Skjul 512-gitter") : tr("▦ Vis alle 512 kanaler")}</button>
       </div>
       {vals.length === 0 && <p className="rounded border border-dashed border-border p-3 text-sm text-muted-foreground">{tr("Ingen kanaler endnu. Skriv f.eks.")} <span className="font-mono">1-6 @ 100</span> {tr("ovenfor, eller åbn 512-gitteret og vælg kanaler.")}</p>}
       <div>{vals.map((x) => <Fader key={x.ch} ch={x.ch} v={x.v} raw={raw} label={x.label ?? names[x.ch]} onChange={(v) => live(x.ch, v)}
@@ -127,7 +127,7 @@ export function DmxCueEditor({ cue, show, set, onFire }: { cue: DmxCue; show: Sh
         onRemove={() => set({ values: cue.values.filter((y) => y.ch !== x.ch) })} />)}</div>
       {grid && <>
         <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-          <span>{sel.size ? `${sel.size} valgt` : tr("Klik eller træk for at vælge kanaler (Shift = tilføj)")}</span>
+          <span>{sel.size ? tr("{0} valgt", sel.size) : tr("Klik eller træk for at vælge kanaler (Shift = tilføj)")}</span>
           {sel.size > 0 && <>{[100, 75, 50, 25, 0].map((p) => <button key={p} type="button" className={btn} onClick={() => upd(new Map([...sel].map((c) => [c, Math.round((p / 100) * 255)])))}>{p}%</button>)}
             <button type="button" className={btn} onClick={() => { set({ values: cue.values.filter((y) => !sel.has(y.ch)) }); }}>{tr("Fjern fra cue")}</button></>}
         </div>
@@ -186,7 +186,7 @@ export function DmxSettingsSection({ show, setShow }: { show: Show; setShow: (s:
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">{tr("Send til (IP)")}
-          <input className={inp} value={s.host} placeholder={s.protocol === "sacn" ? "Tom = multicast" : "2.255.255.255"} onChange={(e) => put({ host: e.target.value.trim() })} />
+          <input className={inp} value={s.host} placeholder={s.protocol === "sacn" ? tr("Tom = multicast") : "2.255.255.255"} onChange={(e) => put({ host: e.target.value.trim() })} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">{tr("Antal universer")}
           <select className={inp} value={count} onChange={(e) => put({ universes: Number(e.target.value) })}>

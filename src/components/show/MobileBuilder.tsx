@@ -73,7 +73,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
     const songId = addTarget?.id ?? uid();
     edit((s) => (s.songs.some((x) => x.id === songId)
       ? { ...s, songs: s.songs.map((x) => (x.id === songId ? { ...x, cues: [...x.cues, c] } : x)) }
-      : { ...s, songs: [...s.songs, { id: songId, name: "Sang 1", cues: [c] }] }));
+      : { ...s, songs: [...s.songs, { id: songId, name: tr("Sang 1"), cues: [c] }] }));
     setSheet(null);
     setEditId(c.id);
   };
@@ -226,7 +226,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
         <div className="mt-2 grid grid-cols-3 gap-2 border-t border-border pt-3">
           <button disabled={pos <= 0} onClick={() => moveCueBy(song.id, c.id, -1)} className="h-11 rounded-lg bg-secondary font-bold disabled:opacity-30">{tr("▲ Op")}</button>
           <button disabled={pos >= song.cues.length - 1} onClick={() => moveCueBy(song.id, c.id, 1)} className="h-11 rounded-lg bg-secondary font-bold disabled:opacity-30">{tr("▼ Ned")}</button>
-          <button onClick={() => { if (confirm(`Slet "${c.name}"?`)) { updSong(song.id, (cs) => cs.filter((x) => x.id !== c.id)); setEditId(null); } }} className="h-11 rounded-lg bg-destructive font-bold text-destructive-foreground">{tr("Slet")}</button>
+          <button onClick={() => { if (confirm(tr("Slet \"{0}\"?", c.name))) { updSong(song.id, (cs) => cs.filter((x) => x.id !== c.id)); setEditId(null); } }} className="h-11 rounded-lg bg-destructive font-bold text-destructive-foreground">{tr("Slet")}</button>
         </div>
       </div>
     );
@@ -237,7 +237,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
       <div>
         <input value={show.name} onChange={(e) => edit((s) => ({ ...s, name: e.target.value }))} className={inp + " font-bold"} aria-label={tr("Show navn")} />
         <div className="mt-1 text-xs text-muted-foreground">
-          {saved === "saving" ? tr("Gemmer…") : saved === "error" ? tr("⚠ Ikke gemt") : tr("✓ Gemt")} · {connected ? "sendes live til pulten" : tr("pulten opdateres næste gang den åbner showet")}
+          {saved === "saving" ? tr("Gemmer…") : saved === "error" ? tr("⚠ Ikke gemt") : tr("✓ Gemt")} · {connected ? tr("sendes live til pulten") : tr("pulten opdateres næste gang den åbner showet")}
         </div>
       </div>
       {show.songs.map((song, si) => (

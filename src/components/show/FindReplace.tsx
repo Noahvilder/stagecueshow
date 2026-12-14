@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { Show } from "@/lib/show/types";
 import { findReplace, type FrMode } from "@/lib/show/findReplace";
 import { slotLabel, slots, type PatchKind } from "@/lib/show/patch";
-import { useTrApp, loc } from "@/lib/show/appI18n";
+import { useTrApp, loc, tn } from "@/lib/show/appI18n";
 
 type Output = { id: string; label: string };
 type Props = { show: Show; outputs: Output[]; midiPorts: string[]; onApply: (s: Show) => void; onGo: (id: string) => void; onClose: () => void };
@@ -15,7 +15,7 @@ function options(show: Show, kind: PatchKind, hw: Output[]): Output[] {
   slots(show, kind).forEach((s, i) => map.set(`#${i + 1}`, slotLabel(i + 1, s, kind)));
   const walk = (cs: Show["songs"][number]["cues"]) => cs.forEach((c) => {
     if (kind === "midi" && c.type === "midi") c.messages.forEach((m) => { if (!map.has(m.port)) map.set(m.port, m.port || "(ingen)"); });
-    if (kind === "audio" && c.type === "audio" && !map.has(c.outputId)) map.set(c.outputId, c.outputId || "Standard / PA");
+    if (kind === "audio" && c.type === "audio" && !map.has(c.outputId)) map.set(c.outputId, c.outputId || tn("Standard / PA"));
     if (c.type === "group") walk(c.children);
   });
   show.songs.forEach((sg) => walk(sg.cues));

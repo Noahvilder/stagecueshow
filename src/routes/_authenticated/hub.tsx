@@ -79,7 +79,7 @@ function Hub() {
     try { await create(await createDemoShow(putAudio, appLang)); } catch (e) { alert((e as Error).message); } finally { setDemoBusy(false); }
   };
   const del = async (r: Row) => {
-    if (!confirm(`Slet "${r.name}"?`)) return;
+    if (!confirm(tr("Slet \"{0}\"?", r.name))) return;
     await deleteShow(r.id);
     load();
   };

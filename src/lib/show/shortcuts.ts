@@ -1,5 +1,5 @@
 import type { CueType } from "./types";
-import { loc } from "@/lib/show/appI18n";
+import { loc, tn } from "@/lib/show/appI18n";
 export type ShortcutAction = "go" | "panic" | "hardStop" | "next" | "prev" | "lock" | "help" | "mute" | `add:${CueType}`;
 export type ShortcutMap = Partial<Record<ShortcutAction, string>>;
 export const SHORTCUT_LABEL: Record<ShortcutAction, string> = loc({

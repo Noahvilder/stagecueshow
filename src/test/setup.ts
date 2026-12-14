@@ -18,3 +18,6 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: () => {},
   }),
 });
+
+// The app's source text is Danish; tests assert on it, so the test browser is Danish instead of jsdom's en-US.
+Object.defineProperty(navigator, "language", { value: "da-DK", configurable: true });

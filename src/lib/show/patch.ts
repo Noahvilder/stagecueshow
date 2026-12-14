@@ -32,7 +32,7 @@ export function resolveOut(show: Show, kind: PatchKind, value: string, available
 export function slotLabel(n: number, s: PatchSlot | undefined, kind: PatchKind): string {
   const base = kind === "audio" ? tn("Lyd") : "MIDI";
   const alias = s?.alias?.trim();
-  const hw = s?.hwLabel || s?.hw || "ikke valgt";
+  const hw = s?.hwLabel || s?.hw || tn("ikke valgt");
   return `${base} ${n}${alias ? ` · ${alias}` : ""} (${hw})`;
 }
 

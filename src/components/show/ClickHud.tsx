@@ -31,7 +31,7 @@ export function ClickHud({ click, goId, goAgoMs }: { click: ClickInfo; goId: num
   return (
     <div className="mb-4 flex flex-col items-center gap-3 rounded-lg border border-border bg-card p-4">
       <div className="font-mono text-[clamp(4rem,18vw,12rem)] font-black leading-none tabular-nums">{bpm}</div>
-      <div className="text-xl font-bold text-muted-foreground">{ramping ? `BPM · RAMPE ${click.startBpm} → ${click.endBpm}` : `BPM · ${click.meter}`} {tr("· Takt")} {b.bar}</div>
+      <div className="text-xl font-bold text-muted-foreground">{ramping ? tr("BPM · RAMPE {0} → {1}", click.startBpm, click.endBpm) : `BPM · ${click.meter}`} {tr("· Takt")} {b.bar}</div>
       <div className="flex flex-wrap justify-center gap-4">
         {Array.from({ length: per }, (_, k) => (
           <span key={k} className={`h-12 w-12 rounded-full border-4 ${k === 0 ? "border-destructive" : "border-go"} ${k === b.beat - 1 && flash ? (k === 0 ? "bg-destructive" : "bg-go") : ""}`} />
