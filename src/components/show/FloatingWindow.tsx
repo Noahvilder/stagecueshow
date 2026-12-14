@@ -105,10 +105,10 @@ export function FloatingWindow(props: {
         className={`flex ${props.locked ? "" : "cursor-move"} select-none items-center gap-2 border-b border-border bg-muted px-3 py-1.5`}
       >
         <span className={`flex-1 truncate text-xs font-bold uppercase tracking-widest ${props.accent ? "text-standby" : "text-muted-foreground"}`}>{tr(props.title)}</span>
-        {props.locked ? <span className="text-xs" aria-label="Låst">🔒</span> : <>
+        {props.locked ? <span className="text-xs" aria-label={tr("Låst")}>🔒</span> : <>
         <button onClick={() => onChange({ popped: !s.popped, min: false })} className="px-1.5 text-muted-foreground hover:text-foreground" title={tr(s.popped ? "Gendan i pulten" : "Åbn på anden skærm")} aria-label={tr(s.popped ? "Gendan i pulten" : "Åbn på anden skærm")}>{s.popped ? "⤶" : "⧉"}</button>
-        <button onClick={() => onChange({ min: !s.min })} className="px-1.5 text-muted-foreground hover:text-foreground" aria-label="Minimer" title="Minimer / gendan vindue">{s.min ? "▢" : "–"}</button>
-        <button onClick={() => onChange({ open: false })} className="px-1.5 text-muted-foreground hover:text-destructive" aria-label="Luk" title="Luk vindue">✕</button></>}
+        <button onClick={() => onChange({ min: !s.min })} className="px-1.5 text-muted-foreground hover:text-foreground" aria-label={tr("Minimer")} title={tr("Minimer / gendan vindue")}>{s.min ? "▢" : "–"}</button>
+        <button onClick={() => onChange({ open: false })} className="px-1.5 text-muted-foreground hover:text-destructive" aria-label={tr("Luk")} title={tr("Luk vindue")}>✕</button></>}
       </div>
       {!s.min && (
         <>
@@ -121,7 +121,7 @@ export function FloatingWindow(props: {
           ) : (
             <div className="@container min-h-0 flex-1 overflow-auto break-words">{props.children}</div>
           )}
-          {!props.locked && <div onPointerDown={(e) => begin(e, "resize")} className="absolute bottom-0 right-0 h-4 w-4 cursor-se-resize" style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted-foreground) 50%)" }} aria-label="Ændr størrelse" />}
+          {!props.locked && <div onPointerDown={(e) => begin(e, "resize")} className="absolute bottom-0 right-0 h-4 w-4 cursor-se-resize" style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted-foreground) 50%)" }} aria-label={tr("Ændr størrelse")} />}
         </>
       )}
     </div>

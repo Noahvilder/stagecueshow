@@ -1,9 +1,10 @@
+import { loc } from "@/lib/show/appI18n";
 export const METERS = ["1/4","2/4","3/4","4/4","5/4","6/4","3/8","5/8","6/8","7/8","9/8","12/8"] as const;
 export type Meter = (typeof METERS)[number];
 export type ClickSound = "wood" | "beep" | "rim" | "cowbell" | "voice";
-export const CLICK_SOUNDS: { id: ClickSound; label: string }[] = [
+export const CLICK_SOUNDS: { id: ClickSound; label: string }[] = loc([
   { id: "wood", label: "Træblok" }, { id: "beep", label: "Bip" }, { id: "rim", label: "Rim" }, { id: "cowbell", label: "Koklokke" }, { id: "voice", label: "Stemme (1-2-3-4)" },
-];
+], ["label"]);
 
 export interface ClickSettings {
   meter: Meter;

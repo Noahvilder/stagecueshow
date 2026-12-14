@@ -1,3 +1,4 @@
+import { tn } from "@/lib/show/appI18n";
 export const MAX_PULT_DEVICES = 3;
 const KEY = "stagecue.deviceId";
 export function getDeviceId(): string {
@@ -10,7 +11,7 @@ export function getDeviceId(): string {
   return id;
 }
 export function guessDeviceName(ua = navigator.userAgent): string {
-  const os = /Windows/.test(ua) ? "Windows" : /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : "Enhed";
-  const br = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : "Browser";
+  const os = /Windows/.test(ua) ? "Windows" : /iPhone|iPad/.test(ua) ? "iPhone/iPad" : /Android/.test(ua) ? "Android" : /Mac/.test(ua) ? "Mac" : tn("Enhed");
+  const br = /Edg\//.test(ua) ? "Edge" : /Chrome\//.test(ua) ? "Chrome" : /Firefox\//.test(ua) ? "Firefox" : /Safari\//.test(ua) ? "Safari" : tn("Browser");
   return `${os} · ${br}`;
 }

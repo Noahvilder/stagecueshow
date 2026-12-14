@@ -1,4 +1,5 @@
 import { getAudio } from "./audioStore";
+import { tn } from "@/lib/show/appI18n";
 import { dbToGain } from "./logic";
 import type { VisualCue } from "./types";
 import type { ActiveRow } from "./engine";
@@ -40,12 +41,12 @@ export class VisualOutput {
     this.renderProjection();
   }
   setTestPattern(enabled: boolean) {
-    if (enabled && !this.isOpen()) throw new Error(`Åbn skærm ${this.screen} før testbilledet.`);
+    if (enabled && !this.isOpen()) throw new Error(tn("Åbn skærm {0} før testbilledet.", this.screen));
     this.test = enabled;
     this.renderProjection();
   }
   enablePixels(enabled: boolean) {
-    if (enabled && !this.isOpen()) throw new Error(`Åbn skærm ${this.screen} før video til DMX.`);
+    if (enabled && !this.isOpen()) throw new Error(tn("Åbn skærm {0} før video til DMX.", this.screen));
     this.pixels = enabled;
     if (!enabled) this.clearPixels();
   }
@@ -78,16 +79,16 @@ export class VisualOutput {
           this.pixelChannels = new Set(values.keys()); this.onPixels(values);
         }
       } else if (!l && !this.test) this.clearPixels();
-    } catch (error) { this.enablePixels(false); this.onError(`Projektion: ${error instanceof Error ? error.message : String(error)}`); }
+    } catch (error) { this.enablePixels(false); this.onError(tn("Projektion: {0}", error instanceof Error ? error.message : String(error))); }
   }
 
   open() {
     if (this.display && !this.display.closed) { this.display.focus(); return; }
     const display = window.open("", this.screen === 1 ? "stagecueshow-projection" : `stagecueshow-projection-${this.screen}`, `popup,width=960,height=540,left=${(this.screen - 1) * 240},top=${(this.screen - 1) * 120}`);
-    if (!display) throw new Error(`Tillad pop op-vinduer for at åbne skærm ${this.screen}.`);
+    if (!display) throw new Error(tn("Tillad pop op-vinduer for at åbne skærm {0}.", this.screen));
     this.display = display;
     const doc = display.document;
-    doc.title = `StageCueShow · Skærm ${this.screen}`;
+    doc.title = tn("StageCueShow · Skærm {0}", this.screen);
     doc.body.replaceChildren();
     const style = doc.createElement("style");
     doc.documentElement.style.setProperty("--projection", getComputedStyle(document.documentElement).getPropertyValue("--projection"));
@@ -114,7 +115,7 @@ export class VisualOutput {
         this.stop("all"); this.display = null;
         if (this.tick) clearInterval(this.tick);
         this.tick = null;
-        this.onError(`Skærm ${this.screen} blev lukket.`);
+        this.onError(tn("Skærm {0} blev lukket.", this.screen));
         return;
       }
       if (l?.cue.type === "video") {
@@ -132,26 +133,26 @@ export class VisualOutput {
   durationOf(cue: VisualCue) { return visualDuration(cue, cue.fileId ? this.durations.get(cue.fileId) ?? 0 : 0); }
 
   async play(cue: VisualCue, audioOutput: string) {
-    if (!this.isOpen()) throw new Error(`Åbn skærm ${this.screen} under Værktøjer før GO.`);
-    if (!cue.fileId) throw new Error("Ingen mediefil valgt.");
+    if (!this.isOpen()) throw new Error(tn("Åbn skærm {0} under Værktøjer før GO.", this.screen));
+    if (!cue.fileId) throw new Error(tn("Ingen mediefil valgt."));
     const generation = ++this.generation;
     this.requestedId = cue.id;
     const blob = await getAudio(cue.fileId);
     if (generation !== this.generation) return;
-    if (!blob) throw new Error("Mediefilen mangler på denne computer.");
+    if (!blob) throw new Error(tn("Mediefilen mangler på denne computer."));
     const doc = this.display?.document;
     if (!doc) return;
     const element = cue.type === "video" ? doc.createElement("video") : doc.createElement("img");
     const url = URL.createObjectURL(blob);
     try {
       await new Promise<void>((resolve, reject) => {
-        const timeout = setTimeout(() => finish(new Error("Mediefilen kunne ikke åbnes.")), 15000);
+        const timeout = setTimeout(() => finish(new Error(tn("Mediefilen kunne ikke åbnes."))), 15000);
         const finish = (error?: Error) => {
           clearTimeout(timeout); element.onload = null; element.onerror = null;
           if (element.tagName === "VIDEO") (element as HTMLVideoElement).onloadedmetadata = null;
           error ? reject(error) : resolve();
         };
-        element.onerror = () => finish(new Error("Medieformatet understøttes ikke på denne computer."));
+        element.onerror = () => finish(new Error(tn("Medieformatet understøttes ikke på denne computer.")));
         if (cue.type === "video") {
           const video = element as HTMLVideoElement;
           video.preload = "auto"; video.playsInline = true;
@@ -167,7 +168,7 @@ export class VisualOutput {
         video.volume = Math.min(1, dbToGain(cue.volume));
         const sink = video as HTMLVideoElement & { setSinkId?: (id: string) => Promise<void> };
         if (!cue.muted && audioOutput) {
-          if (!sink.setSinkId || audioOutput.startsWith("asio:")) throw new Error("Denne videolydudgang understøttes ikke; vælg en Windows-udgang eller slå videolyd fra.");
+          if (!sink.setSinkId || audioOutput.startsWith("asio:")) throw new Error(tn("Denne videolydudgang understøttes ikke; vælg en Windows-udgang eller slå videolyd fra."));
           await sink.setSinkId(audioOutput);
         }
         if (generation !== this.generation) { this.release(element, url); return; }
@@ -215,7 +216,7 @@ export class VisualOutput {
     if (!l || l.stopping || (target !== "all" && target !== l.cue.id)) return;
     if (l.cue.type === "video") {
       const v = l.element as HTMLVideoElement;
-      if (l.paused) void v.play().catch(() => this.onError("Videolyd blev blokeret; tillad afspilning i projektorvinduet.")); else v.pause();
+      if (l.paused) void v.play().catch(() => this.onError(tn("Videolyd blev blokeret; tillad afspilning i projektorvinduet."))); else v.pause();
     } else { l.offset = this.elapsed(l); l.started = performance.now(); }
     l.paused = !l.paused;
     if (l.paused) l.fade?.pause(); else l.fade?.play();

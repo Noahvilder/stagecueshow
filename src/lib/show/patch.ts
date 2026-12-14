@@ -1,4 +1,5 @@
 import type { Cue, Show } from "./types";
+import { tn } from "@/lib/show/appI18n";
 
 /** A numbered output slot stored in the show. Cues point at "#N"; each PC maps N to its own hardware. */
 export interface PatchSlot { alias: string; hw: string; hwLabel?: string }
@@ -29,7 +30,7 @@ export function resolveOut(show: Show, kind: PatchKind, value: string, available
 }
 
 export function slotLabel(n: number, s: PatchSlot | undefined, kind: PatchKind): string {
-  const base = kind === "audio" ? "Lyd" : "MIDI";
+  const base = kind === "audio" ? tn("Lyd") : "MIDI";
   const alias = s?.alias?.trim();
   const hw = s?.hwLabel || s?.hw || "ikke valgt";
   return `${base} ${n}${alias ? ` · ${alias}` : ""} (${hw})`;
@@ -54,7 +55,7 @@ export function numberExisting(show: Show, labels: Record<string, string> = {}):
   const songs = show.songs.map((sg) => ({
     ...sg,
     cues: mapCues(sg.cues, (c) => {
-      if (c.type === "audio" && !isSlot(c.outputId)) return { ...c, outputId: take(audio, c.outputId, labels[c.outputId] ?? (c.outputId ? undefined : "Standard")) };
+      if (c.type === "audio" && !isSlot(c.outputId)) return { ...c, outputId: take(audio, c.outputId, labels[c.outputId] ?? (c.outputId ? undefined : tn("Standard"))) };
       if (c.type === "midi") return { ...c, messages: c.messages.map((m) => (m.port && !isSlot(m.port) ? { ...m, port: take(midi, m.port, m.port) } : m)) };
       return c;
     }),

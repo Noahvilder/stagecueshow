@@ -1,15 +1,16 @@
+import { loc } from "@/lib/show/appI18n";
 export type Tier = "pro" | "trial" | "free";
 export const TRIAL_DAYS = 7;
 export const FREE_MAX_CHANNEL = 2;
 export type ProFeature = "pfl" | "channels" | "group" | "monitors" | "hotStandby" | "cloud";
-export const PRO_LABEL: Record<ProFeature, string> = {
+export const PRO_LABEL: Record<ProFeature, string> = loc({
   pfl: "Forlyt (PFL)",
   channels: "Individuel kanal-routing (op til 32 kanaler)",
   group: "Gruppe-cues",
   monitors: "Flere end 2 scenemonitor-profiler",
   hotStandby: "Hot-Standby med to computere (A/B)",
   cloud: "Gem shows i skyen",
-};
+});
 
 /** Resolve tier from license row + account creation time. */
 export function resolveTier(lic: { status: string; current_period_end: string | null } | null, createdAt: string | null, now = Date.now()): { tier: Tier; trialDaysLeft: number } {

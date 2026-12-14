@@ -1,5 +1,6 @@
 /** Show storage. Always saved locally on this computer; cloud backup only when Pro cloud sync is switched on. Existing cloud shows can still be read when signed in. */
 import { isOffline } from "@/lib/desktop";
+import { tn } from "@/lib/show/appI18n";
 import { supabase } from "@/integrations/supabase/client";
 
 const KEY = "stagecue.localShows";
@@ -47,18 +48,18 @@ export async function listShows(): Promise<ShowRow[]> {
  * Never replaces a cloud copy that is newer than this device's, and never enables auto-sync. */
 export async function pushShow(id: string): Promise<void> {
   const local = all().find((r) => r.id === id);
-  if (!local) throw new Error("Showet findes ikke på denne enhed.");
-  if (!(await useCloud())) throw new Error("Log ind og forbind til internettet for at gemme showet i skyen.");
-  const kept = "Kopien på denne enhed er bevaret.";
+  if (!local) throw new Error(tn("Showet findes ikke på denne enhed."));
+  if (!(await useCloud())) throw new Error(tn("Log ind og forbind til internettet for at gemme showet i skyen."));
+  const kept = tn("Kopien på denne enhed er bevaret.");
   const cur = await supabase.from("shows").select("updated_at").eq("id", id).maybeSingle();
-  if (cur.error) throw new Error(`Sky-kopien kunne ikke kontrolleres. ${kept}`);
-  if (cur.data && Date.parse(cur.data.updated_at) > Date.parse(local.updated_at)) throw new Error("Sky-kopien er nyere end kopien på denne enhed, så den blev ikke overskrevet. Åbn showet for at hente den nyeste version.");
+  if (cur.error) throw new Error(tn("Sky-kopien kunne ikke kontrolleres. {0}", kept));
+  if (cur.data && Date.parse(cur.data.updated_at) > Date.parse(local.updated_at)) throw new Error(tn("Sky-kopien er nyere end kopien på denne enhed, så den blev ikke overskrevet. Åbn showet for at hente den nyeste version."));
   const { name, data, updated_at } = local;
   const res = cur.data
     ? await supabase.from("shows").update({ name, data: data as never, updated_at }).eq("id", id).select("updated_at")
     : await supabase.from("shows").insert(local as never).select("updated_at");
   const row = res.data?.[0];
-  if (res.error || !row) throw new Error(`Showet kunne ikke gemmes i skyen. ${kept}`);
+  if (res.error || !row) throw new Error(tn("Showet kunne ikke gemmes i skyen. {0}", kept));
   // Adopt the cloud's timestamp, so an unchanged show is not later mistaken for an older copy.
   const now = all().find((r) => r.id === id);
   if (now && now.updated_at === updated_at) upsertLocal({ ...now, updated_at: row.updated_at });

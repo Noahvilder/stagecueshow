@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { useTrApp } from "@/lib/show/appI18n";
+import { useTrApp, loc } from "@/lib/show/appI18n";
 
-const STEPS: { target: string; title: string; text: string }[] = [
+const STEPS: { target: string; title: string; text: string }[] = loc([
   { target: '[data-tour="list"]', title: "Her er dine cues", text: "Listen viser hele showet i den rækkefølge, det afvikles. Det gule cue er det, der står klar." },
   { target: '[data-tour="go"]', title: "Tryk GO for at afvikle", text: "GO-knappen eller mellemrum kører det cue, der står klar. Esc fader al lyd ud." },
   { target: ".cue-inspector", title: "Ret et cue", text: "Vælg et cue i listen for at ændre lyd, lys og timing. Tryk ? for at se alle genveje." },
-];
+], ["title", "text"]);
 
 /** First-visit guide: three short steps, each ringing the part of the console it describes. Never blocks GO. */
 export function WelcomeGuide({ onClose }: { onClose: () => void }) {

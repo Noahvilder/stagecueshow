@@ -1,4 +1,5 @@
 import { zipSync, unzipSync, strToU8, strFromU8 } from "fflate";
+import { tn } from "@/lib/show/appI18n";
 import type { Show } from "./types";
 import { audioRefs } from "./projectFolder";
 
@@ -15,7 +16,7 @@ export function packArchive(show: Show, audio: Record<string, Uint8Array>): Uint
 
 export function unpackArchive(data: Uint8Array): { showJson: string; audio: Record<string, Uint8Array> } {
   const files = unzipSync(data);
-  if (!files["show.json"]) throw new Error("Ugyldig backup: show.json mangler");
+  if (!files["show.json"]) throw new Error(tn("Ugyldig backup: show.json mangler"));
   const audio: Record<string, Uint8Array> = {};
   for (const [k, v] of Object.entries(files)) if (k.startsWith("audio/")) audio[k.slice(6)] = v;
   return { showJson: strFromU8(files["show.json"]), audio };

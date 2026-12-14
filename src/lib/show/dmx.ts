@@ -1,5 +1,6 @@
 /** DMX output: Art-Net / sACN encoding, up to 10 universes of 512 channels with timed fades, quick "1-4 @ 80" input. */
 import type { DmxCue, DmxSettings } from "./types";
+import { tn } from "@/lib/show/appI18n";
 
 export const DMX_DEFAULTS: DmxSettings = { protocol: "artnet", host: "2.255.255.255", universe: 1, hz: 40 };
 export const DMX_MAX_UNIVERSES = 10;
@@ -136,7 +137,7 @@ export class DmxOut {
     if (!t || this.hold) return;
     this.seq = (this.seq + 1) % 256;
     for (const f of this.frames(this.seq)) t.invoke("send_udp", { host: f.host, port: f.port, data: Array.from(f.data) }).then(() => { this.errShown = false; }, (e) => {
-      if (!this.errShown) { this.errShown = true; this.onError(`DMX kunne ikke sendes: ${String(e)}`); }
+      if (!this.errShown) { this.errShown = true; this.onError(tn("DMX kunne ikke sendes: {0}", String(e))); }
     });
   }
   /** One packet per universe in use; universe index 1 goes out on `settings.universe`, the next on the one after, and so on. */

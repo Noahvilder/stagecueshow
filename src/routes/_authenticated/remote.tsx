@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useTrApp } from "@/lib/show/appI18n";
 import { RemoteControl } from "@/components/show/RemoteControl";
 
 export const Route = createFileRoute("/_authenticated/remote")({
@@ -17,10 +18,11 @@ export const Route = createFileRoute("/_authenticated/remote")({
 });
 
 function RemotePage() {
+  const tr = useTrApp();
   const { code } = Route.useSearch();
   return (
     <>
-      <h1 className="sr-only">StageCueShow fjernbetjening</h1>
+      <h1 className="sr-only">{tr("StageCueShow fjernbetjening")}</h1>
       <RemoteControl initialCode={code} />
     </>
   );

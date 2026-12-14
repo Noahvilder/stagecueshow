@@ -1,5 +1,6 @@
 /** OSC 1.0 encoding + sending. In the Windows app packets go out over UDP; browsers can't send UDP. */
 import type { OscCue } from "./types";
+import { tn, loc } from "@/lib/show/appI18n";
 
 const pad4 = (n: number) => (4 - (n % 4)) % 4;
 function oscString(s: string): number[] {
@@ -31,20 +32,20 @@ export function encodeOsc(address: string, args: (number | string)[]): Uint8Arra
   return new Uint8Array([...oscString(address), ...oscString(tags), ...data]);
 }
 
-export const OSC_TEMPLATES: { label: string; port: number; address: string; args: string }[] = [
+export const OSC_TEMPLATES: { label: string; port: number; address: string; args: string }[] = loc([
   { label: "QLC+ (knap 1 tænd)", port: 7700, address: "/0/button/1", args: "255" },
   { label: "Resolume (spil klip 1/1)", port: 7000, address: "/composition/layers/1/clips/1/connect", args: "1" },
   { label: "GrandMA (Go+ exec 1)", port: 8000, address: "/gma3/cmd", args: '"Go+ Exec 1"' },
   { label: "Reaper (play)", port: 8000, address: "/play", args: "1" },
-];
+], ["label"]);
 
 type TauriWin = { __TAURI_INTERNALS__?: { invoke: (cmd: string, args: unknown) => Promise<unknown> } };
 
 /** Returns null on success, or an error message. */
 export async function sendOsc(c: Pick<OscCue, "host" | "port" | "address" | "args">): Promise<string | null> {
   const t = (globalThis as unknown as TauriWin).__TAURI_INTERNALS__;
-  if (!t) return "OSC kan kun sendes fra Windows-appen (browsere kan ikke sende UDP)";
-  if (!c.address.startsWith("/")) return "OSC-adressen skal starte med /";
+  if (!t) return tn("OSC kan kun sendes fra Windows-appen (browsere kan ikke sende UDP)");
+  if (!c.address.startsWith("/")) return tn("OSC-adressen skal starte med /");
   try {
     await t.invoke("send_osc", { host: c.host || "127.0.0.1", port: c.port, data: Array.from(encodeOsc(c.address, parseOscArgs(c.args))) });
     return null;

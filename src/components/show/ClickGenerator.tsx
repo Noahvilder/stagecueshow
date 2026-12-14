@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { useTrApp } from "@/lib/show/appI18n";
 import { barsForSeconds, CLICK_SOUNDS, METERS, beatTimes, beatsPerBar, clickLength, renderClickWav, scheduleAll, type ClickSettings } from "@/lib/show/clicktrack";
 import { downloadBlob, renderClickVideo, safeName } from "@/lib/show/clickExport";
 
 export function ClickGenerator({ onClose, onCreate }: { onClose: () => void; onCreate: (blob: Blob, name: string, click?: { meter: string; bars: number; startBpm: number; endBpm: number; holdBars?: number }) => Promise<void> }) {
+  const tr = useTrApp();
   const [s, setS] = useState<ClickSettings>({ meter: "4/4", bars: 2, startBpm: 120, endBpm: 120, sound: "wood", accent: true, accentGain: 0.5, volume: 0.9 });
   const [ramp, setRamp] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,9 +52,9 @@ export function ClickGenerator({ onClose, onCreate }: { onClose: () => void; onC
   return (
     <div className="fixed inset-0 z-[100000] flex backdrop-blur-sm items-center justify-center bg-background/70 p-4" onClick={() => { stop(); onClose(); }}>
       <div className="w-full max-w-lg space-y-4 rounded-lg border border-border bg-card p-5 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between"><h2 className="text-lg font-bold">⏱️ Click / Optælling</h2><button onClick={() => { stop(); onClose(); }} className="text-muted-foreground">✕</button></div>
+        <div className="flex items-center justify-between"><h2 className="text-lg font-bold">{tr("⏱️ Click / Optælling")}</h2><button onClick={() => { stop(); onClose(); }} className="text-muted-foreground">✕</button></div>
         <div className="flex flex-col items-center gap-2 rounded-md bg-secondary/40 py-3">
-          <svg viewBox="0 0 200 110" className="h-28 w-48" aria-label="Metronom">
+          <svg viewBox="0 0 200 110" className="h-28 w-48" aria-label={tr("Metronom")}>
             <g transform={`rotate(${angle} 100 105)`}>
               <line x1="100" y1="105" x2="100" y2="8" stroke="var(--standby)" strokeWidth="5" strokeLinecap="round" />
               <circle cx="100" cy={20 + Math.min(60, (s.startBpm - 20) / 4)} r="9" fill="var(--foreground)" />
@@ -60,9 +62,9 @@ export function ClickGenerator({ onClose, onCreate }: { onClose: () => void; onC
           </svg>
           <div className="text-sm text-muted-foreground">{tempoName(s.startBpm)}</div>
           <div className="flex items-center gap-6">
-            <button title="Langsommere" onClick={() => bump(-1)} className="h-10 w-10 rounded-full border border-border text-xl">−</button>
+            <button title={tr("Langsommere")} onClick={() => bump(-1)} className="h-10 w-10 rounded-full border border-border text-xl">−</button>
             <div className="w-24 text-center font-mono text-5xl font-light">{s.startBpm}</div>
-            <button title="Hurtigere" onClick={() => bump(1)} className="h-10 w-10 rounded-full border border-border text-xl">+</button>
+            <button title={tr("Hurtigere")} onClick={() => bump(1)} className="h-10 w-10 rounded-full border border-border text-xl">+</button>
           </div>
           <div className="flex flex-wrap justify-center gap-4 pt-1">
             {Array.from({ length: beatsPerBar(s.meter) }, (_, i) => (
@@ -72,7 +74,7 @@ export function ClickGenerator({ onClose, onCreate }: { onClose: () => void; onC
           <button onClick={playing ? stop : preview} className="mt-1 w-40 rounded border border-foreground py-2 text-sm font-semibold tracking-widest">{playing ? "STOP" : "START"}</button>
         </div>
         <div>
-          <div className="mb-1 text-xs font-semibold text-muted-foreground">Taktart</div>
+          <div className="mb-1 text-xs font-semibold text-muted-foreground">{tr("Taktart")}</div>
           <div className="grid grid-cols-6 gap-2">
             {METERS.map((m) => (
               <button key={m} onClick={() => set({ meter: m })} className={`rounded-full border px-2 py-2 text-sm font-bold ${s.meter === m ? "border-standby bg-standby text-background" : "border-border hover:bg-secondary"}`}>{m}</button>
@@ -80,29 +82,29 @@ export function ClickGenerator({ onClose, onCreate }: { onClose: () => void; onC
           </div>
         </div>
         <div className="grid grid-cols-3 gap-3 text-sm">
-          <label>Takter<input type="number" min={1} max={500} className={num} value={s.bars} onChange={(e) => set({ bars: Math.max(1, +e.target.value) })} /></label>
-          <label>{ramp ? "Start BPM" : "BPM"}<input type="number" min={20} max={400} className={num} value={s.startBpm} onChange={(e) => set({ startBpm: +e.target.value })} /></label>
-          {ramp && <label>Slut BPM<input type="number" min={20} max={400} className={num} value={s.endBpm} onChange={(e) => set({ endBpm: +e.target.value })} /></label>}
+          <label>{tr("Takter")}<input type="number" min={1} max={500} className={num} value={s.bars} onChange={(e) => set({ bars: Math.max(1, +e.target.value) })} /></label>
+          <label>{ramp ? tr("Start BPM") : "BPM"}<input type="number" min={20} max={400} className={num} value={s.startBpm} onChange={(e) => set({ startBpm: +e.target.value })} /></label>
+          {ramp && <label>{tr("Slut BPM")}<input type="number" min={20} max={400} className={num} value={s.endBpm} onChange={(e) => set({ endBpm: +e.target.value })} /></label>}
         </div>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ramp} onChange={(e) => setRamp(e.target.checked)} /> Tempo stiger/falder jævnt over alle takterne</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ramp} onChange={(e) => setRamp(e.target.checked)} /> {tr("Tempo stiger/falder jævnt over alle takterne")}</label>
         {ramp && (
           <div className="grid grid-cols-3 items-end gap-3 text-sm">
-            <label className="col-span-2">Bliv i slut-tempo bagefter<input type="number" min={0} max={999} className={num} value={hold} onChange={(e) => setHold(Math.max(0, +e.target.value))} /></label>
-            <select className={num} value={holdUnit} onChange={(e) => setHoldUnit(e.target.value as "bars" | "sec")}><option value="bars">takter</option><option value="sec">sekunder</option></select>
-            {holdUnit === "sec" && hold > 0 && <div className="col-span-3 text-xs text-muted-foreground">= {eff.holdBars} hele takter ved {s.endBpm} BPM</div>}
+            <label className="col-span-2">{tr("Bliv i slut-tempo bagefter")}<input type="number" min={0} max={999} className={num} value={hold} onChange={(e) => setHold(Math.max(0, +e.target.value))} /></label>
+            <select className={num} value={holdUnit} onChange={(e) => setHoldUnit(e.target.value as "bars" | "sec")}><option value="bars">{tr("takter")}</option><option value="sec">{tr("sekunder")}</option></select>
+            {holdUnit === "sec" && hold > 0 && <div className="col-span-3 text-xs text-muted-foreground">= {eff.holdBars} {tr("hele takter ved")} {s.endBpm} BPM</div>}
           </div>
         )}
         <div className="grid grid-cols-2 gap-3 text-sm">
-          <label>Lyd<select className={num} value={s.sound} onChange={(e) => set({ sound: e.target.value as ClickSettings["sound"] })}>{CLICK_SOUNDS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
-          <label>Lydstyrke<input type="range" min={0} max={1} step={0.05} className="w-full" value={s.volume} onChange={(e) => set({ volume: +e.target.value })} /></label>
-          <label className="flex items-center gap-2"><input type="checkbox" checked={s.accent} onChange={(e) => set({ accent: e.target.checked })} /> Accent på 1-slaget</label>
-          <label>Accent-styrke<input type="range" min={0} max={1} step={0.05} disabled={!s.accent} className="w-full" value={s.accentGain} onChange={(e) => set({ accentGain: +e.target.value })} /></label>
+          <label>{tr("Lyd")}<select className={num} value={s.sound} onChange={(e) => set({ sound: e.target.value as ClickSettings["sound"] })}>{CLICK_SOUNDS.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+          <label>{tr("Lydstyrke")}<input type="range" min={0} max={1} step={0.05} className="w-full" value={s.volume} onChange={(e) => set({ volume: +e.target.value })} /></label>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={s.accent} onChange={(e) => set({ accent: e.target.checked })} /> {tr("Accent på 1-slaget")}</label>
+          <label>{tr("Accent-styrke")}<input type="range" min={0} max={1} step={0.05} disabled={!s.accent} className="w-full" value={s.accentGain} onChange={(e) => set({ accentGain: +e.target.value })} /></label>
         </div>
-        <div className="text-xs text-muted-foreground">Længde: {clickLength(eff).toFixed(1)} sek.</div>
+        <div className="text-xs text-muted-foreground">{tr("Længde:")} {clickLength(eff).toFixed(1)} {tr("sek.")}</div>
         <div className="flex flex-wrap gap-2">
-          <button disabled={busy || vidProg !== null} onClick={async () => { setBusy(true); stop(); try { downloadBlob(await renderClickWav(eff), `${safeName(name)}.wav`); } finally { setBusy(false); } }} className="rounded border border-border px-3 py-2 text-sm font-semibold hover:bg-secondary disabled:opacity-50">⬇ Hent WAV</button>
-          <button disabled={busy || vidProg !== null} onClick={async () => { stop(); setVidProg(0); try { const w = await renderClickWav(eff); const v = await renderClickVideo(w, { meter: eff.meter, bars: eff.bars, startBpm: eff.startBpm, endBpm: eff.endBpm, ...(eff.holdBars ? { holdBars: eff.holdBars } : {}) }, setVidProg); downloadBlob(v.blob, `${safeName(name)}.${v.ext}`); } finally { setVidProg(null); } }} className="rounded border border-border px-3 py-2 text-sm font-semibold hover:bg-secondary disabled:opacity-50">{vidProg === null ? "⬇ Hent MP4" : `Laver video… ${Math.round(vidProg * 100)}%`}</button>
-          <button disabled={busy || vidProg !== null} onClick={async () => { setBusy(true); stop(); try { await onCreate(await renderClickWav(eff), name, { meter: eff.meter, bars: eff.bars, startBpm: eff.startBpm, endBpm: eff.endBpm, ...(eff.holdBars ? { holdBars: eff.holdBars } : {}) }); onClose(); } finally { setBusy(false); } }} className="ml-auto rounded bg-standby px-4 py-2 text-sm font-bold text-background disabled:opacity-50">{busy ? "Laver…" : "Opret som cue"}</button>
+          <button disabled={busy || vidProg !== null} onClick={async () => { setBusy(true); stop(); try { downloadBlob(await renderClickWav(eff), `${safeName(name)}.wav`); } finally { setBusy(false); } }} className="rounded border border-border px-3 py-2 text-sm font-semibold hover:bg-secondary disabled:opacity-50">{tr("⬇ Hent WAV")}</button>
+          <button disabled={busy || vidProg !== null} onClick={async () => { stop(); setVidProg(0); try { const w = await renderClickWav(eff); const v = await renderClickVideo(w, { meter: eff.meter, bars: eff.bars, startBpm: eff.startBpm, endBpm: eff.endBpm, ...(eff.holdBars ? { holdBars: eff.holdBars } : {}) }, setVidProg); downloadBlob(v.blob, `${safeName(name)}.${v.ext}`); } finally { setVidProg(null); } }} className="rounded border border-border px-3 py-2 text-sm font-semibold hover:bg-secondary disabled:opacity-50">{vidProg === null ? tr("⬇ Hent MP4") : tr("Laver video… {0}%", Math.round(vidProg * 100))}</button>
+          <button disabled={busy || vidProg !== null} onClick={async () => { setBusy(true); stop(); try { await onCreate(await renderClickWav(eff), name, { meter: eff.meter, bars: eff.bars, startBpm: eff.startBpm, endBpm: eff.endBpm, ...(eff.holdBars ? { holdBars: eff.holdBars } : {}) }); onClose(); } finally { setBusy(false); } }} className="ml-auto rounded bg-standby px-4 py-2 text-sm font-bold text-background disabled:opacity-50">{busy ? tr("Laver…") : tr("Opret som cue")}</button>
         </div>
       </div>
     </div>

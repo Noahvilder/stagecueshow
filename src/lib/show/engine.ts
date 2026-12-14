@@ -1,4 +1,5 @@
 import { normalizeProjection, pixelPatchErrors, type ProjectionSettings } from "./projection";
+import { tn } from "@/lib/show/appI18n";
 import { VisualOutput } from "./visual";
 import { sendOsc } from "./osc";
 import { dmx } from "./dmx";
@@ -76,10 +77,10 @@ export class Engine {
   }
   enablePixelOutput(screen: 1 | 2, enabled: boolean) {
     if (enabled) {
-      if (this.shadow || dmx.hold) throw new Error("Backup-PC må ikke sende video til DMX.");
+      if (this.shadow || dmx.hold) throw new Error(tn("Backup-PC må ikke sende video til DMX."));
       const errors = pixelPatchErrors(this.projection, dmx.settings);
       if (errors.length) throw new Error(errors.join(" · "));
-      if (!this.projection.screens[screen - 1]?.strips.length) throw new Error("Tilføj en LED-strip før video til DMX.");
+      if (!this.projection.screens[screen - 1]?.strips.length) throw new Error(tn("Tilføj en LED-strip før video til DMX."));
     }
     this.visuals[screen - 1]!.enablePixels(enabled);
   }
@@ -192,7 +193,7 @@ export class Engine {
   }
 
   async initMidi(): Promise<string[]> {
-    if (!navigator.requestMIDIAccess) throw new Error("Web MIDI understøttes ikke i denne browser (brug Chrome/Edge)");
+    if (!navigator.requestMIDIAccess) throw new Error(tn("Web MIDI understøttes ikke i denne browser (brug Chrome/Edge)"));
     this.midi = await navigator.requestMIDIAccess({ sysex: false });
     this.attachInputs();
     this.midi.onstatechange = () => { this.attachInputs(); this.onMidiPorts(this.midiOutputs(), this.midiInputs()); };
@@ -204,7 +205,7 @@ export class Engine {
   sendMidi(m: MidiMsg) {
     const port = this.resolveMidi(m.port);
     const out = this.midi && Array.from(this.midi.outputs.values()).find((o) => (o.name ?? o.id) === port);
-    if (!out) return this.onError(`MIDI-port ikke fundet: ${m.port !== port ? `${m.port} → ` : ""}${port || "(ingen valgt)"}`);
+    if (!out) return this.onError(tn("MIDI-port ikke fundet: {0}{1}", m.port !== port ? `${m.port} → ` : "", port || "(ingen valgt)"));
     const b = midiBytes(m);
     out.send(b);
     this.onMidiLog("out", port, b);
@@ -229,8 +230,8 @@ export class Engine {
         c = any;
         const cur = (any as unknown as { sinkId?: unknown }).sinkId;
         if (cur !== outputId) {
-          if (any.setSinkId) await any.setSinkId(outputId).catch(() => this.onError("Kunne ikke vælge lydudgang – bruger standard"));
-          else this.onError("Browseren understøtter ikke valg af lydudgang");
+          if (any.setSinkId) await any.setSinkId(outputId).catch(() => this.onError(tn("Kunne ikke vælge lydudgang – bruger standard")));
+          else this.onError(tn("Browseren understøtter ikke valg af lydudgang"));
         }
       } else c = new AudioContext({ latencyHint: "interactive" });
       this.ctxs.set(outputId, c);
@@ -249,7 +250,7 @@ export class Engine {
     const hit = this.buffers.get(fileId);
     if (hit) return hit;
     const blob = await getAudio(fileId);
-    if (!blob) throw new Error("Lydfil mangler – vælg filen igen");
+    if (!blob) throw new Error(tn("Lydfil mangler – vælg filen igen"));
     const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
     this.buffers.set(fileId, buf);
     return buf;
@@ -278,7 +279,7 @@ export class Engine {
   }
 
   private async playAudio(cue: AudioCue) {
-    if (!cue.fileId) return this.onError(`"${cue.name}": ingen lydfil valgt`);
+    if (!cue.fileId) return this.onError(tn("\"{0}\": ingen lydfil valgt", cue.name));
     const ctx = await this.ctx(cue.outputId);
     const buffer = await this.buffer(cue.fileId, ctx);
     this.removePlayer(cue.id);
@@ -573,6 +574,6 @@ export async function listAudioOutputs(requestLabels: boolean) {
     } catch {}
   }
   const devs = await navigator.mediaDevices.enumerateDevices();
-  const win = devs.filter((d) => d.kind === "audiooutput").map((d) => ({ id: d.deviceId === "default" ? "" : d.deviceId, label: d.label || "Ukendt udgang" }));
+  const win = devs.filter((d) => d.kind === "audiooutput").map((d) => ({ id: d.deviceId === "default" ? "" : d.deviceId, label: d.label || tn("Ukendt udgang") }));
   return [...win, ...(await listAsio().catch(() => []))];
 }

@@ -1,9 +1,10 @@
 import type { MidiKind, Cue, CueType, MidiMsg, Show } from "./types";
+import { tn, loc } from "@/lib/show/appI18n";
 import { defaultMonitors } from "./monitors";
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
 
-export const TYPE_LABEL: Record<CueType, string> = {
+export const TYPE_LABEL: Record<CueType, string> = loc({
   audio: "Lyd",
   video: "Video",
   image: "Billede",
@@ -16,7 +17,7 @@ export const TYPE_LABEL: Record<CueType, string> = {
   memo: "Memo",
   dmx: "Lys",
   group: "Gruppe",
-};
+});
 
 export const DEFAULT_TYPE_COLORS: Record<CueType, string> = {
   audio: "#22c55e",
@@ -109,7 +110,7 @@ export function midiBytes(m: MidiMsg): number[] {
 
 type Field = { label: string; max: number; note?: boolean };
 /** UI metadata for every MIDI message kind (shared by PC and phone editors). */
-export const MIDI_KINDS: { kind: MidiKind; label: string; channel: boolean; d1?: Field; d2?: Field; def1?: number; def2?: number }[] = [
+export const MIDI_KINDS: { kind: MidiKind; label: string; channel: boolean; d1?: Field; d2?: Field; def1?: number; def2?: number }[] = loc([
   { kind: "noteon", label: "Note On", channel: true, d1: { label: "Note", max: 127, note: true }, d2: { label: "Velocity", max: 127 } },
   { kind: "noteoff", label: "Note Off", channel: true, d1: { label: "Note", max: 127, note: true }, d2: { label: "Velocity", max: 127 } },
   { kind: "cc", label: "Control Change (CC)", channel: true, d1: { label: "CC#", max: 127 }, d2: { label: "Værdi", max: 127 } },
@@ -121,7 +122,7 @@ export const MIDI_KINDS: { kind: MidiKind; label: string; channel: boolean; d1?:
   { kind: "stop", label: "Stop (transport)", channel: false },
   { kind: "continue", label: "Continue (transport)", channel: false },
   { kind: "clock", label: "Clock tick", channel: false },
-];
+], ["label"]);
 export const midiKindInfo = (k: MidiKind) => MIDI_KINDS.find((x) => x.kind === k) ?? MIDI_KINDS[0]!;
 const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 /** 60 → "C4" */
@@ -200,7 +201,7 @@ export const newMidiMsg = (): MidiMsg => ({ id: uid(), port: "", kind: "noteon",
 export function emptyShow(): Show {
   return {
     version: 1,
-    name: "Nyt show",
+    name: tn("Nyt show"),
     panicFade: 2,
     typeColors: {},
     monitors: defaultMonitors(),
@@ -237,7 +238,7 @@ export function moveSong(show: Show, songId: string, beforeId: string | null): S
 
 export function parseShow(text: string): Show {
   const d = JSON.parse(text);
-  if (!d || !Array.isArray(d.songs)) throw new Error("Ugyldig show-fil");
+  if (!d || !Array.isArray(d.songs)) throw new Error(tn("Ugyldig show-fil"));
   return ensureNumbers({ ...emptyShow(), ...d, typeColors: d.typeColors ?? {} });
 }
 

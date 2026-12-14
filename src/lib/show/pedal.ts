@@ -1,8 +1,9 @@
+import { tn, loc } from "@/lib/show/appI18n";
 export type PedalAction = "go" | "panic" | "next" | "prev";
 export type MidiIn = { kind: "cc" | "note" | "pc"; channel: number; data1: number };
 export type PedalMap = Partial<Record<PedalAction, MidiIn>>;
 
-export const PEDAL_LABEL: Record<PedalAction, string> = { go: "GO", panic: "Panic", next: "Næste cue", prev: "Forrige cue" };
+export const PEDAL_LABEL: Record<PedalAction, string> = loc({ go: "GO", panic: "Panic", next: "Næste cue", prev: "Forrige cue" });
 
 /** Parse incoming MIDI bytes into a "press" event. Releases (note off / CC 0) return null. */
 export function parseMidiIn(b: number[]): MidiIn | null {
@@ -23,4 +24,4 @@ export function matchPedal(map: PedalMap, ev: MidiIn): PedalAction | null {
 }
 
 export const midiInLabel = (m?: MidiIn) =>
-  m ? `${m.kind === "cc" ? "CC" : m.kind === "note" ? "Note" : "PC"} ${m.data1} · kanal ${m.channel}` : "Ikke sat";
+  m ? `${m.kind === "cc" ? "CC" : m.kind === "note" ? tn("Note") : "PC"} ${m.data1} · kanal ${m.channel}` : tn("Ikke sat");

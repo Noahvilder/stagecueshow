@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useTrApp } from "@/lib/show/appI18n";
 import { ShowControl } from "@/components/show/ShowControl";
 import { PultDeviceGate } from "@/components/account/PultDeviceGate";
 
@@ -17,10 +18,11 @@ export const Route = createFileRoute("/_authenticated/pc/$showId")({
 });
 
 function PcPage() {
+  const tr = useTrApp();
   const { showId } = Route.useParams();
   return (
     <>
-      <h1 className="sr-only">StageCueShow pult – show control</h1>
+      <h1 className="sr-only">{tr("StageCueShow pult – show control")}</h1>
       <PultDeviceGate><ShowControl key={showId} showId={showId} /></PultDeviceGate>
     </>
   );

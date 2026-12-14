@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useTrApp } from "@/lib/show/appI18n";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { RemoteControl } from "@/components/show/RemoteControl";
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/_authenticated/mobile/$showId")({
 });
 
 function MobilePage() {
+  const tr = useTrApp();
   const { showId } = Route.useParams();
   const [code, setCode] = useState<string | null | undefined>(undefined);
   useEffect(() => {
@@ -26,10 +28,10 @@ function MobilePage() {
     const t = setInterval(() => { if (!document.hidden) load(); }, 5000);
     return () => clearInterval(t);
   }, [showId]);
-  if (code === undefined) return <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground"><h1 className="sr-only">Mobil fjernbetjening – StageCueShow</h1>Henter show…</div>;
+  if (code === undefined) return <div className="flex min-h-screen items-center justify-center bg-background text-muted-foreground"><h1 className="sr-only">{tr("Mobil fjernbetjening – StageCueShow")}</h1>{tr("Henter show…")}</div>;
   return (
     <>
-      <h1 className="sr-only">Mobil fjernbetjening – StageCueShow</h1>
+      <h1 className="sr-only">{tr("Mobil fjernbetjening – StageCueShow")}</h1>
       <RemoteControl initialCode={code ?? undefined} backToHub showId={showId} />
     </>
   );

@@ -94,7 +94,7 @@ export function Waveform(props: {
     <div className="flex flex-col gap-1">
       <canvas ref={cv} onPointerDown={drag} className={`h-20 w-full touch-none rounded bg-muted ${adding ? "cursor-crosshair ring-3 ring-ring" : "cursor-ew-resize"}`} aria-label={tr("Lydkurve – træk markørerne for at trimme")} />
       <div className="flex justify-between font-mono text-xs text-muted-foreground">
-        <span>Start {span.start.toFixed(2)}s</span><span>{tr("Længde")} {span.len.toFixed(2)}s</span><span>{tr("Slut")} {span.end.toFixed(2)}s / {dur.toFixed(2)}s</span>
+        <span>{tr("Start")} {span.start.toFixed(2)}s</span><span>{tr("Længde")} {span.len.toFixed(2)}s</span><span>{tr("Slut")} {span.end.toFixed(2)}s / {dur.toFixed(2)}s</span>
       </div>
       {props.onSlice && (
         <div className="mt-1 flex flex-col gap-2 border-t border-border pt-2">

@@ -30,11 +30,11 @@ export function VisualCueEditor({ cue, onChange, onFile, onOpen, outputs }: {
       <Button variant="outline" onClick={() => onOpen(cue.screen ?? 1)}><Monitor />{tr("Åbn skærm")} {cue.screen ?? 1}</Button>
     </div>
     <label className="block space-y-1 text-sm font-semibold">{tr("Billedtilpasning")}<select aria-label={tr("Billedtilpasning")} className={INPUT} value={cue.fit} onChange={(e) => onChange({ fit: e.target.value === "cover" ? "cover" : "contain" })}><option value="contain">{tr("Hele billedet")}</option><option value="cover">{tr("Fyld skærmen")}</option></select></label>
-    <div className="grid grid-cols-2 gap-2">{number("Fade-in (s)", "fadeIn")}{number("Fade-out (s)", "fadeOut")}</div>
-    {cue.type === "image" ? number("Visningstid (s, 0 = behold)", "duration") : <>
+    <div className="grid grid-cols-2 gap-2">{number(tr("Fade-in (s)"), "fadeIn")}{number(tr("Fade-out (s)"), "fadeOut")}</div>
+    {cue.type === "image" ? number(tr("Visningstid (s, 0 = behold)"), "duration") : <>
       <label className="flex items-center justify-between border-t border-border py-2 text-sm font-semibold">{tr("Loop")}<input aria-label={tr("Loop")} type="checkbox" checked={cue.loop} onChange={(e) => onChange({ loop: e.target.checked })} /></label>
       <label className="flex items-center justify-between border-t border-border py-2 text-sm font-semibold">{tr("Videolyd")}<input aria-label={tr("Videolyd")} type="checkbox" checked={!cue.muted} onChange={(e) => onChange({ muted: !e.target.checked })} /></label>
-      {!cue.muted && <><label className="block space-y-1 text-sm font-semibold">{tr("Lydudgang")}<select aria-label={tr("Videolydudgang")} className={INPUT} value={cue.outputId} onChange={(e) => onChange({ outputId: e.target.value })}>{outputs.filter((out) => !out.id.startsWith("asio:")).map((out) => <option key={out.id} value={out.id}>{out.label}</option>)}</select></label>{number("Volumen (dB)", "volume", -60, 0)}</>}
+      {!cue.muted && <><label className="block space-y-1 text-sm font-semibold">{tr("Lydudgang")}<select aria-label={tr("Videolydudgang")} className={INPUT} value={cue.outputId} onChange={(e) => onChange({ outputId: e.target.value })}>{outputs.filter((out) => !out.id.startsWith("asio:")).map((out) => <option key={out.id} value={out.id}>{out.label}</option>)}</select></label>{number(tr("Volumen (dB)"), "volume", -60, 0)}</>}
     </>}
   </div>;
 }

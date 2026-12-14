@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { useTrApp } from "@/lib/show/appI18n";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -10,6 +11,7 @@ export function BandPanel({ song, nextSong, elapsed, running, click, autoStop, o
   click: ClickInfo | undefined; autoStop: boolean; onAutoStop: (value: boolean) => void;
   onSong: (direction: -1 | 1) => void; previous: boolean; next: boolean; locked: boolean;
 }) {
+  const tr = useTrApp();
   const map = useMemo(() => click ? concertClickMap(click) : null, [click]);
   const meter = concertMeter(click?.meter ?? song?.meter);
   let bpm = concertTempo(song?.bpm);
@@ -28,20 +30,20 @@ export function BandPanel({ song, nextSong, elapsed, running, click, autoStop, o
   }
   return <div className="flex flex-col gap-5 p-4">
     <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-      <div className="min-w-0"><div className="text-xs font-bold uppercase text-muted-foreground">{playing ? "Spiller" : "Standby"}</div><h2 className="break-words text-2xl font-bold">{song?.name ?? "Ingen sang"}</h2></div>
+      <div className="min-w-0"><div className="text-xs font-bold uppercase text-muted-foreground">{playing ? tr("Spiller") : tr("Standby")}</div><h2 className="break-words text-2xl font-bold">{song?.name ?? tr("Ingen sang")}</h2></div>
       <div className="flex shrink-0 gap-1">
-        <Button variant="outline" size="icon" disabled={!previous} onClick={() => onSong(-1)} aria-label="Forrige sang" title="Forrige sang"><ChevronLeft /></Button>
-        <Button variant="outline" size="icon" disabled={!next} onClick={() => onSong(1)} aria-label="Næste sang" title="Næste sang"><ChevronRight /></Button>
+        <Button variant="outline" size="icon" disabled={!previous} onClick={() => onSong(-1)} aria-label={tr("Forrige sang")} title={tr("Forrige sang")}><ChevronLeft /></Button>
+        <Button variant="outline" size="icon" disabled={!next} onClick={() => onSong(1)} aria-label={tr("Næste sang")} title={tr("Næste sang")}><ChevronRight /></Button>
       </div>
     </div>
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div><div className="font-mono text-7xl font-black leading-none tabular-nums">{bpm}</div><div className="mt-2 text-sm font-semibold text-muted-foreground">BPM · {meter}{click && click.startBpm !== click.endBpm ? ` · ${click.startBpm} → ${click.endBpm}` : ""}</div></div>
-      <div className="font-mono text-xl text-muted-foreground">Takt {playing ? pulse.bar : "—"}</div>
+      <div className="font-mono text-xl text-muted-foreground">{tr("Takt")} {playing ? pulse.bar : "—"}</div>
     </div>
-    <div className="grid grid-cols-6 gap-2" aria-label={playing ? `Slag ${pulse.beat}` : "Tempo i standby"}>
+    <div className="grid grid-cols-6 gap-2" aria-label={playing ? tr("Slag {0}", pulse.beat) : tr("Tempo i standby")}>
       {Array.from({ length: Number(meter.split("/")[0]) }, (_, i) => <span key={i} className={`flex aspect-square items-center justify-center rounded border-2 text-xl font-bold motion-reduce:transition-none ${playing && pulse.flash && pulse.beat === i + 1 ? i === 0 ? "border-standby bg-standby text-background" : "border-go bg-go text-go-foreground" : "border-border bg-secondary text-muted-foreground"}`}>{i + 1}</span>)}
     </div>
-    <div className="flex items-center justify-between gap-3 border-y border-border py-3"><label htmlFor="concert-auto-stop" className="text-sm font-semibold">Auto-stop mellem sange</label><Switch id="concert-auto-stop" checked={autoStop} onCheckedChange={onAutoStop} disabled={locked || running} /></div>
-    <div><div className="text-xs font-bold uppercase text-muted-foreground">Næste sang</div><div className="mt-1 break-words text-lg font-semibold">{nextSong?.name ?? "Slut på sætliste"}</div></div>
+    <div className="flex items-center justify-between gap-3 border-y border-border py-3"><label htmlFor="concert-auto-stop" className="text-sm font-semibold">{tr("Auto-stop mellem sange")}</label><Switch id="concert-auto-stop" checked={autoStop} onCheckedChange={onAutoStop} disabled={locked || running} /></div>
+    <div><div className="text-xs font-bold uppercase text-muted-foreground">{tr("Næste sang")}</div><div className="mt-1 break-words text-lg font-semibold">{nextSong?.name ?? tr("Slut på sætliste")}</div></div>
   </div>;
 }

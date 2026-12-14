@@ -2,12 +2,12 @@ import { useMemo, useState } from "react";
 import type { Show } from "@/lib/show/types";
 import { findReplace, type FrMode } from "@/lib/show/findReplace";
 import { slotLabel, slots, type PatchKind } from "@/lib/show/patch";
-import { useTrApp } from "@/lib/show/appI18n";
+import { useTrApp, loc } from "@/lib/show/appI18n";
 
 type Output = { id: string; label: string };
 type Props = { show: Show; outputs: Output[]; midiPorts: string[]; onApply: (s: Show) => void; onGo: (id: string) => void; onClose: () => void };
 
-const MODES: [FrMode, string][] = [["midiPort", "🎹 MIDI-udgang"], ["audioOut", "🔊 Lydudgang"], ["midiCh", "🎛️ MIDI-kanal"], ["text", "📝 Tekst"]];
+const MODES: [FrMode, string][] = loc([["midiPort", "🎹 MIDI-udgang"], ["audioOut", "🔊 Lydudgang"], ["midiCh", "🎛️ MIDI-kanal"], ["text", "📝 Tekst"]], ["1"]);
 
 /** Ports/outputs already used in the show plus all patch slots and connected hardware. */
 function options(show: Show, kind: PatchKind, hw: Output[]): Output[] {
@@ -53,7 +53,7 @@ export function FindReplace({ show, outputs, midiPorts, onApply, onGo, onClose }
           <label className="flex flex-col gap-1">{tr("Erstat med")}{pick(to, setTo)}</label>
         </div>
         {mode === "text" && <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={cs} onChange={(e) => setCs(e.target.checked)} />{tr("Skeln mellem store og små bogstaver")}</label>}
-        <div className="text-sm font-semibold">{tr("Fundet")} {total} {tr("ændringer i")} {preview.hits.length} cues ({songs} {tr("sange")})</div>
+        <div className="text-sm font-semibold">{tr("Fundet")} {total} {tr("ændringer i")} {preview.hits.length} {tr("cues (")}{songs} {tr("sange")})</div>
         <div className="min-h-0 flex-1 overflow-auto rounded border border-border">
           {preview.hits.map((h) => (
             <button key={h.cueId} onClick={() => onGo(h.cueId)} title={tr("Gå til cue")} className="flex w-full justify-between border-b border-border px-2 py-1 text-left text-sm hover:bg-accent">

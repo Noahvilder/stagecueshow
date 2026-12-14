@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useTrApp } from "@/lib/show/appI18n";
 import { Button } from "@/components/ui/button";
 import QRCode from "qrcode";
 import { supabase } from "@/integrations/supabase/client";
@@ -9,10 +10,11 @@ import { PEER_PREFIX, makeCode, isValidCode, type RemoteCmd, type RemoteState } 
 const CODE_KEY = "stagecue.remotecode";
 
 export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBackups }: { showId: string; state: RemoteState; onCmd: (c: RemoteCmd) => void; getAudio: (cueId: string) => Promise<Blob | undefined>; renderPanel?: (panel: ReactNode) => ReactNode; /** How many backup PCs are following this console right now. */ onBackups?: (n: number) => void }) {
+  const tr = useTrApp();
   const audioRef = useRef(getAudio);
   audioRef.current = getAudio;
   const [code, setCode] = useState<string | null>(null);
-  const [status, setStatus] = useState("Starter…");
+  const [status, setStatus] = useState(tr("Starter…"));
   const [count, setCount] = useState(0);
   const [qr, setQr] = useState("");
   const [enabled, setEnabled] = useState(true);
@@ -55,7 +57,7 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
       const { Peer } = await import("peerjs");
       if (dead) return;
       peer = new Peer(PEER_PREFIX + code);
-      peer.on("open", () => setStatus("Klar – venter på telefon"));
+      peer.on("open", () => setStatus(tr("Klar – venter på telefon")));
       peer.on("connection", (conn) => {
         const isBackup = conn.metadata?.role === "backup";
         // A backup PC only listens, exactly like a scene monitor.
@@ -85,9 +87,9 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
         });
         conn.on("close", () => { conns.current.delete(conn); roles.current.delete(conn); recount(); if (backups.current.delete(conn)) countBackups(); setCount(conns.current.size - backups.current.size); });
       });
-      peer.on("disconnected", () => { setStatus("Genforbinder…"); if (!dead) setTimeout(() => { if (!dead && peer && !peer.destroyed) peer.reconnect(); }, 1000); });
+      peer.on("disconnected", () => { setStatus(tr("Genforbinder…")); if (!dead) setTimeout(() => { if (!dead && peer && !peer.destroyed) peer.reconnect(); }, 1000); });
       peer.on("error", (e) => {
-        setStatus(e.type === "unavailable-id" ? "Backup: en anden pult kører koden – overtager automatisk hvis den falder ud" : "Fejl: " + e.type);
+        setStatus(e.type === "unavailable-id" ? tr("Backup: en anden pult kører koden – overtager automatisk hvis den falder ud") : tr("Fejl: ") + e.type);
         if (e.type !== "peer-unavailable") {
           peer?.destroy();
           retry = setTimeout(start, 3000);
@@ -131,7 +133,7 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
   const [localQr, setLocalQr] = useState("");
   useEffect(() => { if (localUrl) QRCode.toDataURL(localUrl, { margin: 1, width: 220 }).then(setLocalQr).catch(() => {}); }, [localUrl]);
 
-  const newCode = () => { if (confirm("Ny kode afbryder alle parrede telefoner og monitors. Fortsæt?")) setCode(makeCode()); };
+  const newCode = () => { if (confirm(tr("Ny kode afbryder alle parrede telefoner og monitors. Fortsæt?"))) setCode(makeCode()); };
 
   useEffect(() => {
     let dead = false;
@@ -145,27 +147,27 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
       <div className={`w-full rounded px-2 py-1 text-sm font-bold ${count ? "bg-go text-go-foreground" : "bg-muted"}`}>
         {count ? `● ${count} telefon${count > 1 ? "er" : ""} forbundet` : status}
       </div>
-      {backupCount > 0 && <div className="w-full rounded bg-go px-2 py-1 text-sm font-bold text-go-foreground">🛡️ Backup-PC følger med</div>}
+      {backupCount > 0 && <div className="w-full rounded bg-go px-2 py-1 text-sm font-bold text-go-foreground">{tr("🛡️ Backup-PC følger med")}</div>}
       {(state.monitors?.length ?? 0) > 0 && <div className="w-full rounded border border-border p-2 text-left text-sm">
-        <div className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Forbundne scenemonitors</div>
-        {[...(state.monitors ?? []), { id: "", name: "Fælles / ingen rolle" }].map((m) => { const n = roleCount[m.id] ?? 0; return <div key={m.id} className="flex justify-between"><span>{m.name}</span><span className={n ? "font-bold text-go" : "text-muted-foreground"}>{n ? `● ${n} online` : "–"}</span></div>; })}
+        <div className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Forbundne scenemonitors")}</div>
+        {[...(state.monitors ?? []), { id: "", name: tr("Fælles / ingen rolle") }].map((m) => { const n = roleCount[m.id] ?? 0; return <div key={m.id} className="flex justify-between"><span>{m.name}</span><span className={n ? "font-bold text-go" : "text-muted-foreground"}>{n ? `● ${n} online` : "–"}</span></div>; })}
       </div>}
-      {enabled && qr && <img src={qr} alt="QR-kode til telefon" className="rounded bg-foreground p-1" width={200} height={200} />}
-      <div className="text-xs text-muted-foreground">Scan én gang – telefonen husker showet og forbinder selv næste gang. Koden er fast for dette show:</div>
+      {enabled && qr && <img src={qr} alt={tr("QR-kode til telefon")} className="rounded bg-foreground p-1" width={200} height={200} />}
+      <div className="text-xs text-muted-foreground">{tr("Scan én gang – telefonen husker showet og forbinder selv næste gang. Koden er fast for dette show:")}</div>
       <div className="font-mono text-4xl font-black tracking-[0.3em] text-standby">{code}</div>
       <div className="flex gap-2">
-        <button onClick={newCode} className="rounded bg-secondary px-3 py-1 text-xs font-semibold">Ny kode</button>
-        <button onClick={() => setEnabled((e) => !e)} className="rounded bg-secondary px-3 py-1 text-xs font-semibold">{enabled ? "Slå fra" : "Slå til"}</button>
+        <button onClick={newCode} className="rounded bg-secondary px-3 py-1 text-xs font-semibold">{tr("Ny kode")}</button>
+        <button onClick={() => setEnabled((e) => !e)} className="rounded bg-secondary px-3 py-1 text-xs font-semibold">{enabled ? tr("Slå fra") : tr("Slå til")}</button>
       </div>
-      <a href={`/view?code=${code}`} target="_blank" rel="noreferrer" className="text-sm font-bold text-standby underline">🎤 Scenemonitor (lyrics): /view?code={code}</a>
-      <select aria-label="Personlig monitor" value={monitor} onChange={(e) => setMonitor(e.target.value)} className="w-full rounded border border-input bg-input p-2"><option value="">Vælg scenemonitor…</option>{state.monitors?.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
-      {enabled && monitor && <><a className="text-sm font-bold text-standby underline" href={`/view?code=${code}&monitor=${encodeURIComponent(monitor)}`} target="_blank" rel="noreferrer">Åbn {state.monitors?.find((m) => m.id === monitor)?.name}</a>{monitorQr && <img src={monitorQr} width={200} height={200} alt="QR-kode til personlig monitor" />}<Button variant="secondary" onClick={() => navigator.clipboard.writeText(`${location.origin}/view?code=${code}&monitor=${encodeURIComponent(monitor)}`).catch(() => {})}>Kopiér monitorlink</Button></>}
-      <div className="text-xs text-muted-foreground">Koden ovenfor kræver internet på både computer og telefon.</div>
+      <a href={`/view?code=${code}`} target="_blank" rel="noreferrer" className="text-sm font-bold text-standby underline">{tr("🎤 Scenemonitor (lyrics): /view?code=")}{code}</a>
+      <select aria-label={tr("Personlig monitor")} value={monitor} onChange={(e) => setMonitor(e.target.value)} className="w-full rounded border border-input bg-input p-2"><option value="">{tr("Vælg scenemonitor…")}</option>{state.monitors?.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+      {enabled && monitor && <><a className="text-sm font-bold text-standby underline" href={`/view?code=${code}&monitor=${encodeURIComponent(monitor)}`} target="_blank" rel="noreferrer">{tr("Åbn")} {state.monitors?.find((m) => m.id === monitor)?.name}</a>{monitorQr && <img src={monitorQr} width={200} height={200} alt={tr("QR-kode til personlig monitor")} />}<Button variant="secondary" onClick={() => navigator.clipboard.writeText(`${location.origin}/view?code=${code}&monitor=${encodeURIComponent(monitor)}`).catch(() => {})}>{tr("Kopiér monitorlink")}</Button></>}
+      <div className="text-xs text-muted-foreground">{tr("Koden ovenfor kræver internet på både computer og telefon.")}</div>
       {local && <div className="w-full rounded border border-border p-2 text-sm">
-        <div className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">Uden internet – samme Wi-Fi</div>
-        {localQr && <img src={localQr} alt="QR-kode til lokal scenemonitor" className="mx-auto rounded bg-foreground p-1" width={180} height={180} />}
+        <div className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Uden internet – samme Wi-Fi")}</div>
+        {localQr && <img src={localQr} alt={tr("QR-kode til lokal scenemonitor")} className="mx-auto rounded bg-foreground p-1" width={180} height={180} />}
         <div className="font-mono font-bold text-standby">{localUrl}</div>
-        <div className={local.n ? "font-bold text-go" : "text-xs text-muted-foreground"}>{local.n ? `● ${local.n} lokal${local.n > 1 ? "e" : ""} monitor${local.n > 1 ? "s" : ""}` : "Scan med en telefon på samme Wi-Fi som computeren."}</div>
+        <div className={local.n ? "font-bold text-go" : "text-xs text-muted-foreground"}>{local.n ? `● ${local.n} lokal${local.n > 1 ? "e" : ""} monitor${local.n > 1 ? "s" : ""}` : tr("Scan med en telefon på samme Wi-Fi som computeren.")}</div>
       </div>}
     </div>
   );

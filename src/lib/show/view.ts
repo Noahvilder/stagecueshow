@@ -1,5 +1,6 @@
+import { loc } from "@/lib/show/appI18n";
 /** Optional cue-list columns and helpers; everything is user-toggleable. */
-export const COLS = { handle: "Træk-håndtag", number: "Cue-nummer", details: "Detaljer", stikord: "Stikord", type: "Type", follow: "Stop/Auto-next", tips: "Hjælpetekster", move: "Op/ned-knapper på valgt cue" } as const;
+export const COLS = loc({ handle: "Træk-håndtag", number: "Cue-nummer", details: "Detaljer", stikord: "Stikord", type: "Type", follow: "Stop/Auto-next", tips: "Hjælpetekster", move: "Op/ned-knapper på valgt cue" } as const);
 export type ColKey = keyof typeof COLS;
 export type ViewPrefs = Record<ColKey, boolean>;
 export const DEFAULT_VIEW: ViewPrefs = { handle: true, number: true, details: true, stikord: true, type: true, follow: true, tips: true, move: true };

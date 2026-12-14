@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useTrApp } from "@/lib/show/appI18n";
 import type { Engine } from "@/lib/show/engine";
 import { FPS_LIST, LtcReader, LtcWriter, MtcReader, formatTc, framesToTc, mtcFull, mtcQuarter, parseTc, realFps, tcToFrames, type Fps } from "@/lib/show/timecode";
 
@@ -11,6 +12,7 @@ export interface TcTarget { id: string; name: string; tc: string }
 
 /** Timecode generator (MTC + LTC) and reader (MTC/LTC chase) with cue triggers. */
 export function TimecodePanel({ engine, outputs, goId, targets, onTrigger, onClose }: { engine: () => Engine; outputs: Out[]; goId: number | null; targets: TcTarget[]; onTrigger: (id: string) => void; onClose: () => void }) {
+  const tr = useTrApp();
   const [c, setC] = useState<Cfg>(DEF);
   useEffect(() => { try { const v = JSON.parse(localStorage.getItem(KEY) ?? "null"); if (v) setC({ ...DEF, ...v }); } catch { /* ignore */ } }, []);
   const set = (p: Partial<Cfg>) => setC((x) => { const n = { ...x, ...p }; localStorage.setItem(KEY, JSON.stringify(n)); return n; });
@@ -25,7 +27,7 @@ export function TimecodePanel({ engine, outputs, goId, targets, onTrigger, onClo
   useEffect(() => {
     const e = engine();
     (e.midi ? Promise.resolve() : e.initMidi().then(() => undefined)).then(() => setPorts({ outs: e.midiOutputs(), ins: Array.from(e.midi?.inputs.values() ?? []).map((i) => i.name ?? i.id) })).catch((x) => setErr((x as Error).message));
-    navigator.mediaDevices?.enumerateDevices().then((d) => setInputs(d.filter((x) => x.kind === "audioinput").map((x) => ({ deviceId: x.deviceId, label: x.label || "Indgang" })))).catch(() => {});
+    navigator.mediaDevices?.enumerateDevices().then((d) => setInputs(d.filter((x) => x.kind === "audioinput").map((x) => ({ deviceId: x.deviceId, label: x.label || tr("Indgang") })))).catch(() => {});
   }, [engine]);
 
   const stop = () => {
@@ -40,7 +42,7 @@ export function TimecodePanel({ engine, outputs, goId, targets, onTrigger, onClo
     const f0 = st ? tcToFrames(st, fps) : 0;
     const e = engine();
     const out = c.mtcOn ? Array.from(e.midi?.outputs.values() ?? []).find((o) => (o.name ?? o.id) === c.mtcPort) : undefined;
-    if (c.mtcOn && !out) setErr("Vælg en MIDI-udgang til MTC");
+    if (c.mtcOn && !out) setErr(tr("Vælg en MIDI-udgang til MTC"));
     const g: NonNullable<typeof gen.current> = { t0: performance.now(), f0, q: 0, timer: 0 };
     if (out) { try { out.send(mtcFull(framesToTc(f0, fps), fps)); } catch { /* sysex not allowed */ } }
     if (c.ltcOn) {
@@ -113,7 +115,7 @@ export function TimecodePanel({ engine, outputs, goId, targets, onTrigger, onClo
         const node = ctx.createScriptProcessor(2048, 1, 1);
         node.onaudioprocess = (ev) => r.push(ev.inputBuffer.getChannelData(0), (tc, df) => { const fps: Fps = df ? 29.97 : c.fps === 29.97 ? 30 : c.fps; setInTc({ n: tcToFrames(tc, fps), fps, at: performance.now() }); });
         ctx.createMediaStreamSource(stream).connect(node); node.connect(ctx.destination);
-      } catch (x) { setErr("LTC-indgang: " + (x as Error).message); }
+      } catch (x) { setErr(tr("LTC-indgang: ") + (x as Error).message); }
     })();
     return () => { dead = true; stream?.getTracks().forEach((t) => t.stop()); ctx?.close().catch(() => {}); };
   }, [c.src, c.ltcIn, c.fps]);
@@ -139,37 +141,37 @@ export function TimecodePanel({ engine, outputs, goId, targets, onTrigger, onClo
 
   return (
     <div className="fixed bottom-4 right-4 z-50 w-[26rem] max-w-[95vw] rounded-lg border border-border bg-card p-3 shadow-2xl">
-      <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-black uppercase tracking-widest text-standby">⏱ Timecode</h2><button onClick={() => { stop(); onClose(); }} className="rounded bg-secondary px-2 py-0.5 text-sm" title="Luk (stopper generatoren)">✕</button></div>
+      <div className="mb-2 flex items-center justify-between"><h2 className="text-sm font-black uppercase tracking-widest text-standby">{tr("⏱ Timecode")}</h2><button onClick={() => { stop(); onClose(); }} className="rounded bg-secondary px-2 py-0.5 text-sm" title={tr("Luk (stopper generatoren)")}>✕</button></div>
       {err && <div className="mb-2 rounded bg-destructive/20 px-2 py-1 text-xs text-destructive">{err}</div>}
 
       <div className="rounded border border-border p-2">
-        <div className="mb-1 text-xs font-bold uppercase text-muted-foreground">Generator (master)</div>
+        <div className="mb-1 text-xs font-bold uppercase text-muted-foreground">{tr("Generator (master)")}</div>
         <div className={`text-center font-mono text-4xl font-black tabular-nums ${running ? "text-go" : ""}`}>{formatTc(framesToTc(running ? frame : tcToFrames(parseTc(c.start) ?? { h: 0, m: 0, s: 0, f: 0 }, c.fps), c.fps), c.fps)}</div>
         <div className="mt-2 grid grid-cols-2 gap-2 text-xs">
-          <label>Framerate<select className={sel} value={c.fps} onChange={(e) => set({ fps: Number(e.target.value) as Fps })} disabled={running}>{FPS_LIST.map((f) => <option key={f} value={f}>{f === 29.97 ? "29.97 DF" : f} fps</option>)}</select></label>
-          <label>Start-tid<input className={sel + " font-mono"} value={c.start} onChange={(e) => set({ start: e.target.value })} disabled={running} placeholder="01:00:00:00" /></label>
-          <label className="flex items-center gap-1"><input type="checkbox" checked={c.mtcOn} onChange={(e) => set({ mtcOn: e.target.checked })} disabled={running} /> Send MTC</label>
-          <select className={sel} value={c.mtcPort} onChange={(e) => set({ mtcPort: e.target.value })} disabled={running || !c.mtcOn}><option value="">– MIDI-udgang –</option>{ports.outs.map((p) => <option key={p}>{p}</option>)}</select>
-          <label className="flex items-center gap-1"><input type="checkbox" checked={c.ltcOn} onChange={(e) => set({ ltcOn: e.target.checked })} disabled={running} /> Send LTC (lyd)</label>
-          <select className={sel} value={c.ltcOut} onChange={(e) => set({ ltcOut: e.target.value })} disabled={running || !c.ltcOn}><option value="">Standard lydudgang</option>{outputs.map((o) => <option key={o.deviceId} value={o.deviceId}>{o.label}</option>)}</select>
-          <label>LTC-kanal<input type="number" min={1} max={64} className={sel} value={c.ltcCh} onChange={(e) => set({ ltcCh: Math.max(1, Number(e.target.value) || 1) })} disabled={running || !c.ltcOn} /></label>
-          <label>LTC-niveau<input type="range" min={0.05} max={1} step={0.05} className="w-full" value={c.ltcLevel} onChange={(e) => set({ ltcLevel: Number(e.target.value) })} disabled={running || !c.ltcOn} /></label>
-          <label className="col-span-2 flex items-center gap-1"><input type="checkbox" checked={c.followGo} onChange={(e) => set({ followGo: e.target.checked })} /> Start automatisk ved næste GO</label>
+          <label>{tr("Framerate")}<select className={sel} value={c.fps} onChange={(e) => set({ fps: Number(e.target.value) as Fps })} disabled={running}>{FPS_LIST.map((f) => <option key={f} value={f}>{f === 29.97 ? "29.97 DF" : f} {tr("fps")}</option>)}</select></label>
+          <label>{tr("Start-tid")}<input className={sel + " font-mono"} value={c.start} onChange={(e) => set({ start: e.target.value })} disabled={running} placeholder="01:00:00:00" /></label>
+          <label className="flex items-center gap-1"><input type="checkbox" checked={c.mtcOn} onChange={(e) => set({ mtcOn: e.target.checked })} disabled={running} /> {tr("Send MTC")}</label>
+          <select className={sel} value={c.mtcPort} onChange={(e) => set({ mtcPort: e.target.value })} disabled={running || !c.mtcOn}><option value="">{tr("– MIDI-udgang –")}</option>{ports.outs.map((p) => <option key={p}>{p}</option>)}</select>
+          <label className="flex items-center gap-1"><input type="checkbox" checked={c.ltcOn} onChange={(e) => set({ ltcOn: e.target.checked })} disabled={running} /> {tr("Send LTC (lyd)")}</label>
+          <select className={sel} value={c.ltcOut} onChange={(e) => set({ ltcOut: e.target.value })} disabled={running || !c.ltcOn}><option value="">{tr("Standard lydudgang")}</option>{outputs.map((o) => <option key={o.deviceId} value={o.deviceId}>{o.label}</option>)}</select>
+          <label>{tr("LTC-kanal")}<input type="number" min={1} max={64} className={sel} value={c.ltcCh} onChange={(e) => set({ ltcCh: Math.max(1, Number(e.target.value) || 1) })} disabled={running || !c.ltcOn} /></label>
+          <label>{tr("LTC-niveau")}<input type="range" min={0.05} max={1} step={0.05} className="w-full" value={c.ltcLevel} onChange={(e) => set({ ltcLevel: Number(e.target.value) })} disabled={running || !c.ltcOn} /></label>
+          <label className="col-span-2 flex items-center gap-1"><input type="checkbox" checked={c.followGo} onChange={(e) => set({ followGo: e.target.checked })} /> {tr("Start automatisk ved næste GO")}</label>
         </div>
         <div className="mt-2 flex gap-2">
-          {!running ? <button onClick={() => void start()} className="flex-1 rounded bg-go px-3 py-1.5 font-black text-background">▶ Start</button> : <button onClick={stop} className="flex-1 rounded bg-destructive px-3 py-1.5 font-black text-destructive-foreground">■ Stop</button>}
+          {!running ? <button onClick={() => void start()} className="flex-1 rounded bg-go px-3 py-1.5 font-black text-background">{tr("▶ Start")}</button> : <button onClick={stop} className="flex-1 rounded bg-destructive px-3 py-1.5 font-black text-destructive-foreground">{tr("■ Stop")}</button>}
         </div>
       </div>
 
       <div className="mt-2 rounded border border-border p-2">
-        <div className="mb-1 text-xs font-bold uppercase text-muted-foreground">Modtag (chase)</div>
+        <div className="mb-1 text-xs font-bold uppercase text-muted-foreground">{tr("Modtag (chase)")}</div>
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <label>Kilde<select className={sel} value={c.src} onChange={(e) => { prevN.current = null; set({ src: e.target.value as Cfg["src"] }); }}><option value="off">Fra</option><option value="mtc">MTC (MIDI ind)</option><option value="ltc">LTC (lyd ind)</option></select></label>
-          {c.src === "mtc" && <label>MIDI-indgang<select className={sel} value={c.mtcIn} onChange={(e) => set({ mtcIn: e.target.value })}><option value="">Alle</option>{ports.ins.map((p) => <option key={p}>{p}</option>)}</select></label>}
-          {c.src === "ltc" && <label>Lydindgang<select className={sel} value={c.ltcIn} onChange={(e) => set({ ltcIn: e.target.value })}><option value="">Standard</option>{inputs.map((o) => <option key={o.deviceId} value={o.deviceId}>{o.label}</option>)}</select></label>}
+          <label>{tr("Kilde")}<select className={sel} value={c.src} onChange={(e) => { prevN.current = null; set({ src: e.target.value as Cfg["src"] }); }}><option value="off">{tr("Fra")}</option><option value="mtc">{tr("MTC (MIDI ind)")}</option><option value="ltc">{tr("LTC (lyd ind)")}</option></select></label>
+          {c.src === "mtc" && <label>{tr("MIDI-indgang")}<select className={sel} value={c.mtcIn} onChange={(e) => set({ mtcIn: e.target.value })}><option value="">{tr("Alle")}</option>{ports.ins.map((p) => <option key={p}>{p}</option>)}</select></label>}
+          {c.src === "ltc" && <label>{tr("Lydindgang")}<select className={sel} value={c.ltcIn} onChange={(e) => set({ ltcIn: e.target.value })}><option value="">{tr("Standard")}</option>{inputs.map((o) => <option key={o.deviceId} value={o.deviceId}>{o.label}</option>)}</select></label>}
         </div>
-        {c.src !== "off" && <div className={`mt-2 text-center font-mono text-3xl font-black tabular-nums ${inLive ? "text-standby" : "text-muted-foreground"}`}>{inTc ? formatTc(framesToTc(inTc.n, inTc.fps), inTc.fps) : "--:--:--:--"}<div className="text-xs font-normal">{inLive ? `${inTc!.fps === 29.97 ? "29.97 DF" : inTc!.fps} fps · låst` : "intet signal"}</div></div>}
-        <label className="mt-2 flex items-center gap-1 text-xs"><input type="checkbox" checked={c.trig} onChange={(e) => set({ trig: e.target.checked })} /> Affyr cues med timecode-trigger ({targets.length})</label>
+        {c.src !== "off" && <div className={`mt-2 text-center font-mono text-3xl font-black tabular-nums ${inLive ? "text-standby" : "text-muted-foreground"}`}>{inTc ? formatTc(framesToTc(inTc.n, inTc.fps), inTc.fps) : "--:--:--:--"}<div className="text-xs font-normal">{inLive ? tr("{0} fps · låst", inTc!.fps === 29.97 ? "29.97 DF" : inTc!.fps) : "intet signal"}</div></div>}
+        <label className="mt-2 flex items-center gap-1 text-xs"><input type="checkbox" checked={c.trig} onChange={(e) => set({ trig: e.target.checked })} /> {tr("Affyr cues med timecode-trigger (")}{targets.length})</label>
       </div>
     </div>
   );

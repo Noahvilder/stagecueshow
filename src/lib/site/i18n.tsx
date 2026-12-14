@@ -22,7 +22,7 @@ export function LangProvider({ children }: { children: ReactNode }) {
     setLangState(saved && LANGS.includes(saved) ? saved : detectLang(navigator.language));
   }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  const setLang = (l: Lang) => { localStorage.setItem(KEY, l); setLangState(l); };
+  const setLang = (l: Lang) => { localStorage.setItem(KEY, l); setLangState(l); window.dispatchEvent(new Event("stagecue:lang")); };
   return <Ctx.Provider value={{ lang, setLang }}>{children}</Ctx.Provider>;
 }
 

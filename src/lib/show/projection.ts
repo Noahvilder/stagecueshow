@@ -1,4 +1,5 @@
 import type { DmxSettings } from "./types";
+import { tn } from "@/lib/show/appI18n";
 import { activeDmxAddress } from "./dmx";
 
 export interface Point { x: number; y: number }
@@ -73,8 +74,8 @@ export function stripPoints(p: PixelStrip): Point[] {
 export function pixelPatchErrors(p: ProjectionSettings, settings?: DmxSettings): string[] {
   const used = new Set<number>(), errors: string[] = [];
   p.screens.forEach((s, i) => s.strips.forEach((strip) => {
-    if (!Number.isInteger(strip.count) || strip.count < 1 || strip.count > 1706 || !activeDmxAddress(strip.address, settings) || !activeDmxAddress(strip.address + strip.count * 3 - 1, settings)) errors.push(`${i + 1} · ${strip.name}: DMX-adresse uden for aktive universer`);
-    else for (let ch = strip.address; ch < strip.address + strip.count * 3; ch++) { if (used.has(ch)) { errors.push(`${i + 1} · ${strip.name}: DMX-kanaler overlapper`); break; } used.add(ch); }
+    if (!Number.isInteger(strip.count) || strip.count < 1 || strip.count > 1706 || !activeDmxAddress(strip.address, settings) || !activeDmxAddress(strip.address + strip.count * 3 - 1, settings)) errors.push(tn("{0} · {1}: DMX-adresse uden for aktive universer", i + 1, strip.name));
+    else for (let ch = strip.address; ch < strip.address + strip.count * 3; ch++) { if (used.has(ch)) { errors.push(tn("{0} · {1}: DMX-kanaler overlapper", i + 1, strip.name)); break; } used.add(ch); }
   }));
   return errors;
 }

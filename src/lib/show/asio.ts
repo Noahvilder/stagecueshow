@@ -1,3 +1,4 @@
+import { tn, loc } from "@/lib/show/appI18n";
 /** ASIO bridge (Windows app only): Web Audio renders all channels, an AudioWorklet taps them
  * and streams interleaved PCM to the Rust ASIO stream, so every interface channel is usable. */
 type Inv = (cmd: string, args?: unknown) => Promise<unknown>;
@@ -18,19 +19,19 @@ export async function listAsio(): Promise<{ id: string; label: string }[]> {
 
 export async function openAsio(id: string): Promise<{ channels: number; rate: number }> {
   const inv = tauri();
-  if (!inv) throw new Error("ASIO virker kun i Windows-appen");
+  if (!inv) throw new Error(tn("ASIO virker kun i Windows-appen"));
   return (await inv("asio_open", { name: id.slice(ASIO_PREFIX.length) })) as { channels: number; rate: number };
 }
 
 export type AsioBridge = AudioWorkletNode;
 
 /** Safety buffer choices: smaller = tighter timing, larger = survives a busy PC without dropouts. */
-export const ASIO_PRESETS = [
+export const ASIO_PRESETS = loc([
   { ms: 20, label: "Lav forsinkelse (20 ms)" },
   { ms: 40, label: "Normal (40 ms)" },
   { ms: 80, label: "Sikker (80 ms)" },
   { ms: 160, label: "Meget sikker (160 ms)" },
-] as const;
+] as const, ["label"]);
 export const ASIO_DEFAULT_MS = 40;
 const LATENCY_KEY = "stagecue.asio.ms";
 export const clampAsioMs = (ms: number) => (Number.isFinite(ms) ? Math.max(10, Math.min(200, Math.round(ms))) : ASIO_DEFAULT_MS);
@@ -62,8 +63,8 @@ export async function closeAsio() { await tauri()?.("asio_close").catch(() => {}
 export function asioHealth(s: AsioStatus): { ok: boolean; text: string } {
   const base = `${s.name} · ${(s.rate / 1000).toFixed(s.rate % 1000 ? 1 : 0)} kHz · ${s.channels} kanaler · buffer ${s.queued_ms} ms`;
   if (s.error) return { ok: false, text: `${base} · driverfejl: ${s.error}` };
-  if (s.underruns > 0) return { ok: false, text: `${base} · ${s.underruns} udfald – vælg en større buffer` };
-  return { ok: true, text: `${base} · ingen udfald` };
+  if (s.underruns > 0) return { ok: false, text: tn("{0} · {1} udfald – vælg en større buffer", base, s.underruns) };
+  return { ok: true, text: tn("{0} · ingen udfald", base) };
 }
 
 const WORKLET = `class B extends AudioWorkletProcessor{constructor(o){super();this.n=o.processorOptions.ch;this.f=o.processorOptions.f||512;this.b=new Float32Array(this.f*this.n);this.i=0;this.port.onmessage=e=>{const f=e.data&&e.data.f;if(f&&f!==this.f){this.f=f;this.b=new Float32Array(f*this.n);this.i=0}}}
@@ -73,7 +74,7 @@ registerProcessor('asio-bridge',B)`;
 /** Node to connect the master bus to; its audio goes to ASIO, never to the Windows speakers. */
 export async function asioBridge(ctx: AudioContext, channels: number): Promise<AsioBridge> {
   const inv = tauri();
-  if (!inv) throw new Error("ASIO virker kun i Windows-appen");
+  if (!inv) throw new Error(tn("ASIO virker kun i Windows-appen"));
   const url = URL.createObjectURL(new Blob([WORKLET], { type: "application/javascript" }));
   await ctx.audioWorklet.addModule(url);
   const n = Math.max(1, Math.min(32, channels));

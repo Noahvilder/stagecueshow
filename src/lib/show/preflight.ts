@@ -1,4 +1,5 @@
 import type { Cue, Show } from "./types";
+import { loc } from "@/lib/show/appI18n";
 import { activeDmxAddress } from "./dmx";
 import { normalizeProjection, pixelPatchErrors } from "./projection";
 import { isAsio } from "./asio";
@@ -7,7 +8,7 @@ import { cueNum, isPlaylist, numberBetween } from "./logic";
 export type PreflightCode = "empty" | "noFile" | "fileMissing" | "badTarget" | "noTarget" | "oscIncomplete" | "midiEmpty" | "dmxUniverse" | "asioMissing" | "playlistStuck" | "pixelPatch" | "numberOrder";
 export interface PreflightIssue { code: PreflightCode; cueId?: string; cueName?: string; text: string; /** Untranslated extra, e.g. the two cue numbers. */ detail?: string }
 
-const TEXT: Record<PreflightCode, string> = {
+const TEXT: Record<PreflightCode, string> = loc({
   pixelPatch: "Video til DMX: ugyldige eller overlappende kanaler",
   empty: "Showet har ingen cues",
   noFile: "Cue uden mediefil",
@@ -20,7 +21,7 @@ const TEXT: Record<PreflightCode, string> = {
   asioMissing: "Bruger en ASIO-udgang, som ikke findes på denne computer",
   numberOrder: "Cue-nummeret er højere end det næste cues nummer",
   playlistStuck: "Playlisten går i stå: et nummer med loop slutter aldrig",
-};
+});
 
 /** Walk every cue in the show, including cues inside groups. */
 export function allCues(show: Show): Cue[] {

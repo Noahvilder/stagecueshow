@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { LANGS, detectLang, type Lang } from "@/lib/site/i18n";
+import { D3 } from "./appI18n.more";
 
 /** The console is written in Danish; this maps Danish UI strings to the other languages. */
 type Row = [en: string, de: string, fr: string, es: string, sv: string, no: string];
@@ -390,22 +391,32 @@ const P: [RegExp, Row][] = [
 ];
 const IDX: Record<Exclude<Lang, "da">, number> = { en: 0, de: 1, fr: 2, es: 3, sv: 4, no: 5 };
 
-export function trApp(s: string, lang: Lang): string {
-  if (lang === "da") return s;
+type Arg = string | number | null | undefined;
+const fill = (s: string, a: readonly Arg[]) => a.length ? s.replace(/\{(\d+)\}/g, (m, i: string) => String(a[Number(i)] ?? m)) : s;
+export type TrFn = (s: string, ...args: Arg[]) => string;
+
+/** Danish source text → `lang`; `{0}`, `{1}` … are filled from `args`. Unknown text is returned unchanged. */
+export function trApp(s: string, lang: Lang, ...args: Arg[]): string {
+  if (lang === "da") return fill(s, args);
   const i = IDX[lang];
-  const row = D[s] ?? D2[s];
-  if (row) return row[i]!;
-  for (const [re, r] of P) if (re.test(s)) return s.replace(re, r[i]!);
-  return s;
+  const row = D[s] ?? D2[s] ?? D3[s];
+  if (row) return fill(row[i] ?? s, args);
+  for (const [re, r] of P) if (re.test(s)) return fill(s.replace(re, r[i]!), args);
+  return fill(s, args);
 }
 
 const KEY = "stagecue.lang";
 const EVT = "stagecue:lang";
+const stored = (): Lang => { const s = localStorage.getItem(KEY) as Lang | null; return s && LANGS.includes(s) ? s : detectLang(navigator.language); };
+/** Language right now, for code outside React (engine errors, dialogs, default names). Danish where there is no browser. */
+export function curLang(): Lang { try { return typeof window === "undefined" ? "da" : stored(); } catch { return "da"; } }
+/** Translate now, outside React. Inside a component use `useTrApp()` so the text follows a language change. */
+export const tn: TrFn = (s, ...args) => trApp(s, curLang(), ...args);
 export function setAppLang(l: Lang) { localStorage.setItem(KEY, l); window.dispatchEvent(new Event(EVT)); }
-export function useAppLang(): Lang {
-  const [lang, setLang] = useState<Lang>("da");
+export function useAppLang(initial: Lang = "da"): Lang {
+  const [lang, setLang] = useState<Lang>(initial);
   useEffect(() => {
-    const read = () => { const s = localStorage.getItem(KEY) as Lang | null; const next = s && LANGS.includes(s) ? s : detectLang(navigator.language); setLang(next); document.documentElement.lang = next; };
+    const read = () => { const next = stored(); setLang(next); document.documentElement.lang = next; };
     read();
     window.addEventListener(EVT, read);
     window.addEventListener("storage", read);
@@ -413,4 +424,14 @@ export function useAppLang(): Lang {
   }, []);
   return lang;
 }
-export function useTrApp() { const l = useAppLang(); return (s: string) => trApp(s, l); }
+export function useTrApp(): TrFn { const l = useAppLang(); return (s, ...args) => trApp(s, l, ...args); }
+/** Website pages: English until the visitor's language is known, like the rest of the site. */
+export function useTrSite(): TrFn { const l = useAppLang("en"); return (s, ...args) => trApp(s, l, ...args); }
+
+const locCache = new WeakMap<object, object>();
+/** Fixed label tables declared at module level: strings are translated when they are read, so every screen using the table follows the language. `props` limits it to those keys (e.g. ["label"]); ids stay as written. */
+export function loc<T extends object>(o: T, props?: readonly string[]): T {
+  const hit = locCache.get(o); if (hit) return hit as T;
+  const p = new Proxy(o, { get(t, k, r) { const v: unknown = Reflect.get(t, k, r); if (typeof v === "string") return typeof k === "string" && (!props || props.includes(k)) && k !== "length" ? tn(v) : v; return v && typeof v === "object" ? loc(v, props) : v; } });
+  locCache.set(o, p); return p;
+}
