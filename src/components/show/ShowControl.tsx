@@ -64,6 +64,7 @@ import { DmxWorkspace } from "./DmxWorkspace";
 import { VisualCueEditor } from "./VisualCueEditor";
 import { sliceInShow } from "@/lib/show/slice";
 import { editDmxCue } from "@/lib/show/dmxWorkspace";
+import { Notification, useErrors } from "./Notifications";
 
 type WinKey = "stage" | "transport" | "list" | "inspector" | "pedal" | "remote" | "midimon" | "cart" | "dmx";
 const WIN_KEY = "stagecue.windows.v1";
@@ -106,7 +107,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedSongId, setSelectedSongId] = useState<string | null>(null);
   const [active, setActive] = useState<ActiveRow[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { errors, setError, dismissError } = useErrors();
   const [midiPorts, setMidiPorts] = useState<string[]>([]);
   const [outputs, setOutputs] = useState<Output[]>([{ id: "", label: tr("Standard udgang") }]);
   const [settings, setSettings] = useState(false);
@@ -303,8 +304,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     prevWarn.current = warnings;
     if (fixed.length) {
       setRecovered(tr("✓ Genforbundet: ") + fixed.map((f) => f.split(": ")[1] ?? f).join(", "));
-      const t = setTimeout(() => setRecovered(null), 4000);
-      return () => clearTimeout(t);
+
     }
     return undefined;
   }, [warnings]);
@@ -682,6 +682,11 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       if (need.length) setRelinkMsg(n === need.length ? tr("✓ {0} lydfiler indlæst fra mappen", n) : `${n} af ${need.length} lydfiler fundet i mappen`);
     } catch (e) { if ((e as Error).name !== "AbortError") setError(tr("Kunne ikke åbne mappen: ") + (e as Error).message); }
   };
+  const [missingDismissed, setMissingDismissed] = useState(false);
+  const missingKey = missing.map((m) => m.fileId).sort().join("|");
+  useEffect(() => setMissingDismissed(false), [missingKey]);
+  const closeRecovered = useCallback(() => setRecovered(null), []);
+  const closeRelink = useCallback(() => setRelinkMsg(null), []);
   const relinkInput = useRef<HTMLInputElement>(null);
   const relinkFiles = async (files: { name: string; get: () => Promise<Blob> }[]) => {
     const need = missing; const n = await loadMissingFrom(files, show, need);
@@ -944,13 +949,6 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         <input ref={fileRef} type="file" accept=".json,.stagecue,application/json" hidden onChange={(e) => e.target.files?.[0] && importShow(e.target.files[0])} />
       </header>
 
-      {shownDiags.length > 0 && (
-        <div role="alert" className="flex items-center gap-3 bg-destructive px-4 py-2 text-destructive-foreground">
-          <span className="min-w-0 flex-1 animate-pulse text-lg font-black">⚠️ {shownDiags.map((d) => diagShort(d, lang)).join(" · ")}</span>
-          <button onClick={() => setDiagOpen(true)} className="shrink-0 rounded bg-background px-3 py-1 text-sm font-bold text-foreground">ℹ️ {diagUi("more", lang)}</button>
-          <button onClick={() => setDismissed((x) => [...x, ...shownDiags.map(dKey)])} title={tr("Skjul fejlbeskeden – den kommer igen, hvis fejlen opstår igen")} aria-label={diagUi("close", lang)} className="shrink-0 rounded px-2 py-1 text-lg font-black hover:bg-background/20">✕</button>
-        </div>
-      )}
       {diagOpen && shownDiags.length > 0 && (
         <div className="fixed inset-0 z-[100005] flex items-start justify-center overflow-y-auto bg-background/70 p-6" onClick={() => setDiagOpen(false)}>
           <div role="dialog" aria-label={diagUi("title", lang)} className="w-full max-w-xl rounded-lg border-2 border-destructive bg-card p-4 shadow-2xl" onClick={(e) => e.stopPropagation()}>
@@ -964,7 +962,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                   <p className="mt-1"><b>{diagUi("fix", lang)}:</b> {x.fix}</p>
                   <button className="mt-2 rounded bg-secondary px-3 py-1.5 text-sm font-semibold hover:bg-accent" onClick={() => {
                     if (x.action === "settings") { setDiagOpen(false); setSettings(true); }
-                    else if (x.action === "rescanMidi") engine().initMidi().then(setMidiPorts).catch((e) => setError(e.message));
+                    else if (x.action === "rescanMidi") engine().initMidi().then((o) => { setMidiPorts(o); setMidiIns(engine().midiInputs()); }).catch((e) => setError(e.message));
                     else listAudioOutputs(true).then((o) => setOutputs(dedupe(o))).catch((e) => setError(e.message));
                   }}>{diagUi(x.action, lang)}</button>
                   {x.action !== "settings" && <button className="ml-2 mt-2 rounded bg-secondary px-3 py-1.5 text-sm font-semibold hover:bg-accent" onClick={() => { setDiagOpen(false); setSettings(true); }}>{diagUi("settings", lang)}</button>}
@@ -1015,29 +1013,26 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       <HelpTips />
       {tour && <WelcomeGuide onClose={closeTour} />}
       {backup && <HotStandby showId={showId} showName={show.name} cloud={!guest && !isOffline()} onState={onMaster} onAudible={setBackupAudible} onTakeOver={(auto) => { setBackup(false); if (auto) setError(tr("Master-pulten svarer ikke – denne PC har overtaget showet")); }} />}
-      {resume && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 bg-standby px-4 py-2 text-sm font-black text-background">
-          <span>{tr("⚡ Showet lukkede uventet. Sidste standby:")} {resume.label || "ukendt cue"}</span>
-          <button onClick={() => { setStandbyId(resume.standbyId); setResume(null); }} className="rounded bg-background px-3 py-1 text-foreground">{tr("Genoptag herfra")}</button>
-          <button onClick={() => setResume(null)} className="rounded px-3 py-1 underline">{tr("Start forfra")}</button>
-        </div>
-      )}
-      {missing.length > 0 && (
-        <div role="alert" className="flex flex-wrap items-center gap-3 bg-standby px-4 py-2 text-sm font-bold text-background">
-          <span>⚠️ {missing.length} {tr("lydfiler mangler på denne computer")}</span>
-          <button onClick={() => void relink()} className="rounded bg-background px-3 py-1 text-foreground">{tr("Find filer i mappe…")}</button>
-          <span className="truncate font-normal opacity-80">{missing.slice(0, 3).map((m) => m.fileName).join(", ")}{missing.length > 3 ? " …" : ""}</span>
-        </div>
-      )}
-      {relinkMsg && <button onClick={() => setRelinkMsg(null)} className="bg-go px-4 py-1 text-left text-sm font-bold text-go-foreground">{relinkMsg}</button>}
+      <div data-testid="console-notifications" className="pointer-events-none fixed bottom-4 right-4 z-[100004] flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-sm flex-col gap-3 overflow-y-auto">
+        {shownDiags.map((d) => <Notification key={dKey(d)} onClose={() => setDismissed((x) => [...x, dKey(d)])}>
+          <p className="font-bold">{diagShort(d, lang)}</p>
+          <button onClick={() => setDiagOpen(true)} className="mt-2 rounded bg-secondary px-3 py-1 font-semibold">ℹ️ {diagUi("more", lang)}</button>
+        </Notification>)}
+        {resume && <Notification onClose={() => setResume(null)}>
+          <p className="font-bold">{tr("⚡ Showet lukkede uventet. Sidste standby:")} {resume.label}</p>
+          <button onClick={() => { setStandbyId(resume.standbyId); setResume(null); }} className="mt-2 rounded bg-secondary px-3 py-1 font-semibold">{tr("Genoptag herfra")}</button>
+          <button onClick={() => setResume(null)} className="mt-2 px-3 py-1 underline">{tr("Start forfra")}</button>
+        </Notification>}
+        {missing.length > 0 && !missingDismissed && <Notification onClose={() => setMissingDismissed(true)}>
+          <p className="font-bold">{missing.length} {tr("lydfiler mangler på denne computer")}</p>
+          <p className="mt-1 text-muted-foreground">{missing.slice(0, 3).map((m) => m.fileName).join(", ")}{missing.length > 3 ? " …" : ""}</p>
+          <button onClick={() => void relink()} className="mt-2 rounded bg-secondary px-3 py-1 font-semibold">{tr("Find filer i mappe…")}</button>
+        </Notification>}
+        {relinkMsg && <Notification key={relinkMsg} kind="status" onClose={closeRelink}>{relinkMsg}</Notification>}
+        {recovered && <Notification key={recovered} kind="status" onClose={closeRecovered}>{recovered}</Notification>}
+        {errors.map((message) => <Notification key={message} onClose={() => dismissError(message)}>{message}</Notification>)}
+      </div>
       <input ref={relinkInput} type="file" hidden multiple {...({ webkitdirectory: "" } as any)} onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ""; void relinkFiles(fs.map((f) => ({ name: f.name, get: async () => f }))); }} />
-      {recovered && <div className="bg-go px-4 py-1 text-sm font-bold text-go-foreground">{recovered}</div>}
-      {error && (
-        <div className="flex items-center justify-between bg-destructive px-4 py-1 text-sm font-semibold text-destructive-foreground">
-          <span>{error}</span>
-          <button onClick={() => setError(null)} className="px-2" title={tr("Luk")}>✕</button>
-        </div>
-      )}
 
 <div className={guided ? "relative grid min-h-0 flex-1 gap-px overflow-auto bg-border lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)] lg:grid-rows-[minmax(15rem,1fr)_minmax(20rem,1fr)]" : "relative min-h-0 flex-1 overflow-hidden"}>
 <FloatingWindow docked={guided} dockedClassName="min-h-64 lg:col-start-2 lg:row-start-1" locked={locked} title={tr("Scene · Nu & Næste")} state={workspaceState("stage")} onChange={(p) => setWin("stage", p)} onFocus={() => focusWin("stage")} accent>
@@ -1320,7 +1315,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           midiIns={midiIns}
           outputs={outputs}
           onClose={() => setSettings(false)}
-          onScanMidi={() => engine().initMidi().then(setMidiPorts).catch((e) => setError(e.message))}
+          onScanMidi={() => engine().initMidi().then((o) => { setMidiPorts(o); setMidiIns(engine().midiInputs()); }).catch((e) => setError(e.message))}
           onScanAudio={() => listAudioOutputs(true).then((o) => setOutputs(dedupe(o))).catch((e) => setError(e.message))}
           onAsioLatency={(ms) => { void engine().asioLatency(ms); }}
           onTestMidi={(port) => engine().sendMidi({ id: "t", port, kind: "noteon", channel: 1, data1: 60, data2: 127 })}

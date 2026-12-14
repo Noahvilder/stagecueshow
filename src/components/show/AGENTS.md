@@ -1,0 +1,1 @@
+- Console messages use Notifications.tsx locally: status cards expire, errors remain until dismissed or their source resolves; keep hardware diagnostics derived from live state so reconnect removes them without moving or blocking GO.
