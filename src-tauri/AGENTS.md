@@ -1,0 +1,3 @@
+- Web links open through the std-only `open_url` command (src/open.rs, tested with plain rustc), called by `openExternal` in src/lib/desktop.ts, which maps in-app paths to the public site — no opener plugin or capabilities file.
+- Installer languages need a file in nsis/ where Tauri ships none (Danish, Norwegian), written with `${PRODUCTNAME}` instead of handlebars.
+- The local Wi-Fi monitor (src/viewer.html) keeps its own one-line `T` dictionary for all seven languages; src/lib/desktop.test.ts fails on a missing text.

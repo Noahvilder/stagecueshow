@@ -1,0 +1,1 @@
+- Lamps (`show.dmx.fixtures`/`profiles`, fixtures.ts) only name and group channels; cues keep plain channel levels and built-in "gen:" lamp types are never stored — one output path (DmxOut) and old shows stay valid.

@@ -1,10 +1,29 @@
 /** True inside the StageCueShow Windows app (Tauri webview). */
 export const isDesktop = () => typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
 
+/** The public site: in-app links to its pages open here in the computer's browser. */
+export const SITE_ORIGIN = "https://stagecueshow.com";
+
+/** Address the computer's own browser should open: links to the app's own pages become pages on the public site. Null when it is not a web link. */
+export function externalUrl(href: string, base: string): string | null {
+  let u: URL, b: URL;
+  try { b = new URL(base); u = new URL(href, b); } catch { return null; }
+  if (u.protocol === b.protocol && u.host === b.host) return SITE_ORIGIN + u.pathname + u.search + u.hash;
+  return u.protocol === "https:" || u.protocol === "http:" ? u.href : null;
+}
+
+/** Open a link in a new tab; inside the Windows app in the computer's own browser, so the pult window stays on the show. */
+export function openExternal(href: string): void {
+  if (!isDesktop()) { window.open(href, "_blank"); return; }
+  const url = externalUrl(href, location.href);
+  const t = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (c: string, a?: unknown) => Promise<unknown> } }).__TAURI_INTERNALS__;
+  if (url && t) t.invoke("open_url", { url }).catch(() => {});
+}
+
 /** Sales/marketing pages that must never appear inside the desktop app. */
 const SALES = ["/", "/download", "/support"];
 
-/** Make the desktop window behave like software: no browser back, no sales pages, no new tabs. */
+/** Make the desktop window behave like software: no browser back, no sales pages, and web links open in the computer's browser. */
 export function installDesktopGuards(navigate: (to: string) => void): () => void {
   if (!isDesktop()) return () => {};
   const guard = () => { if (SALES.includes(location.pathname)) navigate("/hub"); };
@@ -15,10 +34,9 @@ export function installDesktopGuards(navigate: (to: string) => void): () => void
     const a = (e.target as HTMLElement).closest("a");
     if (!a?.href) return;
     const u = new URL(a.href, location.href);
-    if (u.origin === location.origin) {
-      if (SALES.includes(u.pathname)) { e.preventDefault(); navigate("/hub"); }
-      else if (a.target === "_blank") { e.preventDefault(); navigate(u.pathname + u.search); }
-    }
+    // New-tab links and links to other sites open in the computer's browser; the app window never leaves the app.
+    if (a.target === "_blank" || u.origin !== location.origin) { e.preventDefault(); openExternal(u.href); }
+    else if (SALES.includes(u.pathname)) { e.preventDefault(); navigate("/hub"); }
   };
   const pop = () => guard();
   window.addEventListener("keydown", key, true);

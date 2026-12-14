@@ -50,7 +50,7 @@ import { WelcomeGuide } from "@/components/show/WelcomeGuide";
 import { numberOrderIssues, numberOrderKey, preflight, type PreflightIssue } from "@/lib/show/preflight";
 import { newTx, pushTx, type TxCursor, type TxEvent, type TxLog } from "@/lib/show/failover";
 import { ASIO_PRESETS, asioHealth, asioStatus, isAsio, savedAsioLatency, type AsioStatus } from "@/lib/show/asio";
-import { isDesktop, isOffline } from "@/lib/desktop";
+import { isDesktop, isOffline, openExternal } from "@/lib/desktop";
 import { LANGS, LANG_NAMES } from "@/lib/site/i18n";
 import { PEDAL_LABEL, matchPedal, midiInLabel, parseMidiIn, type MidiIn, type PedalAction, type PedalMap } from "@/lib/show/pedal";
 import { Button } from "@/components/ui/button";
@@ -908,9 +908,9 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         { label: tr("Sprog"), items: LANGS.map((l) => ({ label: `🌐 ${LANG_NAMES[l]}`, checked: lang === l, onClick: () => { trackFeature(`lang.${l}`); setAppLang(l); } })) },
         { label: tr("Hjælp"), items: [
           { label: tr("⌨️ Tastaturgenveje"), keys: "Ctrl+K", onClick: () => setKeysOpen(true) },
-          { label: tr("💡 Foreslå ændring / fejl"), onClick: () => window.open("/support#ticket", "_blank") },
-          { label: tr("Support"), onClick: () => window.open("/support", "_blank") },
-          { label: tr("Vilkår"), onClick: () => window.open("/vilkaar", "_blank") },
+          { label: tr("💡 Foreslå ændring / fejl"), onClick: () => openExternal("/support#ticket") },
+          { label: tr("Support"), onClick: () => openExternal("/support") },
+          { label: tr("Vilkår"), onClick: () => openExternal("/vilkaar") },
           "sep",
           { label: tr("Om StageCueShow"), onClick: () => alert(tr("StageCueShow — Show control til Windows\n\n🇩🇰 Crafted in Denmark for live performers worldwide\n\nTredjeparts-teknologi:\n• ASIO Technology by Steinberg Media Technologies GmbH.\n  ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries.\n• Tauri, cpal, PeerJS, Web Audio API (open source)\n\n© 2026 StageCueShow")) },
         ] },

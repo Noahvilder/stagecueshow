@@ -4,6 +4,7 @@ import { takePurchase, trackConversion } from "@/lib/site/ads";
 import { supabase } from "@/integrations/supabase/client";
 import { tryStripeEnvironment } from "@/lib/stripe";
 import { createPortalSession } from "@/utils/payments.functions";
+import { openExternal } from "@/lib/desktop";
 import { RedeemKey } from "./RedeemKey";
 
 type Lic = { plan: string; status: string; current_period_end: string | null };
@@ -39,7 +40,7 @@ export function Billing() {
   const portal = async () => {
     const r = await createPortalSession({ data: { environment: env, returnUrl: window.location.href } });
     if ("error" in r) return alert(r.error);
-    window.open(r.url, "_blank");
+    openExternal(r.url);
   };
   const active = lic?.status === "active";
   return (

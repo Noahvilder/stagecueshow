@@ -1,11 +1,12 @@
 import type { Cue, Show } from "./types";
 import { loc } from "@/lib/show/appI18n";
 import { activeDmxAddress } from "./dmx";
+import { fixtureIssues } from "./fixtures";
 import { normalizeProjection, pixelPatchErrors } from "./projection";
 import { isAsio } from "./asio";
 import { cueNum, isPlaylist, numberBetween } from "./logic";
 
-export type PreflightCode = "empty" | "noFile" | "fileMissing" | "badTarget" | "noTarget" | "oscIncomplete" | "midiEmpty" | "dmxUniverse" | "asioMissing" | "playlistStuck" | "pixelPatch" | "numberOrder";
+export type PreflightCode = "empty" | "noFile" | "fileMissing" | "badTarget" | "noTarget" | "oscIncomplete" | "midiEmpty" | "dmxUniverse" | "asioMissing" | "playlistStuck" | "pixelPatch" | "numberOrder" | "fixtureRange" | "fixtureOverlap";
 export interface PreflightIssue { code: PreflightCode; cueId?: string; cueName?: string; text: string; /** Untranslated extra, e.g. the two cue numbers. */ detail?: string }
 
 const TEXT: Record<PreflightCode, string> = loc({
@@ -20,6 +21,8 @@ const TEXT: Record<PreflightCode, string> = loc({
   dmxUniverse: "Lys-cue bruger et univers, der ikke er slået til",
   asioMissing: "Bruger en ASIO-udgang, som ikke findes på denne computer",
   numberOrder: "Cue-nummeret er højere end det næste cues nummer",
+  fixtureRange: "Lampen ligger uden for de universer, der er slået til",
+  fixtureOverlap: "Lampen bruger de samme kanaler som en anden lampe",
   playlistStuck: "Playlisten går i stå: et nummer med loop slutter aldrig",
 });
 
@@ -43,6 +46,7 @@ export function preflight(show: Show, missingFileIds: string[], env?: PreflightE
   const out: PreflightIssue[] = [];
   if (!cues.length) out.push({ code: "empty", text: TEXT.empty });
   for (const error of pixelPatchErrors(normalizeProjection(show.projection), show.dmx)) out.push({ code: "pixelPatch", text: `${TEXT.pixelPatch}: ${error}` });
+  for (const f of fixtureIssues(show.dmx)) out.push({ code: f.code === "overlap" ? "fixtureOverlap" : "fixtureRange", cueName: f.name, text: f.code === "overlap" ? TEXT.fixtureOverlap : TEXT.fixtureRange });
   const add = (code: PreflightCode, c: Cue) => out.push({ code, cueId: c.id, cueName: c.name, text: TEXT[code] });
   for (const c of cues) {
     if (c.type === "audio" && env) {

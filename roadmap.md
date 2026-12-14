@@ -15,16 +15,18 @@
 - [x] Release: Video- og billed-cues med projektor/skærm-output, fades, lokal lagring og backup; billed- og video-GO samt Stop alt afprøvet i gæstedemo og almindeligt show på testkonto; gemning/genåbning og mobil 390px kontrolleret, 163 tests består.
 - [ ] Release: Video-output i Windows-appen og på fysisk projektor (kræver ny Windows-build og ejerens udstyr).
 - [x] Release: Playlister i gruppe-cues (i rækkefølge, tilfældig, gentag, pause mellem numre); afprøvet i browserdemoen med GO og Stop alt.
-- [ ] Release: Fixture-profiler og lokal import med åbne/licenserede formater.
+- [x] Lamper: lampetyper (indbyggede, egne og import fra Open Fixture Library .json / QLC+ .qxf), lamper på startkanal, kanalnavne, farvevælger og skydere pr. lampe i lys-cues og DMX-arbejdsfladen, advarsel i Tjek show; afprøvet i browserdemoen på dansk og tysk. Fysisk lys er ikke afprøvet.
 - [x] ASIO-lyd: sikkerhedsbuffer med valg af forsinkelse, status for udfald og driverfejl, tjek af manglende ASIO-udgang; bufferlogikken er testet, selve Windows-delen er ikke bygget eller hørt endnu.
 - [x] Release: Backup-PC følger masterens GO/stop (lydløs eller med lyd), samtidig lokal og internetforbindelse, manuelt indtastet masterkode og valgfri automatisk overtagelse; internet, GO, masterstatus og manuel overtagelse er afprøvet med to åbne pulte på testkonto. Lokal Windows-forbindelse og automatisk overtagelse kræver fortsat fysisk test med to PC'er.
 - [ ] Release: Konverteringssporing med samtykke for Google og Meta er bygget (tilmelding, demo, download, køb); venter på Google-målings-ID og Meta Pixel-ID fra ejeren.
 - [x] Oversættelser: alle tekster i pult, telefon, scenemonitor, login, konto, vilkår og privatliv på alle seks sprog; pulten gennemgået på tysk i browserdemoen, 242 tests består. Indloggede sider (showoversigt, konto, telefon, scenemonitor) er ikke set i browseren.
-- [ ] Oversættelser: Windows-installationsguiden, systemmails og den lokale Wi-Fi-scenemonitor i Windows-appen.
+- [x] Oversættelser: Windows-installationsguiden følger computerens sprog (7 sprog), og den lokale Wi-Fi-scenemonitor følger telefonens sprog (afprøvet i browser). Systemmails er bevidst kun på engelsk.
+- [ ] Installationsguidens sprog set på en Windows-PC (kræver ny Windows-build).
 - [ ] Release: Samlet regressionstest og ny Windows-udgivelse.
 - [ ] Release: Fysisk DMX-, ASIO- og to-PC-test (kræver ejerens udstyr).
 - [ ] Release: Udgiv hjemmesiden efter samlet godkendelse.
-- [ ] Eksterne links i systembrowser (kræver opener-plugin i ny .exe-build).
+- [x] Links åbner i computerens egen browser fra Windows-appen (uden ekstra plugin); linkreglerne er afprøvet i browseren.
+- [ ] Links fra Windows-appen afprøvet på en Windows-PC (kræver ny Windows-build).
 - [x] Opdater vilkår og installationslicens: lysstyring, sikkerhed, offline-brug, netværk og Art-Net-kreditering; Gratis/Pro uændret.
 - [x] Visuel opgradering: højere kontrast og tynde skillelinjer i menuer, indstillinger og cue-faner; 117 tests består og menu afprøvet separat.
 - [ ] Visuel kontrol af indstillinger og cue-faner i eget show (venter: kontoen har allerede tre registrerede pult-enheder; ingen enheder fjernet).
@@ -57,4 +59,6 @@
 - [x] v0.1.7: Faste cue-numre, bevidst rækkefølge og op/ned-indstilling; 238 automatiske tests består.
 - [x] v0.1.7: Rust-låsefil regenereret, og Windows-versionen er 0.1.7 i alle tre versionsfiler.
 - [x] v0.1.7: Browserkontrol af ældre show, flytning, Bevidst, enkeltrettelse, samlet omnummerering, annullering og op/ned-indstilling inklusive tastaturgenvej.
-- [ ] v0.1.7: Ny Windows-kørsel og installationstest (kræver GitHub Actions og Windows-PC).
+- [x] v0.1.7: Windows-udgivelse bygget og lagt på GitHub.
+- [x] v0.1.8: Version sat til 0.1.8 i alle tre versionsfiler; 260 automatiske tests består.
+- [ ] v0.1.8: Ny Windows-kørsel fra main og installationstest (kræver GitHub Actions og Windows-PC).

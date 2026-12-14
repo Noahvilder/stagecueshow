@@ -1,5 +1,5 @@
-<!doctype html><html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>StageCueShow scenemonitor</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StageCueShow</title>
 <style>
 body{margin:0;background:#0b0b0d;color:#f2f2f2;font-family:system-ui,sans-serif}
 #bar{display:flex;justify-content:space-between;padding:8px 14px;font-size:13px;background:#18181c;color:#aaa}
@@ -12,16 +12,21 @@ main{padding:16px 18px}
 #stik,#note{font-size:20px;white-space:pre-wrap;margin-top:6px}
 #note{color:#7fd1ff}#next{font-size:20px;color:#bbb}
 </style></head><body>
-<div id="bar"><span id="show">StageCueShow</span><span id="ok" class="off">● Forbinder…</span></div>
-<main><div id="song"></div><div id="cue">Venter på pulten…</div><div id="text"></div>
-<div id="sl" class="l" hidden>Stikord</div><div id="stik"></div>
-<div id="nl" class="l" hidden>Min note</div><div id="note"></div>
-<div class="l">Næste</div><div id="next">–</div></main>
+<div id="bar"><span id="show">StageCueShow</span><span id="ok" class="off"></span></div>
+<main><div id="song"></div><div id="cue"></div><div id="text"></div>
+<div id="sl" class="l" hidden></div><div id="stik"></div>
+<div id="nl" class="l" hidden></div><div id="note"></div>
+<div id="xl" class="l"></div><div id="next">–</div></main>
 <script>
-var mon=new URLSearchParams(location.search).get("monitor")||"",last=0,$=function(i){return document.getElementById(i)};
+// Text follows the phone's language (or ?lang=xx); English when the language is not one of these.
+var T={"en":{"title":"StageCueShow stage monitor","conn":"Connecting…","wait":"Waiting for console…","cue":"Cue trigger","note":"My note","next":"Next","ready":"Ready","on":"Connected (local Wi-Fi)","off":"Waiting for signal…"},"da":{"title":"StageCueShow scenemonitor","conn":"Forbinder…","wait":"Venter på pulten…","cue":"Stikord","note":"Min note","next":"Næste","ready":"Klar","on":"Forbundet (lokalt Wi-Fi)","off":"Venter på signal…"},"de":{"title":"StageCueShow Bühnenmonitor","conn":"Verbinde…","wait":"Warte auf Pult…","cue":"Stichwort","note":"Meine Notiz","next":"Als Nächstes","ready":"Bereit","on":"Verbunden (lokales WLAN)","off":"Warte auf Signal…"},"fr":{"title":"Moniteur de scène StageCueShow","conn":"Connexion…","wait":"En attente de la console…","cue":"Repère","note":"Ma note","next":"Suivant","ready":"Prêt","on":"Connecté (Wi-Fi local)","off":"En attente du signal…"},"es":{"title":"Monitor de escenario StageCueShow","conn":"Conectando…","wait":"Esperando la consola…","cue":"Pie","note":"Mi nota","next":"Siguiente","ready":"Listo","on":"Conectado (Wi-Fi local)","off":"Esperando señal…"},"sv":{"title":"StageCueShow scenmonitor","conn":"Ansluter…","wait":"Väntar på pulten…","cue":"Stickord","note":"Min anteckning","next":"Nästa","ready":"Klar","on":"Ansluten (lokalt Wi-Fi)","off":"Väntar på signal…"},"no":{"title":"StageCueShow scenemonitor","conn":"Kobler til…","wait":"Venter på pulten…","cue":"Stikkord","note":"Mitt notat","next":"Neste","ready":"Klar","on":"Tilkoblet (lokalt Wi-Fi)","off":"Venter på signal…"}};
+var q=new URLSearchParams(location.search),mon=q.get("monitor")||"",last=0,$=function(i){return document.getElementById(i)};
+var t=T[(function(){var c=[q.get("lang")||""].concat(navigator.languages||[navigator.language||""]);
+for(var i=0;i<c.length;i++){var l=String(c[i]).slice(0,2).toLowerCase();if(l==="nb"||l==="nn")l="no";if(T[l]){document.documentElement.lang=l;return l}}return"en"})()];
+document.title=t.title;$("ok").textContent="● "+t.conn;$("cue").textContent=t.wait;$("sl").textContent=t.cue;$("nl").textContent=t.note;$("xl").textContent=t.next;
 function find(s,id){for(var a=0;a<s.songs.length;a++){var g=s.songs[a];for(var b=0;b<g.cues.length;b++)if(g.cues[b].id===id)return{song:g,cue:g.cues[b]}}return null}
 function render(s){$("show").textContent=s.showName||"StageCueShow";var c=find(s,s.currentId||s.standbyId),n=find(s,s.standbyId);
-if(!c){$("cue").textContent="Klar";return}
+if(!c){$("cue").textContent=t.ready;return}
 $("song").textContent=c.song.name;$("cue").textContent=c.cue.name;$("text").textContent=c.cue.text||"";
 var st=c.cue.stikord||"";$("stik").textContent=st;$("sl").hidden=!st;
 var no=(mon&&c.cue.monitorNotes&&c.cue.monitorNotes[mon])||"";$("note").textContent=no;$("nl").hidden=!no;
@@ -29,6 +34,6 @@ $("next").textContent=n&&n.cue.id!==c.cue.id?n.song.name+" · "+n.cue.name:"–"
 function go(){var ws=new WebSocket("ws://"+location.host+"/ws");
 ws.onmessage=function(e){last=Date.now();try{render(JSON.parse(e.data))}catch(x){}};
 ws.onclose=function(){setTimeout(go,1500)}}
-setInterval(function(){var on=Date.now()-last<5000;$("ok").textContent=on?"● Forbundet (lokalt Wi-Fi)":"● Venter på signal…";$("ok").className=on?"on":"off"},1000);
+setInterval(function(){var on=Date.now()-last<5000;$("ok").textContent="● "+(on?t.on:t.off);$("ok").className=on?"on":"off"},1000);
 go();
 </script></body></html>

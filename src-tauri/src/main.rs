@@ -2,6 +2,7 @@
 mod local;
 mod jitter;
 mod asio;
+mod open;
 
 /// Sends one OSC packet over UDP (e.g. to QLC+/Resolume on 127.0.0.1).
 #[tauri::command]
@@ -34,6 +35,12 @@ fn local_info() -> serde_json::Value {
     serde_json::json!({ "ip": local::ip(), "port": local::PORT })
 }
 
+/// Opens a web link in the computer's own browser, so the show window never leaves the app.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    open::open(&url)
+}
+
 use tauri_plugin_updater::UpdaterExt;
 
 /// Asks GitHub whether a newer signed StageCueShow release exists.
@@ -62,7 +69,7 @@ fn main() {
         .on_permission_request(|_, _| tauri::webview::PermissionResponse::Allow)
         .manage(shared)
         .manage(asio::Asio::default())
-        .invoke_handler(tauri::generate_handler![send_osc, send_udp, local_state, local_info, asio::asio_list, asio::asio_open, asio::asio_push, asio::asio_config, asio::asio_status, asio::asio_close, update_check, update_install])
+        .invoke_handler(tauri::generate_handler![send_osc, send_udp, local_state, local_info, asio::asio_list, asio::asio_open, asio::asio_push, asio::asio_config, asio::asio_status, asio::asio_close, update_check, update_install, open_url])
         .run(tauri::generate_context!())
         .expect("error while running StageCueShow");
 }

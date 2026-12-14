@@ -101,6 +101,11 @@ export type MemoCue = Base & { type: "memo"; text: string };
 export type DmxCue = Base & { type: "dmx"; fade: number; values: { ch: number; v: number; label?: string }[]; full?: boolean };
 /** `universe` is the first universe on the wire; `universes` (1-10) is how many consecutive ones are sent. */
 export interface DmxSettings { protocol: "artnet" | "sacn"; host: string; universe: number; hz: number; universes?: number }
+export type FixtureKind = "dimmer" | "red" | "green" | "blue" | "white" | "amber" | "uv" | "strobe" | "pan" | "tilt" | "other";
+/** Lamp type: what each of its consecutive DMX channels does. Generic types are built in (fixtures.ts); these are the show's own. */
+export interface FixtureProfile { id: string; name: string; channels: { name: string; kind: FixtureKind }[] }
+/** One lamp on the rig. `address` is the absolute address of its first channel (see DmxCue). */
+export interface Fixture { id: string; name: string; profileId: string; address: number }
 
 /** Group: "parallel" (default) fires all children on GO; "sequence" and "shuffle" play them one after another as a playlist. */
 export type GroupCue = Base & {
@@ -140,7 +145,8 @@ export interface Show {
   cart?: CartPad[];
   monitors?: MonitorProfile[];
   /** DMX (Art-Net/sACN) output and channel names. */
-  dmx?: DmxSettings & { names?: Record<number, string> };
+  /** `fixtures` are the lamps patched in this show and `profiles` its own lamp types; both only name and group channels, cues still store plain levels. */
+  dmx?: DmxSettings & { names?: Record<number, string>; profiles?: FixtureProfile[]; fixtures?: Fixture[] };
   /** Per-display mapping; test patterns and live pixel arming are never saved. */
   projection?: ProjectionSettings;
   /** Friendly names for hardware ports, travels with the show. */

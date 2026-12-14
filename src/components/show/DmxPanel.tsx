@@ -2,6 +2,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTrApp } from "@/lib/show/appI18n";
 import { captureDmx } from "@/lib/show/dmxWorkspace";
 import type { DmxCue, Show } from "@/lib/show/types";
+import { dmxNames } from "@/lib/show/fixtures";
+import { FixtureControls, FixtureSettings } from "./FixturePanel";
 import { dmx, parseQuick, pct, DMX_DEFAULTS, DMX_MAX_UNIVERSES, dmxAddr, dmxLabel, dmxSplit, universeCount } from "@/lib/show/dmx";
 
 const inp = "w-full rounded border border-input bg-background px-2 py-1 text-sm";
@@ -92,7 +94,7 @@ export function DmxCueEditor({ cue, show, set, onFire }: { cue: DmxCue; show: Sh
   const count = universeCount(show.dmx);
   const [uSel, setU] = useState(1);
   const u = Math.min(uSel, count);
-  const names = show.dmx?.names ?? {};
+  const names = dmxNames(show.dmx);
   const vals = [...cue.values].sort((a, b) => a.ch - b.ch);
   const upd = (m: Map<number, number>) => {
     const map = new Map(cue.values.map((x) => [x.ch, x]));
@@ -121,6 +123,7 @@ export function DmxCueEditor({ cue, show, set, onFire }: { cue: DmxCue; show: Sh
         <button type="button" className={btn} onClick={() => dmx.blackout(0)}>{tr("Blackout")}</button>
         <button type="button" className={`${btn} ml-auto`} onClick={() => setGrid((g) => !g)}>{grid ? tr("Skjul 512-gitter") : tr("▦ Vis alle 512 kanaler")}</button>
       </div>
+      <FixtureControls settings={show.dmx} raw={raw} get={(ch) => cue.values.find((x) => x.ch === ch)?.v ?? 0} set={(m) => { upd(m); for (const [ch, v] of m) dmx.set(ch, v); }} />
       {vals.length === 0 && <p className="rounded border border-dashed border-border p-3 text-sm text-muted-foreground">{tr("Ingen kanaler endnu. Skriv f.eks.")} <span className="font-mono">1-6 @ 100</span> {tr("ovenfor, eller åbn 512-gitteret og vælg kanaler.")}</p>}
       <div>{vals.map((x) => <Fader key={x.ch} ch={x.ch} v={x.v} raw={raw} label={x.label ?? names[x.ch]} onChange={(v) => live(x.ch, v)}
         onLabel={(s) => set({ values: cue.values.map((y) => (y.ch === x.ch ? (s ? { ...y, label: s } : { ch: y.ch, v: y.v }) : y)) })}
@@ -143,7 +146,7 @@ export function DmxMonitor({ show }: { show: Show }) {
   const levels = useLevels();
   const raw = useRaw();
   const [sel, setSel] = useState<Set<number>>(new Set());
-  const names = show.dmx?.names ?? {};
+  const names = dmxNames(show.dmx);
   const s = { ...DMX_DEFAULTS, ...show.dmx };
   const count = universeCount(s);
   const [uSel, setU] = useState(1);
@@ -190,7 +193,7 @@ export function DmxSettingsSection({ show, setShow }: { show: Show; setShow: (s:
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">{tr("Antal universer")}
           <select className={inp} value={count} onChange={(e) => put({ universes: Number(e.target.value) })}>
-            {Array.from({ length: DMX_MAX_UNIVERSES }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n} {n === 1 ? "univers" : "universer"} · {n * 512} {tr("kanaler")}</option>)}
+            {Array.from({ length: DMX_MAX_UNIVERSES }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{n === 1 ? tr("{0} univers · {1} kanaler", n, n * 512) : tr("{0} universer · {1} kanaler", n, n * 512)}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">{count > 1 ? tr("Første univers") : tr("Univers")}
@@ -213,6 +216,7 @@ export function DmxSettingsSection({ show, setShow }: { show: Show; setShow: (s:
         </div>
         {Object.entries(names).map(([ch, n]) => <div key={ch} className="flex gap-2 text-xs"><span className="w-12 font-mono text-muted-foreground">{dmxLabel(Number(ch))}</span><button type="button" className="hover:underline" onClick={() => { const a = dmxSplit(Number(ch)); setNameU(a.u); setNameCh(a.ch); }}>{n}</button></div>)}
       </div>
+      <FixtureSettings show={show} setShow={setShow} />
     </div>
   );
 }

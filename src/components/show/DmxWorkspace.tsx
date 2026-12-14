@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
-import { Camera, ChevronLeft, ChevronRight, Grid3X3, Lightbulb, List, Play, Plus, SlidersHorizontal, X, Zap } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, Grid3X3, Lamp, Lightbulb, List, Play, Plus, SlidersHorizontal, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { dmx, DMX_DEFAULTS, dmxAddr, dmxLabel, dmxSplit, pct, universeCount } from "@/lib/show/dmx";
 import { captureDmx } from "@/lib/show/dmxWorkspace";
+import { dmxNames, resolveFixtures } from "@/lib/show/fixtures";
+import { FixtureControls } from "./FixturePanel";
 import { flatten } from "@/lib/show/logic";
 import { useAppLang, useTrApp } from "@/lib/show/appI18n";
 import { isDesktop } from "@/lib/desktop";
@@ -21,7 +23,7 @@ export function DmxWorkspace({ show, selectedId, locked, onSelect, onEdit, onAdd
   const [, refresh] = useState(0);
   useEffect(() => dmx.subscribe(() => refresh((n) => (n + 1) % 1000000)), []);
   const [source, setSource] = useState<"cue" | "live">("cue");
-  const [view, setView] = useState<"faders" | "grid">("faders");
+  const [view, setView] = useState<"faders" | "grid" | "fixtures">("faders");
   const [bank, setBank] = useState(0);
   const [selectedChannels, setSelectedChannels] = useState<Set<number>>(new Set([1]));
   const [raw, setRaw] = useState(false);
@@ -34,20 +36,23 @@ export function DmxWorkspace({ show, selectedId, locked, onSelect, onEdit, onAdd
   const universe = Math.min(universeSel, count);
   const wire = `${settings.universe}${count > 1 ? `–${settings.universe + count - 1}` : ""}`;
   const pickUniverse = (n: number) => { setUniverseSel(n); setSelectedChannels(new Set([dmxAddr(n, bank * 16 + 1)])); };
-  const names = show.dmx?.names ?? {};
+  const names = dmxNames(show.dmx);
+  const hasFixtures = resolveFixtures(show.dmx).length > 0;
   const values = new Map(cue?.values.map((v) => [v.ch, v.v]) ?? []);
   const get = (ch: number) => source === "live" ? Math.round(dmx.levels[ch] ?? 0) : values.get(ch) ?? 0;
   const editable = !locked && (source === "live" || !!cue);
   const display = (v: number) => raw ? String(v) : `${pct(v)}%`;
-  const setChannels = (channels: Iterable<number>, value: number) => {
+  /** Cue values are only stored; nothing is sent until the cue is tested. Live values go straight out. */
+  const setLevels = (levels: Map<number, number>) => {
     if (!editable) return;
-    const v = Math.max(0, Math.min(255, Math.round(value)));
-    if (source === "live") { for (const ch of channels) dmx.set(ch, v); return; }
+    const clamp = (value: number) => Math.max(0, Math.min(255, Math.round(value)));
+    if (source === "live") { for (const [ch, v] of levels) dmx.set(ch, clamp(v)); return; }
     if (!cue) return;
     const next = new Map(cue.values.map((x) => [x.ch, x]));
-    for (const ch of channels) next.set(ch, { ...next.get(ch), ch, v });
+    for (const [ch, v] of levels) next.set(ch, { ...next.get(ch), ch, v: clamp(v) });
     onEdit(cue.id, { values: [...next.values()].sort((a, b) => a.ch - b.ch) });
   };
+  const setChannels = (channels: Iterable<number>, value: number) => setLevels(new Map([...channels].map((ch) => [ch, value])));
   const choose = (ch: number, append: boolean) => {
     setSelectedChannels((previous) => {
       if (!append) return new Set([ch]);
@@ -82,7 +87,7 @@ export function DmxWorkspace({ show, selectedId, locked, onSelect, onEdit, onAdd
       <main className="flex min-h-0 min-w-0 flex-1 flex-col">
         <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
           <div className="flex gap-1" role="group" aria-label={tr("Værdier")}><Button size="sm" variant={source === "cue" ? "secondary" : "ghost"} aria-pressed={source === "cue"} onClick={() => setSource("cue")}>{tr("Cue-værdier")}</Button><Button size="sm" variant={source === "live" ? "secondary" : "ghost"} aria-pressed={source === "live"} onClick={() => setSource("live")}>{tr("Aktuelt lys")}</Button></div>
-          <div className="ml-auto flex gap-1" role="group" aria-label={tr("Kanalvisning")}><Button size="icon" variant={view === "faders" ? "secondary" : "ghost"} aria-pressed={view === "faders"} title={tr("Faders")} aria-label={tr("Faders")} onClick={() => setView("faders")}><SlidersHorizontal /></Button><Button size="icon" variant={view === "grid" ? "secondary" : "ghost"} aria-pressed={view === "grid"} title={tr("512-kanals gitter")} aria-label={tr("512-kanals gitter")} onClick={() => setView("grid")}><Grid3X3 /></Button></div>
+          <div className="ml-auto flex gap-1" role="group" aria-label={tr("Kanalvisning")}><Button size="icon" variant={view === "faders" ? "secondary" : "ghost"} aria-pressed={view === "faders"} title={tr("Faders")} aria-label={tr("Faders")} onClick={() => setView("faders")}><SlidersHorizontal /></Button><Button size="icon" variant={view === "grid" ? "secondary" : "ghost"} aria-pressed={view === "grid"} title={tr("512-kanals gitter")} aria-label={tr("512-kanals gitter")} onClick={() => setView("grid")}><Grid3X3 /></Button><Button size="icon" variant={view === "fixtures" ? "secondary" : "ghost"} aria-pressed={view === "fixtures"} title={tr("Lamper")} aria-label={tr("Lamper")} onClick={() => setView("fixtures")}><Lamp /></Button></div>
           <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={raw} onChange={(e) => setRaw(e.target.checked)} />0–255</label>
         </div>
         {source === "cue" && cue && <fieldset disabled={locked} className="flex flex-wrap items-center gap-3 border-b border-border p-3">
@@ -91,18 +96,19 @@ export function DmxWorkspace({ show, selectedId, locked, onSelect, onEdit, onAdd
           <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!cue.full} onChange={(e) => onEdit(cue.id, { full: e.target.checked })} />{tr("Hel scene")}</label>
           <Button size="sm" variant="outline" onClick={() => onEdit(cue.id, { values: captureDmx(dmx.levels, !!cue.full, count, cue.values) })}><Camera />{tr("Fang aktuelt lys")}</Button>
         </fieldset>}
-        {count > 1 && <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2" role="group" aria-label={tr("Univers")}>
+        {count > 1 && view !== "fixtures" && <div className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-2" role="group" aria-label={tr("Univers")}>
           <span className="pr-2 text-xs font-semibold text-muted-foreground">{tr("Univers")}</span>
           {Array.from({ length: count }, (_, i) => i + 1).map((n) => <Button key={n} size="sm" variant={universe === n ? "default" : "outline"} aria-pressed={universe === n} aria-label={`${tr("Univers")} ${n}`} className="min-w-9" onClick={() => pickUniverse(n)}>{n}</Button>)}
         </div>}
         <div className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2">
           {view === "faders" && <><Button variant="ghost" size="icon" disabled={bank === 0} title={tr("Forrige kanaler")} aria-label={tr("Forrige kanaler")} onClick={() => setBank((b) => b - 1)}><ChevronLeft /></Button><select aria-label={tr("Kanalbank")} className={input} value={bank} onChange={(e) => setBank(Number(e.target.value))}>{Array.from({ length: 32 }, (_, b) => <option key={b} value={b}>{b * 16 + 1}–{b * 16 + 16}</option>)}</select><Button variant="ghost" size="icon" disabled={bank === 31} title={tr("Næste kanaler")} aria-label={tr("Næste kanaler")} onClick={() => setBank((b) => b + 1)}><ChevronRight /></Button></>}
-          <span className="text-xs text-muted-foreground">{selectedChannels.size} {tr("valgt")}</span>
-          {[0, 25, 50, 75, 100].map((p) => <Button key={p} variant="outline" size="sm" disabled={!editable || !selectedChannels.size} onClick={() => setChannels(selectedChannels, p * 255 / 100)}>{p}%</Button>)}
+          {view !== "fixtures" && <><span className="text-xs text-muted-foreground">{selectedChannels.size} {tr("valgt")}</span>
+          {[0, 25, 50, 75, 100].map((p) => <Button key={p} variant="outline" size="sm" disabled={!editable || !selectedChannels.size} onClick={() => setChannels(selectedChannels, p * 255 / 100)}>{p}%</Button>)}</>}
           {source === "cue" && cue && <Button variant="secondary" size="sm" className="ml-auto" onClick={() => onFire(cue)}><Play />{tr("Test cue")}</Button>}
         </div>
         <div className="min-h-0 flex-1 overflow-auto p-3">
           {source === "cue" && !cue ? <div className="flex h-full min-h-40 flex-col items-center justify-center gap-4 text-muted-foreground"><Lightbulb className="size-10" /><p>{tr("Vælg et lys-cue")}</p><Button variant="outline" disabled={locked} onClick={onAdd}><Plus />{tr("Nyt lys-cue")}</Button></div> :
+            view === "fixtures" ? (hasFixtures ? <FixtureControls settings={show.dmx} raw={raw} disabled={!editable} get={get} set={setLevels} /> : <div className="flex h-full min-h-40 flex-col items-center justify-center gap-3 text-center text-muted-foreground"><Lamp className="size-10" /><p>{tr("Ingen lamper sat op endnu. Tilføj dem under Indstillinger → DMX.")}</p></div>) :
             <div className={view === "grid" ? "grid grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] gap-1" : "grid grid-cols-4 gap-2 sm:grid-cols-8 xl:grid-cols-16"}>
               {channels.map((ch) => <div key={ch} className={`min-w-0 overflow-hidden rounded border ${selectedChannels.has(ch) ? "border-primary bg-accent" : "border-border bg-card"}`}>
                 <Button variant="ghost" className="h-auto w-full flex-col gap-0.5 rounded-none px-1 py-2" aria-pressed={selectedChannels.has(ch)} aria-label={`${tr("Vælg kanal")} ${dmxLabel(ch)}`} onClick={(e) => choose(ch, e.shiftKey || e.ctrlKey || e.metaKey)}><span className="font-mono text-xs">{dmxSplit(ch).ch}</span><span className="font-mono text-sm font-bold tabular-nums">{display(get(ch))}</span></Button>
