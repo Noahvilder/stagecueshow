@@ -7,8 +7,8 @@ import { OSC_TEMPLATES, sendOsc, isVirtualMidi } from "@/lib/show/osc";
 import { Engine, listAudioOutputs, type ActiveRow } from "@/lib/show/engine";
 import { putAudio, getAudio } from "@/lib/show/audioStore";
 import { downloadBlob, renderClickVideo, safeName } from "@/lib/show/clickExport";
-import { collectFileIds, packArchive, unpackArchive } from "@/lib/show/archive";
-import { AUDIO_DIR, AUDIO_EXT, isMediaFile, SHOW_FILE, audioRefs, diskNames, matchFiles, type AudioRef } from "@/lib/show/projectFolder";
+import { collectFileIds, mediaType, readShowFile, sameMedia, showFileParts, showFileTail, type Layout } from "@/lib/show/archive";
+import { AUDIO_EXT, isMediaFile, audioRefs, matchFiles, type AudioRef } from "@/lib/show/projectFolder";
 import {
   DEFAULT_TYPE_COLORS, TYPE_LABEL, deepCues, isPlaylist, cueColor, emptyShow, flatten, fmt, fmtTime, moveCue, moveSong, insertCue, shiftCue, ensureNumbers, renumberAll,
   newCue, cueAsDefault, newMidiMsg, MIDI_KINDS, midiKindInfo, noteName, nextStandbyIndex, parseShow, uid,
@@ -144,7 +144,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const needPro = useCallback((f: ProFeature) => { if (pro) return true; setProAsk(f); return false; }, [pro]);
   const [shortcuts, setShortcuts] = useState<ShortcutMap>(DEFAULT_SHORTCUTS);
   useEffect(() => setShortcuts(loadShortcuts()), []);
-  const scRef = useRef<{ map: ShortcutMap; add: (t: CueType) => void; mute: () => void; stop: () => void; save: () => void; backup: () => void; open: () => void; shift?: (d: -1 | 1) => void; findReplace?: () => void; toggleLock?: () => void }>({ map: DEFAULT_SHORTCUTS, add: () => {}, mute: () => {}, stop: () => {}, save: () => {}, backup: () => {}, open: () => {} });
+  const scRef = useRef<{ map: ShortcutMap; add: (t: CueType) => void; mute: () => void; stop: () => void; save: () => void; saveAs: () => void; open: () => void; shift?: (d: -1 | 1) => void; findReplace?: () => void; toggleLock?: () => void }>({ map: DEFAULT_SHORTCUTS, add: () => {}, mute: () => {}, stop: () => {}, save: () => {}, saveAs: () => {}, open: () => {} });
   const [view, setView] = useState<ViewPrefs>(DEFAULT_VIEW);
   useEffect(() => { setView(loadView()); }, []);
   useEffect(() => applyTips(view.tips), [view.tips]);
@@ -460,7 +460,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       if (e.altKey && !e.ctrlKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); scRef.current.shift?.(e.key === "ArrowUp" ? -1 : 1); return; }
       if ((e.ctrlKey || e.metaKey) && !e.altKey) {
         const key = e.key.toLowerCase();
-        if (key === "s") { e.preventDefault(); if (e.shiftKey) scRef.current.backup(); else scRef.current.save(); return; }
+        if (key === "s") { e.preventDefault(); if (e.shiftKey) scRef.current.saveAs(); else scRef.current.save(); return; }
         if (key === "o") { e.preventDefault(); scRef.current.open(); return; }
         if (key === "h") { e.preventDefault(); scRef.current.findReplace?.(); return; }
       }
@@ -609,7 +609,10 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [fileSavedAt, setFileSavedAt] = useState<string | null>(null);
   const [autoSaveMin, setAutoSaveMin] = useState(0);
   useEffect(() => { const n = Number(localStorage.getItem("stagecue.autosave")); if (n > 0) setAutoSaveMin(n); }, []);
-  const projectDir = useRef<any>(null);
+  /** What the file on disk holds after the last save or open, so the next save can skip unchanged media. */
+  const fileLayout = useRef<{ layout: Layout; modified: number } | null>(null);
+  const fileBusy = useRef(false);
+  const crcs = useRef(new Map<string, number>());
   const [missing, setMissing] = useState<AudioRef[]>([]);
   const [relinkMsg, setRelinkMsg] = useState<string | null>(null);
   const refsKey = useMemo(() => audioRefs(show).map((r) => r.fileId).join(","), [show]);
@@ -633,55 +636,6 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     for (const [id, f] of Object.entries(hits)) await putAudio(id, await f.get());
     return Object.keys(hits).length;
   };
-  /** Write any audio files the project folder doesn't have yet; returns updated name map. */
-  const syncFolder = async (dir: any, s: Show) => {
-    const refs = audioRefs(s);
-    const names = { ...diskNames(refs), ...(s.audioFiles ?? {}) };
-    const existing = Object.values(s.audioFiles ?? {}).map((n) => n.toLowerCase());
-    let audioDir: any = null;
-    for (const n of [...new Set([...Object.values(AUDIO_DIR)])]) { try { audioDir = await dir.getDirectoryHandle(n); break; } catch { /* næste */ } }
-    if (!audioDir) audioDir = await dir.getDirectoryHandle(AUDIO_DIR[lang], { create: true });
-    const fresh = diskNames(refs.filter((r) => !s.audioFiles?.[r.fileId]).map((r) => ({ ...r, fileName: existing.includes(r.fileName.toLowerCase()) ? `${r.fileId}_${r.fileName}` : r.fileName })));
-    Object.assign(names, fresh);
-    for (const r of refs) {
-      const b = await getAudio(r.fileId); if (!b) continue;
-      const name = names[r.fileId]!;
-      try { await audioDir.getFileHandle(name); continue; } catch { /* mangler – skriv */ }
-      const fh = await audioDir.getFileHandle(name, { create: true }); const w = await fh.createWritable(); await w.write(b); await w.close();
-    }
-    const map: Record<string, string> = {}; for (const r of refs) map[r.fileId] = names[r.fileId]!;
-    return map;
-  };
-  const saveAsFolder = async () => {
-    const picker = (window as any).showDirectoryPicker;
-    if (!picker) { setError(tr("Din browser kan ikke gemme mapper – brug Windows-appen, Chrome eller Edge.")); return; }
-    try {
-      const parent = await picker({ mode: "readwrite" });
-      const dir = await parent.getDirectoryHandle(show.name.replace(/[\\/:*?"<>|]/g, "").trim() || tr("Show"), { create: true });
-      const audioFiles = await syncFolder(dir, show);
-      const next = { ...show, audioFiles }; setShow(next);
-      const h = await dir.getFileHandle(SHOW_FILE, { create: true });
-      const w = await h.createWritable(); await w.write(JSON.stringify({ ...withLayout(), audioFiles }, null, 2)); await w.close();
-      projectDir.current = dir; fileHandle.current = h; setFileName(`${dir.name}/${SHOW_FILE}`); void rememberHandle(showId, { file: h, dir });
-      setFileSavedAt(tr("Gemt kl. {0}", new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" })));
-    } catch (e) { if ((e as Error).name !== "AbortError") setError(tr("Kunne ikke gemme mappen: ") + (e as Error).message); }
-  };
-  const openFolder = async () => {
-    const picker = (window as any).showDirectoryPicker;
-    if (!picker) { setError(tr("Din browser kan ikke åbne mapper – brug Windows-appen, Chrome eller Edge.")); return; }
-    try {
-      const dir = await picker({ mode: "readwrite" });
-      let h: any = null;
-      try { h = await dir.getFileHandle(SHOW_FILE); } catch { for await (const [n, x] of dir.entries()) if (x.kind === "file" && n.endsWith(".stagecue.json")) { h = x; break; } }
-      if (!h) { setError(tr("Fandt ingen showfil ({0}) i mappen.", SHOW_FILE)); return; }
-      const s = parseShow(await (await h.getFile()).text());
-      const need: AudioRef[] = []; for (const r of audioRefs(s)) if (!(await getAudio(r.fileId))) need.push(r);
-      const n = need.length ? await loadMissingFrom(await scanDir(dir), s, need) : 0;
-      engine().panic(0); setShow(s); applyLayout(s); setStandbyId(null); setSelectedId(null);
-      projectDir.current = dir; fileHandle.current = h; setFileName(`${dir.name}/${h.name}`); void rememberHandle(showId, { file: h, dir });
-      if (need.length) setRelinkMsg(n === need.length ? tr("✓ {0} lydfiler indlæst fra mappen", n) : `${n} af ${need.length} lydfiler fundet i mappen`);
-    } catch (e) { if ((e as Error).name !== "AbortError") setError(tr("Kunne ikke åbne mappen: ") + (e as Error).message); }
-  };
   const [missingDismissed, setMissingDismissed] = useState(false);
   const missingKey = missing.map((m) => m.fileId).sort().join("|");
   useEffect(() => setMissingDismissed(false), [missingKey]);
@@ -698,38 +652,59 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     if (!picker) { relinkInput.current?.click(); return; }
     try { await relinkFiles(await scanDir(await picker())); } catch (e) { if ((e as Error).name !== "AbortError") setError((e as Error).message); }
   };
+  const fileBase = () => show.name.replace(/[^\wæøåÆØÅ -]/g, "") || "show";
+  const showMedia = async () => {
+    const out: { id: string; blob: Blob }[] = [];
+    for (const id of collectFileIds(show)) { const blob = await getAudio(id); if (blob) out.push({ id, blob }); }
+    return out;
+  };
+  /** Writes the whole show – cues, light, sound, video and images – into the one show file. */
   const writeToHandle = async (auto = false) => {
-    const h = fileHandle.current; if (!h) return false;
+    const h = fileHandle.current; if (!h || fileBusy.current) return false;
+    fileBusy.current = true;
     try {
-      if (!(await canWrite(projectDir.current ?? h))) { if (!auto) setError(tr("StageCueShow fik ikke lov til at skrive i filen – prøv Gem som…")); return false; }
-      if (projectDir.current) {
-        const audioFiles = await syncFolder(projectDir.current, show);
-        setShow((s) => ({ ...s, audioFiles }));
-        const w = await h.createWritable(); await w.write(JSON.stringify({ ...withLayout(), audioFiles }, null, 2)); await w.close();
-        setFileSavedAt(`${auto ? tr("Auto-gemt") : tr("Gemt")} kl. ${new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" })}`);
-        return true;
+      if (!(await canWrite(h))) { if (!auto) setError(tr("StageCueShow fik ikke lov til at skrive i filen – prøv Gem som…")); return false; }
+      setFileSavedAt(tr("Gemmer…"));
+      const json = JSON.stringify(withLayout()); const media = await showMedia();
+      const known = fileLayout.current; const now: File = await h.getFile();
+      let layout: Layout;
+      if (known && now.size === known.layout.size && now.lastModified === known.modified && sameMedia(known.layout, media)) {
+        // Same media as on disk: replace only the show data after it, so a large file saves quickly.
+        const t = showFileTail(json, known.layout.media, known.layout.tail);
+        const w = await h.createWritable({ keepExistingData: true });
+        await w.seek(known.layout.tail); await w.write(t.part); await w.truncate(t.layout.size); await w.close();
+        layout = t.layout;
+      } else {
+        const full = await showFileParts(json, media, crcs.current);
+        const w = await h.createWritable();
+        try { for (const part of full.parts) await w.write(part); await w.close(); } catch (e) { try { await w.abort(); } catch { /* allerede lukket */ } throw e; }
+        layout = full.layout;
       }
-      const w = await h.createWritable();
-      await w.write(JSON.stringify(withLayout(), null, 2));
-      await w.close();
+      fileLayout.current = { layout, modified: ((await h.getFile()) as File).lastModified };
       setFileSavedAt(`${auto ? tr("Auto-gemt") : tr("Gemt")} kl. ${new Date().toLocaleTimeString("da-DK", { hour: "2-digit", minute: "2-digit" })}`);
       return true;
-    } catch (e) { setError(tr("Kunne ikke gemme filen: ") + (e as Error).message); return false; }
+    } catch (e) { fileLayout.current = null; setFileSavedAt(null); setError(tr("Kunne ikke gemme filen: ") + (e as Error).message); return false; }
+    finally { fileBusy.current = false; }
+  };
+  const downloadShow = async () => {
+    try {
+      const { parts } = await showFileParts(JSON.stringify(withLayout()), await showMedia(), crcs.current);
+      downloadBlob(new Blob(parts as BlobPart[], { type: "application/zip" }), `${fileBase()}.stagecue`);
+    } catch (e) { setError(tr("Kunne ikke gemme filen: ") + (e as Error).message); }
   };
   const saveAs = async () => {
     const picker = (window as any).showSaveFilePicker;
-    if (!picker) { downloadShow(); return; }
-    try {
-      const h = await picker({ suggestedName: `${show.name.replace(/[^\wæøåÆØÅ -]/g, "") || "show"}.stagecue.json`, types: [{ description: "StageCueShow file", accept: { "application/json": [".json"] } }] });
-      fileHandle.current = h; projectDir.current = null; setFileName(h.name); void rememberHandle(showId, { file: h, dir: null });
-      await writeToHandle();
-    } catch { /* annulleret */ }
+    if (!picker) { await downloadShow(); return; }
+    let h: any;
+    try { h = await picker({ suggestedName: `${fileBase()}.stagecue`, types: [{ description: "StageCueShow", accept: { "application/zip": [".stagecue"] } }] }); } catch { return; /* annulleret */ }
+    fileHandle.current = h; fileLayout.current = null; setFileName(h.name); void rememberHandle(showId, { file: h, dir: null });
+    await writeToHandle();
   };
   useEffect(() => {
     void recallHandle(showId).then((v) => {
-      if (!v?.file) return;
-      fileHandle.current = v.file; projectDir.current = v.dir ?? null;
-      setFileName(v.dir ? `${v.dir.name}/${v.file.name}` : v.file.name);
+      // Files from before the single show file (.json, project folders) are not written to; the next save asks for a new file.
+      if (!v?.file || v.dir || !String(v.file.name).endsWith(".stagecue")) return;
+      fileHandle.current = v.file; setFileName(v.file.name);
     });
   }, [showId]);
   const exportShow = () => { if (fileHandle.current) void writeToHandle(); else void saveAs(); };
@@ -739,58 +714,47 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     const t = setInterval(() => { void autoRef.current(true); }, autoSaveMin * 60000);
     return () => clearInterval(t);
   }, [autoSaveMin]);
-  const downloadShow = () => {
-    const blob = new Blob([JSON.stringify(withLayout(), null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${show.name.replace(/[^\wæøåÆØÅ -]/g, "") || "show"}.stagecue.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };
-  const exportBackup = async () => {
-    const audio: Record<string, Uint8Array> = {};
-    for (const id of collectFileIds(show)) {
-      const b = await getAudio(id);
-      if (b) audio[id] = new Uint8Array(await b.arrayBuffer());
-    }
-    const blob = new Blob([packArchive(withLayout(), audio) as BlobPart], { type: "application/zip" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `${show.name.replace(/[^\wæøåÆØÅ -]/g, "") || "show"}.stagecue`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  };  scRef.current.save = exportShow;
-  scRef.current.backup = () => { void exportBackup(); };
+  scRef.current.save = exportShow;
+  scRef.current.saveAs = () => { void saveAs(); };
   scRef.current.toggleLock = toggleLock;
   scRef.current.findReplace = () => { if (!locked) setFrOpen(true); };
   const openShow = async () => {
     const picker = (window as any).showOpenFilePicker;
     if (!picker) { fileRef.current?.click(); return; }
+    let h: any;
+    try { [h] = await picker({ types: [{ description: "StageCueShow", accept: { "application/zip": [".stagecue"], "application/json": [".json"] } }] }); } catch { return; /* annulleret */ }
     try {
-      const [h] = await picker({ types: [{ description: "StageCueShow file", accept: { "application/json": [".json", ".stagecue"] } }] });
       const f: File = await h.getFile();
-      await importShow(f);
-      if (f.name.endsWith(".json")) { fileHandle.current = h; projectDir.current = null; setFileName(h.name); void rememberHandle(showId, { file: h, dir: null }); }
-    } catch { /* annulleret */ }
+      const opened = await importShow(f);
+      if (!opened) return;
+      // Only the single show file is saved back to; an older .json asks for a new file on the next save.
+      fileHandle.current = opened.archive ? h : null; setFileName(opened.archive ? h.name : null); setFileSavedAt(null);
+      fileLayout.current = opened.layout ? { layout: opened.layout, modified: f.lastModified } : null;
+      void rememberHandle(showId, opened.archive ? { file: h, dir: null } : null);
+    } catch (e) { setError((e as Error).message); }
   };
   scRef.current.open = () => { if (!locked) void openShow(); };
 
-  const importShow = async (f: File) => {
+  const importShow = async (f: File): Promise<{ archive: boolean; layout: Layout | null } | null> => {
     try {
-      let text: string;
-      if (f.name.endsWith(".stagecue")) {
-        const { showJson, audio } = unpackArchive(new Uint8Array(await f.arrayBuffer()));
-        for (const [id, bytes] of Object.entries(audio)) await putAudio(id, new Blob([bytes as BlobPart]));
-        text = showJson;
-      } else text = await f.text();
-      const s = parseShow(text);
+      const head = new Uint8Array(await f.slice(0, 2).arrayBuffer());
+      const archive = head[0] === 0x50 && head[1] === 0x4b;
+      const file = archive ? await readShowFile(f) : null;
+      const s = parseShow(file ? file.showJson : await f.text());
+      const names = new Map(audioRefs(s).map((r) => [r.fileId, r.fileName]));
+      for (const [id, blob] of Object.entries(file?.media ?? {})) {
+        if ((await getAudio(id))?.size !== blob.size) await putAudio(id, blob.slice(0, blob.size, mediaType(names.get(id))));
+      }
       engine().panic(0);
       setShow(s);
       applyLayout(s);
       setStandbyId(null);
       setSelectedId(null);
+      if (audioRefs(s).map((r) => r.fileId).join(",") === refsKey) void checkMissing();
+      return { archive, layout: file?.layout ?? null };
     } catch (e) {
       setError((e as Error).message);
+      return null;
     }
   };
 
@@ -854,11 +818,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         { label: tr("Filer"), items: [
           { label: tr("Åbn show…"), keys: "Ctrl+O", onClick: () => void openShow(), disabled: locked },
           { label: tr("Gem show"), keys: "Ctrl+S", onClick: exportShow },
-          { label: tr("Gem som…"), onClick: () => { trackFeature("file.save_as"); void saveAs(); } },
-          { label: tr("📁 Åbn projektmappe…"), onClick: () => { trackFeature("file.open_folder"); void openFolder(); }, disabled: locked },
-          { label: tr("📁 Gem som projektmappe (show + lydfiler)…"), onClick: () => { trackFeature("file.save_folder"); void saveAsFolder(); } },
+          { label: tr("Gem som…"), keys: "Ctrl+Shift+S", onClick: () => { trackFeature("file.save_as"); void saveAs(); } },
           { label: missing.length ? tr("🔎 Find {0} manglende lydfiler…", missing.length) : tr("🔎 Find manglende lydfiler…"), onClick: () => void relink(), disabled: !missing.length },
-          { label: tr("Eksportér backup m. lyd (.stagecue)…"), keys: "Ctrl+Shift+S", onClick: exportBackup },
           "sep",
           { label: tr("Importér setliste…"), onClick: () => setImportOpen(true), disabled: locked },
           "sep",
@@ -946,7 +907,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         {keysOpen && <ShortcutManager map={shortcuts} onChange={(m) => { setShortcuts(m); saveShortcuts(m); }} onClose={() => setKeysOpen(false)} />}
         {proAsk && <ProDialog feature={proAsk} onClose={() => setProAsk(null)} />}
         {!guest && !plan.loading && plan.tier !== "pro" && <a href="/priser" target="_blank" rel="noreferrer" title={tr("Opgrader til Pro")} className={`rounded px-2 py-1 text-xs font-bold ${plan.tier === "trial" ? "bg-standby/20 text-standby" : "bg-secondary text-muted-foreground"}`}>{plan.tier === "trial" ? tr(`PRO-prøve: ${plan.trialDaysLeft} dage`) : tr("FREE · Opgrader")}</a>}
-        <input ref={fileRef} type="file" accept=".json,.stagecue,application/json" hidden onChange={(e) => e.target.files?.[0] && importShow(e.target.files[0])} />
+        <input ref={fileRef} type="file" accept=".stagecue,.json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importShow(f); }} />
       </header>
 
       {diagOpen && shownDiags.length > 0 && (
@@ -1981,7 +1942,7 @@ function Settings(props: {
         <Section title={tr("Panic")}>
           <Field label={tr("Nød-fade tid (s, 0 = øjeblikkelig)")}><Num value={show.panicFade} onChange={(n) => setShow({ ...show, panicFade: Math.max(0, n) })} /></Field>
         </Section>
-        <p className="text-xs text-muted-foreground">{tr('Lydfiler gemmes i browseren på denne computer. Show-filen (JSON) indeholder kun filnavne – på en ny computer skal lydfilerne vælges igen. Brug "Backup m. lyd" for at få alt med i én fil.')}</p>
+        <p className="text-xs text-muted-foreground">{tr("Showfilen (.stagecue) indeholder hele showet i én fil: cues, lys, lyd, video og billeder. Åbn den på en anden computer, og alt følger med.")}</p>
         </>}
         {tab === "dmx" && <DmxSettingsSection show={show} setShow={setShow} />}
         {tab === "monitors" && <div className="mb-5"><MonitorProfiles show={show} onChange={setShow} /></div>}
@@ -2251,7 +2212,7 @@ function ShortcutManager({ map, onChange, onClose }: { map: ShortcutMap; onChang
       <div className="mt-4 border-t border-border pt-3">
         <h3 className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Faste genveje")}</h3>
         <div className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
-          {([["Gem show", "Ctrl+S"], ["Gem backup med lyd", "Ctrl+Shift+S"], ["Åbn show-fil", "Ctrl+O"], ["Find & erstat", "Ctrl+H"], ["Flyt valgt cue op / ned", "Alt+↑ / Alt+↓"], ["Vis denne oversigt", "?"]] as const).map(([l, k]) => (
+          {([["Gem show", "Ctrl+S"], ["Gem som…", "Ctrl+Shift+S"], ["Åbn show-fil", "Ctrl+O"], ["Find & erstat", "Ctrl+H"], ["Flyt valgt cue op / ned", "Alt+↑ / Alt+↓"], ["Vis denne oversigt", "?"]] as const).map(([l, k]) => (
             <Fragment key={l}><span>{tr(l)}</span><span className="font-mono text-muted-foreground">{k}</span></Fragment>
           ))}
         </div>

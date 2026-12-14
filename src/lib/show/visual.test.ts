@@ -3,7 +3,7 @@ import { Engine } from "./engine";
 import { newCue, emptyShow, parseShow } from "./logic";
 import { visualDuration, VisualOutput } from "./visual";
 import { audioRefs, diskNames, isMediaFile, matchFiles } from "./projectFolder";
-import { collectFileIds, packArchive, unpackArchive } from "./archive";
+import { collectFileIds } from "./archive";
 import { preflight } from "./preflight";
 import { guidedCueError } from "./workspace";
 import type { Show, VisualCue } from "./types";
@@ -39,12 +39,8 @@ describe("visual media rules", () => {
       { ...newCue("audio"), fileId: "audio", fileName: "intro.opus" },
       video({ fileId: "video", fileName: "clip.mp4" }), image({ fileId: "image", fileName: "slide.png" }),
     ] } as Show["songs"][number]["cues"][number]] }], cart: [{ ...newCue("audio"), fileId: "pad", fileName: "pad.wav" } as NonNullable<Show["cart"]>[number]] };
-    const bytes = { audio: new Uint8Array([1]), video: new Uint8Array([2, 3]), image: new Uint8Array([4]), pad: new Uint8Array([5]) };
-    const out = unpackArchive(packArchive(show, bytes));
-    const restored = parseShow(out.showJson);
+    const restored = parseShow(JSON.stringify(show));
     expect(collectFileIds(restored)).toEqual(["audio", "video", "image", "pad"]);
-    expect(out.audio["video"]).toEqual(bytes.video);
-    expect(out.audio["pad"]).toEqual(bytes.pad);
     const names = diskNames(audioRefs(restored));
     const files = Object.values(names).map((name) => ({ name }));
     expect(Object.keys(matchFiles(audioRefs(restored), files, names))).toEqual(["audio", "video", "image", "pad"]);

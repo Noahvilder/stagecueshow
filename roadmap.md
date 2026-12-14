@@ -64,3 +64,5 @@
 - [ ] v0.1.8: Ny Windows-kørsel fra main og installationstest (kræver GitHub Actions og Windows-PC).
 
 - [x] Pult: svævende notifikationer nederst til højre; status lukker efter 4 sekunder, fejl forbliver til kryds/løsning. Simuleret MIDI-afbrydelse, genforbindelse, genopstået fejl og uændret GO-placering afprøvet i browseren; 274 tests består. Fysisk MIDI ikke afprøvet.
+
+- [x] Én samlet showfil (.stagecue) med cues, lys, lyd, video og billeder; Gem show, Gem som… og Åbn show bruger kun den. Projektmappe og backup-eksport fjernet fra menuen; ældre .json-filer og backups kan stadig åbnes. Afprøvet i browserdemoen (gem, gem igen, åbn på tom computer, ældre fil); ikke afprøvet i Windows-appen eller med filer over 4 GB.
