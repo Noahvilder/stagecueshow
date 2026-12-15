@@ -1,0 +1,2 @@
+- Search landing pages are data in landing.ts, served by src/routes/$slug.tsx: one address per topic and language with hreflang between them, because the other public pages switch language in the browser and are only indexed in English. The address decides the page language (SiteShell `lang`), never the visitor's saved choice.
+- public/sitemap.xml is a static file; landing.test.ts fails when a landing address is missing from it.

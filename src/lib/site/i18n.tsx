@@ -15,14 +15,16 @@ export function detectLang(nav?: string): Lang {
 
 const Ctx = createContext<{ lang: Lang; setLang: (l: Lang) => void }>({ lang: "en", setLang: () => {} });
 
-export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
+/** `fixed` is the language of the page's own address (landing pages); picking another one calls `onPick`. */
+export function LangProvider({ children, fixed, onPick }: { children: ReactNode; fixed?: Lang | undefined; onPick?: ((l: Lang) => void) | undefined }) {
+  const [saved, setLangState] = useState<Lang>("en");
+  const lang = fixed ?? saved;
   useEffect(() => {
     const saved = localStorage.getItem(KEY) as Lang | null;
     setLangState(saved && LANGS.includes(saved) ? saved : detectLang(navigator.language));
   }, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
-  const setLang = (l: Lang) => { localStorage.setItem(KEY, l); setLangState(l); window.dispatchEvent(new Event("stagecue:lang")); };
+  const setLang = (l: Lang) => { localStorage.setItem(KEY, l); setLangState(l); window.dispatchEvent(new Event("stagecue:lang")); onPick?.(l); };
   return <Ctx.Provider value={{ lang, setLang }}>{children}</Ctx.Provider>;
 }
 

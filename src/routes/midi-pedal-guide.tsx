@@ -49,7 +49,7 @@ function Page() {
       </ul>
       <div className="mt-12 flex flex-wrap gap-3">
         <Link to="/download" className="rounded-lg bg-go px-6 py-3 font-black text-go-foreground">{tr("⬇ Download StageCueShow")}</Link>
-        <Link to="/qlab-alternative-windows" className="rounded-lg border border-border px-6 py-3 font-bold">{tr("QLab alternative for Windows")}</Link>
+        <Link to="/$slug" params={{ slug: "qlab-alternative-windows" }} className="rounded-lg border border-border px-6 py-3 font-bold">{tr("QLab alternative for Windows")}</Link>
       </div>
     </article>
   );

@@ -2,9 +2,13 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { SiteShell, meta } from "@/components/site/SiteShell";
 import { PRICES, useLang, useT } from "@/lib/site/i18n";
+import { softwareLd } from "@/lib/site/landing";
+
+const TITLE = "StageCueShow – Show control software for Windows";
+const DESC = "Cue-based show control for Windows: an easy, powerful cue list, plug & play MIDI controllers, multi-output audio and free wireless stage monitors for the whole band.";
 
 export const Route = createFileRoute("/")({
-  head: () => meta("StageCueShow – Professional show control for Windows", "Cue-based show control for Windows: an easy, powerful cue list, plug & play MIDI controllers, multi-output audio and free wireless stage monitors for the whole band.", "/"),
+  head: () => ({ ...meta(TITLE, DESC, "/"), scripts: [softwareLd("en", DESC)] }),
   component: Landing,
 });
 

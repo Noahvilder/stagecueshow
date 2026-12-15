@@ -5,6 +5,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useRouterState,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -126,8 +127,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  // Landing pages carry their language in the address; every other page is served in English.
+  const lang = useRouterState({
+    select: (s) => {
+      for (const m of s.matches) {
+        const d = (m as { loaderData?: unknown }).loaderData;
+        if (d && typeof d === "object" && "lang" in d && typeof d.lang === "string") return d.lang === "no" ? "nb" : d.lang;
+      }
+      return "en";
+    },
+  });
   return (
-    <html lang="en">
+    <html lang={lang}>
       <head>
         <HeadContent />
       </head>

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as DemoRouteImport } from './routes/demo'
@@ -18,8 +19,6 @@ import { Route as IndexDothtmlRouteImport } from './routes/index[.]html'
 import { Route as MidiPedalGuideRouteImport } from './routes/midi-pedal-guide'
 import { Route as PriserRouteImport } from './routes/priser'
 import { Route as PrivatlivRouteImport } from './routes/privatliv'
-import { Route as QlabAlternativeWindowsRouteImport } from './routes/qlab-alternative-windows'
-import { Route as QlabAlternativeWindowsDeRouteImport } from './routes/qlab-alternative-windows-de'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShowRouteImport } from './routes/show'
 import { Route as SupportRouteImport } from './routes/support'
@@ -38,6 +37,11 @@ import { Route as LovableEmailAuthWebhookRouteImport } from './routes/lovable/em
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SlugRoute = SlugRouteImport.update({
+  id: '/$slug',
+  path: '/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -79,17 +83,6 @@ const PrivatlivRoute = PrivatlivRouteImport.update({
   path: '/privatliv',
   getParentRoute: () => rootRouteImport,
 } as any)
-const QlabAlternativeWindowsRoute = QlabAlternativeWindowsRouteImport.update({
-  id: '/qlab-alternative-windows',
-  path: '/qlab-alternative-windows',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const QlabAlternativeWindowsDeRoute =
-  QlabAlternativeWindowsDeRouteImport.update({
-    id: '/qlab-alternative-windows-de',
-    path: '/qlab-alternative-windows-de',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -165,6 +158,7 @@ const LovableEmailAuthWebhookRoute = LovableEmailAuthWebhookRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/$slug': typeof SlugRoute
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/download': typeof DownloadRoute
@@ -172,8 +166,6 @@ export interface FileRoutesByFullPath {
   '/midi-pedal-guide': typeof MidiPedalGuideRoute
   '/priser': typeof PriserRoute
   '/privatliv': typeof PrivatlivRoute
-  '/qlab-alternative-windows': typeof QlabAlternativeWindowsRoute
-  '/qlab-alternative-windows-de': typeof QlabAlternativeWindowsDeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/show': typeof ShowRoute
   '/support': typeof SupportRoute
@@ -191,6 +183,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/$slug': typeof SlugRoute
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/download': typeof DownloadRoute
@@ -198,8 +191,6 @@ export interface FileRoutesByTo {
   '/midi-pedal-guide': typeof MidiPedalGuideRoute
   '/priser': typeof PriserRoute
   '/privatliv': typeof PrivatlivRoute
-  '/qlab-alternative-windows': typeof QlabAlternativeWindowsRoute
-  '/qlab-alternative-windows-de': typeof QlabAlternativeWindowsDeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/show': typeof ShowRoute
   '/support': typeof SupportRoute
@@ -219,6 +210,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/$slug': typeof SlugRoute
   '/auth': typeof AuthRoute
   '/demo': typeof DemoRoute
   '/download': typeof DownloadRoute
@@ -226,8 +218,6 @@ export interface FileRoutesById {
   '/midi-pedal-guide': typeof MidiPedalGuideRoute
   '/priser': typeof PriserRoute
   '/privatliv': typeof PrivatlivRoute
-  '/qlab-alternative-windows': typeof QlabAlternativeWindowsRoute
-  '/qlab-alternative-windows-de': typeof QlabAlternativeWindowsDeRoute
   '/reset-password': typeof ResetPasswordRoute
   '/show': typeof ShowRoute
   '/support': typeof SupportRoute
@@ -247,6 +237,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/$slug'
     | '/auth'
     | '/demo'
     | '/download'
@@ -254,8 +245,6 @@ export interface FileRouteTypes {
     | '/midi-pedal-guide'
     | '/priser'
     | '/privatliv'
-    | '/qlab-alternative-windows'
-    | '/qlab-alternative-windows-de'
     | '/reset-password'
     | '/show'
     | '/support'
@@ -273,6 +262,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/$slug'
     | '/auth'
     | '/demo'
     | '/download'
@@ -280,8 +270,6 @@ export interface FileRouteTypes {
     | '/midi-pedal-guide'
     | '/priser'
     | '/privatliv'
-    | '/qlab-alternative-windows'
-    | '/qlab-alternative-windows-de'
     | '/reset-password'
     | '/show'
     | '/support'
@@ -300,6 +288,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/$slug'
     | '/auth'
     | '/demo'
     | '/download'
@@ -307,8 +296,6 @@ export interface FileRouteTypes {
     | '/midi-pedal-guide'
     | '/priser'
     | '/privatliv'
-    | '/qlab-alternative-windows'
-    | '/qlab-alternative-windows-de'
     | '/reset-password'
     | '/show'
     | '/support'
@@ -328,6 +315,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  SlugRoute: typeof SlugRoute
   AuthRoute: typeof AuthRoute
   DemoRoute: typeof DemoRoute
   DownloadRoute: typeof DownloadRoute
@@ -335,8 +323,6 @@ export interface RootRouteChildren {
   MidiPedalGuideRoute: typeof MidiPedalGuideRoute
   PriserRoute: typeof PriserRoute
   PrivatlivRoute: typeof PrivatlivRoute
-  QlabAlternativeWindowsRoute: typeof QlabAlternativeWindowsRoute
-  QlabAlternativeWindowsDeRoute: typeof QlabAlternativeWindowsDeRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ShowRoute: typeof ShowRoute
   SupportRoute: typeof SupportRoute
@@ -354,6 +340,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/$slug': {
+      id: '/$slug'
+      path: '/$slug'
+      fullPath: '/$slug'
+      preLoaderRoute: typeof SlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -410,20 +403,6 @@ declare module '@tanstack/react-router' {
       path: '/privatliv'
       fullPath: '/privatliv'
       preLoaderRoute: typeof PrivatlivRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/qlab-alternative-windows': {
-      id: '/qlab-alternative-windows'
-      path: '/qlab-alternative-windows'
-      fullPath: '/qlab-alternative-windows'
-      preLoaderRoute: typeof QlabAlternativeWindowsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/qlab-alternative-windows-de': {
-      id: '/qlab-alternative-windows-de'
-      path: '/qlab-alternative-windows-de'
-      fullPath: '/qlab-alternative-windows-de'
-      preLoaderRoute: typeof QlabAlternativeWindowsDeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -551,6 +530,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  SlugRoute: SlugRoute,
   AuthRoute: AuthRoute,
   DemoRoute: DemoRoute,
   DownloadRoute: DownloadRoute,
@@ -558,8 +538,6 @@ const rootRouteChildren: RootRouteChildren = {
   MidiPedalGuideRoute: MidiPedalGuideRoute,
   PriserRoute: PriserRoute,
   PrivatlivRoute: PrivatlivRoute,
-  QlabAlternativeWindowsRoute: QlabAlternativeWindowsRoute,
-  QlabAlternativeWindowsDeRoute: QlabAlternativeWindowsDeRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ShowRoute: ShowRoute,
   SupportRoute: SupportRoute,
