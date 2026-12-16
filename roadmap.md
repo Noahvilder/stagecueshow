@@ -74,3 +74,7 @@
 
 - [x] Nyt grønt logo som browser-, Google- og telefonikon; links, billedstørrelser og Google-oplysninger afprøvet i browseren.
 - [ ] Nyt grønt Windows-ikon: app-icon.png er opdateret; ikongenerering og installation afprøves i næste Windows-udgivelse.
+
+- [ ] "Sang" → "Scene" i hele pulten (engelsk "Scene"); showfilens format uændret. Ikke påbegyndt i koden.
+- [ ] Kun engelsk: hjemmeside og pult uden andre sprog og uden sprogvælger; adresser /pricing, /privacy, /terms uden viderestilling; kun 3 engelske søgesider; valutavalg USD/EUR/DKK på prissiden. Ikke påbegyndt i koden (et første forsøg blev rullet tilbage, da credits løb tør).
+- [ ] Egne skærmlayouts gemt i showfilen, som tilpasser sig skærmstørrelsen (foreslået, afventer ejerens ja).
