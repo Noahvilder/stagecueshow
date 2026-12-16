@@ -71,3 +71,6 @@
 
 - [x] Søgning: tre emnesider (QLab til Windows, showstyring til teater, backing track-afspiller) på alle syv sprog med egne adresser, sprogkoblinger, programoplysninger til Google og opdateret sitemap.
 - [ ] Søgning: omtaler og links udefra (AlternativeTo, fora, Open Fixture Library/QLC+-fællesskaber) – kræver ejeren.
+
+- [x] Nyt grønt logo som browser-, Google- og telefonikon; links, billedstørrelser og Google-oplysninger afprøvet i browseren.
+- [ ] Nyt grønt Windows-ikon: app-icon.png er opdateret; ikongenerering og installation afprøves i næste Windows-udgivelse.

@@ -1,3 +1,4 @@
 - Web links open through the std-only `open_url` command (src/open.rs, tested with plain rustc), called by `openExternal` in src/lib/desktop.ts, which maps in-app paths to the public site — no opener plugin or capabilities file.
+- The green play-button artwork in app-icon.png is the shared brand icon: release.yml generates the Windows icons from it, and the public web icons must use the same artwork.
 - Installer languages need a file in nsis/ where Tauri ships none (Danish, Norwegian), written with `${PRODUCTNAME}` instead of handlebars.
 - The local Wi-Fi monitor (src/viewer.html) keeps its own one-line `T` dictionary for all seven languages; src/lib/desktop.test.ts fails on a missing text.
