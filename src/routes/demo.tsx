@@ -25,8 +25,8 @@ function DemoPage() {
   if (ready) return <ShowControl showId={GUEST_SHOW_ID} guest />;
   return <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-foreground">
     <h1 className="text-2xl font-bold">StageCueShow</h1>
-    <p role="status">{failed ? t({ en: "The demo could not be opened. Allow browser storage and try again.", da: "Demoen kunne ikke åbnes. Tillad lagring i browseren, og prøv igen." }) : t({ en: "Opening demo…", da: "Åbner demo…" })}</p>
-    {failed && <Button onClick={() => window.location.reload()}>{t({ en: "Try again", da: "Prøv igen" })}</Button>}
-    <Button variant="ghost" asChild><Link to="/">{t({ en: "Back to home", da: "Tilbage til forsiden" })}</Link></Button>
+    <p role="status">{failed ? "The demo could not be opened. Allow browser storage and try again." : "Opening demo…"}</p>
+    {failed && <Button onClick={() => window.location.reload()}>Try again</Button>}
+    <Button variant="ghost" asChild><Link to="/">Back to home</Link></Button>
   </main>;
 }

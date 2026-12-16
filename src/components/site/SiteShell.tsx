@@ -6,10 +6,10 @@ import { LangProvider, LANGS, LANG_NAMES, useLang, useT, type Lang } from "@/lib
 import { LANDING, SITE_URL, TOPICS } from "@/lib/site/landing";
 
 const NAV = [
-  { to: "/", l: { en: "Product", da: "Produkt", de: "Produkt", fr: "Produit", es: "Producto", sv: "Produkt", no: "Produkt" } },
-  { to: "/priser", l: { en: "Pricing", da: "Priser", de: "Preise", fr: "Tarifs", es: "Precios", sv: "Priser", no: "Priser" } },
-  { to: "/download", l: { en: "Download", da: "Download", de: "Download", fr: "Télécharger", es: "Descargar", sv: "Ladda ner", no: "Last ned" } },
-  { to: "/support", l: { en: "Support", da: "Support", de: "Support", fr: "Support", es: "Soporte", sv: "Support", no: "Support" } },
+  { to: "/", l: "Product" },
+  { to: "/priser", l: "Pricing" },
+  { to: "/download", l: "Download" },
+  { to: "/support", l: "Support" },
 ] as const;
 
 function LangSwitch() {
@@ -48,14 +48,14 @@ function Shell({ children }: { children: ReactNode }) {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 pt-3 pb-2">
           <Link to="/" className="shrink-0 font-mono text-base font-black tracking-wide text-go sm:text-lg sm:tracking-widest">STAGECUESHOW</Link>
           <div className="flex items-center gap-2">
-            <Link to="/konto" className="whitespace-nowrap rounded border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-secondary">{t({ en: "Account", da: "Konto", de: "Konto", fr: "Compte", es: "Cuenta", sv: "Konto", no: "Konto" })}</Link>
-            <Link to="/show" className="whitespace-nowrap rounded bg-go px-3 py-1.5 text-sm font-bold text-go-foreground sm:px-4">{t({ en: "Open show", da: "Åbn show", de: "Show öffnen", fr: "Ouvrir le show", es: "Abrir show", sv: "Öppna show", no: "Åpne show" })}</Link>
+            <Link to="/konto" className="whitespace-nowrap rounded border border-border px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-secondary">Account</Link>
+            <Link to="/show" className="whitespace-nowrap rounded bg-go px-3 py-1.5 text-sm font-bold text-go-foreground sm:px-4">Open show</Link>
           </div>
         </div>
         <div className="mx-auto flex max-w-6xl items-center gap-2 px-4 pb-2">
           <nav className="flex min-w-0 flex-1 gap-1 overflow-x-auto text-sm">
             {NAV.map((n) => (
-              <Link key={n.to} to={n.to} activeOptions={{ exact: true }} className="whitespace-nowrap rounded px-2.5 py-1.5 text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground font-bold" }}>{t(n.l)}</Link>
+              <Link key={n.to} to={n.to} activeOptions={{ exact: true }} className="whitespace-nowrap rounded px-2.5 py-1.5 text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground font-bold" }}>{n.l}</Link>
             ))}
           </nav>
           <LangSwitch />
@@ -65,8 +65,8 @@ function Shell({ children }: { children: ReactNode }) {
       <main>{children}</main>
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4 py-8 text-sm text-muted-foreground">
-          <span>© 2026 StageCueShow · {t({ en: "Show control for Windows", da: "Show control til Windows", de: "Show-Control für Windows", fr: "Show control pour Windows", es: "Control de espectáculos para Windows", sv: "Show control för Windows", no: "Show control for Windows" })} · 🇩🇰 Crafted in Denmark for live performers worldwide</span>
-          <span className="flex flex-wrap justify-center gap-x-4 gap-y-2">{NAV.slice(1).map((n) => <Link key={n.to} to={n.to}>{t(n.l)}</Link>)}<Link to="/privatliv">{t({ en: "Privacy", da: "Privatliv", de: "Datenschutz", fr: "Confidentialité", es: "Privacidad", sv: "Integritet", no: "Personvern" })}</Link><Link to="/support" hash="ticket">{t({ en: "💡 Suggest a change", da: "💡 Foreslå ændring", de: "💡 Vorschlag", fr: "💡 Suggérer une modification", es: "💡 Sugerir un cambio", sv: "💡 Föreslå en ändring", no: "💡 Foreslå en endring" })}</Link>{TOPICS.map((k) => <Link key={k} to="/$slug" params={{ slug: LANDING[k][lang].slug }}>{LANDING[k][lang].label}</Link>)}<Link to="/midi-pedal-guide">MIDI pedal guide</Link><CookieSettingsLink /><Link to="/vilkaar">{t({ en: "Terms", da: "Vilkår", de: "AGB", fr: "Conditions", es: "Términos", sv: "Villkor", no: "Vilkår" })}</Link></span>
+          <span>© 2026 StageCueShow · Show control for Windows · 🇩🇰 Crafted in Denmark for live performers worldwide</span>
+          <span className="flex flex-wrap justify-center gap-x-4 gap-y-2">{NAV.slice(1).map((n) => <Link key={n.to} to={n.to}>{n.l}</Link>)}<Link to="/privatliv">Privacy</Link><Link to="/support" hash="ticket">💡 Suggest a change</Link>{TOPICS.map((k) => <Link key={k} to="/$slug" params={{ slug: LANDING[k][lang].slug }}>{LANDING[k][lang].label}</Link>)}<Link to="/midi-pedal-guide">MIDI pedal guide</Link><CookieSettingsLink /><Link to="/vilkaar">Terms</Link></span>
         </div>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pb-6 text-xs text-muted-foreground"><img src="/asio-compatible.svg" alt="ASIO compatible" className="h-6 w-auto" /><span>ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries.</span></div>
       </footer>
