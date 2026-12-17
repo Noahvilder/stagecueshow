@@ -67,7 +67,7 @@
   <Web_Info>
     <Application_URLs>
       <Application_Info_URL>https://stagecueshow.com</Application_Info_URL>
-      <Application_Order_URL>https://stagecueshow.com/priser</Application_Order_URL>
+      <Application_Order_URL>https://stagecueshow.com/pricing</Application_Order_URL>
       <Application_Screenshot_URL>https://stagecueshow.com/icon-512.png</Application_Screenshot_URL>
       <Application_Icon_URL>https://stagecueshow.com/icon-512.png</Application_Icon_URL>
       <Application_XML_File_URL>https://stagecueshow.com/pad_file.xml</Application_XML_File_URL>
@@ -79,6 +79,6 @@
   </Web_Info>
   <Permissions>
     <Distribution_Permissions>Free to distribute via software download sites with a link to https://stagecueshow.com.</Distribution_Permissions>
-    <EULA>See https://stagecueshow.com/vilkaar</EULA>
+    <EULA>See https://stagecueshow.com/terms</EULA>
   </Permissions>
 </XML_DIZ_INFO>

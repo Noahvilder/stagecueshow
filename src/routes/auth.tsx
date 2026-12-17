@@ -76,7 +76,7 @@ function AuthPage() {
         {mode === "up" && (
           <label className="flex items-start gap-2 text-sm">
             <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-1" />
-            <span>{tr("Jeg accepterer")} <a href="/vilkaar" target="_blank" className="underline">{tr("vilkårene")}</a> {tr("og")} <a href="/privatliv" target="_blank" className="underline">{tr("privatlivspolitikken")}</a>.</span>
+            <span>{tr("Jeg accepterer")} <a href="/terms" target="_blank" className="underline">{tr("vilkårene")}</a> {tr("og")} <a href="/privacy" target="_blank" className="underline">{tr("privatlivspolitikken")}</a>.</span>
           </label>
         )}
         <button disabled={busy || (mode === "up" && !agree)} className="h-12 rounded-lg bg-go text-lg font-black text-go-foreground disabled:opacity-40">{mode === "in" ? tr("Log ind") : mode === "up" ? tr("Opret konto") : tr("Send nulstillingslink")}</button>

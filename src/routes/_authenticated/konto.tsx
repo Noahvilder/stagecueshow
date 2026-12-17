@@ -86,7 +86,7 @@ function DeleteAccount() {
     <section>
       <h2 className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Konto og data")}</h2>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-4 text-sm">
-        <span>{tr("Læs")} <a href="/privatliv" className="underline">{tr("privatlivspolitikken")}</a>{tr(". Lydfiler ligger kun på din computer.")}</span>
+        <span>{tr("Læs")} <a href="/privacy" className="underline">{tr("privatlivspolitikken")}</a>{tr(". Lydfiler ligger kun på din computer.")}</span>
         <button onClick={run} disabled={busy} className="rounded bg-destructive px-3 py-2 font-bold text-destructive-foreground disabled:opacity-50">{tr("Slet min konto")}</button>
       </div>
     </section>

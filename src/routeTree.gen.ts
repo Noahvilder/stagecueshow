@@ -17,12 +17,12 @@ import { Route as DemoRouteImport } from './routes/demo'
 import { Route as DownloadRouteImport } from './routes/download'
 import { Route as IndexDothtmlRouteImport } from './routes/index[.]html'
 import { Route as MidiPedalGuideRouteImport } from './routes/midi-pedal-guide'
-import { Route as PriserRouteImport } from './routes/priser'
-import { Route as PrivatlivRouteImport } from './routes/privatliv'
+import { Route as PricingRouteImport } from './routes/pricing'
+import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ShowRouteImport } from './routes/show'
 import { Route as SupportRouteImport } from './routes/support'
-import { Route as VilkaarRouteImport } from './routes/vilkaar'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as AuthenticatedHubRouteImport } from './routes/_authenticated/hub'
 import { Route as AuthenticatedKontoRouteImport } from './routes/_authenticated/konto'
 import { Route as AuthenticatedRemoteRouteImport } from './routes/_authenticated/remote'
@@ -73,14 +73,14 @@ const MidiPedalGuideRoute = MidiPedalGuideRouteImport.update({
   path: '/midi-pedal-guide',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PriserRoute = PriserRouteImport.update({
-  id: '/priser',
-  path: '/priser',
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
-const PrivatlivRoute = PrivatlivRouteImport.update({
-  id: '/privatliv',
-  path: '/privatliv',
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
@@ -98,9 +98,9 @@ const SupportRoute = SupportRouteImport.update({
   path: '/support',
   getParentRoute: () => rootRouteImport,
 } as any)
-const VilkaarRoute = VilkaarRouteImport.update({
-  id: '/vilkaar',
-  path: '/vilkaar',
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedHubRoute = AuthenticatedHubRouteImport.update({
@@ -164,12 +164,12 @@ export interface FileRoutesByFullPath {
   '/download': typeof DownloadRoute
   '/index.html': typeof IndexDothtmlRoute
   '/midi-pedal-guide': typeof MidiPedalGuideRoute
-  '/priser': typeof PriserRoute
-  '/privatliv': typeof PrivatlivRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/show': typeof ShowRoute
   '/support': typeof SupportRoute
-  '/vilkaar': typeof VilkaarRoute
+  '/terms': typeof TermsRoute
   '/hub': typeof AuthenticatedHubRoute
   '/konto': typeof AuthenticatedKontoRoute
   '/remote': typeof AuthenticatedRemoteRoute
@@ -189,12 +189,12 @@ export interface FileRoutesByTo {
   '/download': typeof DownloadRoute
   '/index.html': typeof IndexDothtmlRoute
   '/midi-pedal-guide': typeof MidiPedalGuideRoute
-  '/priser': typeof PriserRoute
-  '/privatliv': typeof PrivatlivRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/show': typeof ShowRoute
   '/support': typeof SupportRoute
-  '/vilkaar': typeof VilkaarRoute
+  '/terms': typeof TermsRoute
   '/hub': typeof AuthenticatedHubRoute
   '/konto': typeof AuthenticatedKontoRoute
   '/remote': typeof AuthenticatedRemoteRoute
@@ -216,12 +216,12 @@ export interface FileRoutesById {
   '/download': typeof DownloadRoute
   '/index.html': typeof IndexDothtmlRoute
   '/midi-pedal-guide': typeof MidiPedalGuideRoute
-  '/priser': typeof PriserRoute
-  '/privatliv': typeof PrivatlivRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
   '/reset-password': typeof ResetPasswordRoute
   '/show': typeof ShowRoute
   '/support': typeof SupportRoute
-  '/vilkaar': typeof VilkaarRoute
+  '/terms': typeof TermsRoute
   '/_authenticated/hub': typeof AuthenticatedHubRoute
   '/_authenticated/konto': typeof AuthenticatedKontoRoute
   '/_authenticated/remote': typeof AuthenticatedRemoteRoute
@@ -243,12 +243,12 @@ export interface FileRouteTypes {
     | '/download'
     | '/index.html'
     | '/midi-pedal-guide'
-    | '/priser'
-    | '/privatliv'
+    | '/pricing'
+    | '/privacy'
     | '/reset-password'
     | '/show'
     | '/support'
-    | '/vilkaar'
+    | '/terms'
     | '/hub'
     | '/konto'
     | '/remote'
@@ -268,12 +268,12 @@ export interface FileRouteTypes {
     | '/download'
     | '/index.html'
     | '/midi-pedal-guide'
-    | '/priser'
-    | '/privatliv'
+    | '/pricing'
+    | '/privacy'
     | '/reset-password'
     | '/show'
     | '/support'
-    | '/vilkaar'
+    | '/terms'
     | '/hub'
     | '/konto'
     | '/remote'
@@ -294,12 +294,12 @@ export interface FileRouteTypes {
     | '/download'
     | '/index.html'
     | '/midi-pedal-guide'
-    | '/priser'
-    | '/privatliv'
+    | '/pricing'
+    | '/privacy'
     | '/reset-password'
     | '/show'
     | '/support'
-    | '/vilkaar'
+    | '/terms'
     | '/_authenticated/hub'
     | '/_authenticated/konto'
     | '/_authenticated/remote'
@@ -321,12 +321,12 @@ export interface RootRouteChildren {
   DownloadRoute: typeof DownloadRoute
   IndexDothtmlRoute: typeof IndexDothtmlRoute
   MidiPedalGuideRoute: typeof MidiPedalGuideRoute
-  PriserRoute: typeof PriserRoute
-  PrivatlivRoute: typeof PrivatlivRoute
+  PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   ShowRoute: typeof ShowRoute
   SupportRoute: typeof SupportRoute
-  VilkaarRoute: typeof VilkaarRoute
+  TermsRoute: typeof TermsRoute
   HubIndexDothtmlRoute: typeof HubIndexDothtmlRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
   LovableEmailAuthPreviewRoute: typeof LovableEmailAuthPreviewRoute
@@ -391,18 +391,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MidiPedalGuideRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/priser': {
-      id: '/priser'
-      path: '/priser'
-      fullPath: '/priser'
-      preLoaderRoute: typeof PriserRouteImport
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/privatliv': {
-      id: '/privatliv'
-      path: '/privatliv'
-      fullPath: '/privatliv'
-      preLoaderRoute: typeof PrivatlivRouteImport
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -426,11 +426,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SupportRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/vilkaar': {
-      id: '/vilkaar'
-      path: '/vilkaar'
-      fullPath: '/vilkaar'
-      preLoaderRoute: typeof VilkaarRouteImport
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/hub': {
@@ -536,12 +536,12 @@ const rootRouteChildren: RootRouteChildren = {
   DownloadRoute: DownloadRoute,
   IndexDothtmlRoute: IndexDothtmlRoute,
   MidiPedalGuideRoute: MidiPedalGuideRoute,
-  PriserRoute: PriserRoute,
-  PrivatlivRoute: PrivatlivRoute,
+  PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   ShowRoute: ShowRoute,
   SupportRoute: SupportRoute,
-  VilkaarRoute: VilkaarRoute,
+  TermsRoute: TermsRoute,
   HubIndexDothtmlRoute: HubIndexDothtmlRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
   LovableEmailAuthPreviewRoute: LovableEmailAuthPreviewRoute,

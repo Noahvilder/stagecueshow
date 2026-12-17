@@ -9,7 +9,7 @@ describe("diagnose", () => {
     expect(x.action).toBe("settings");
     expect(x.what).toContain("MIDI 1");
   });
-  it("names the missing hardware in Danish", () => {
-    expect(diagShort({ code: "midiOutGone", slot: "MIDI 2", hw: "USB MIDI" }, "da")).toBe("MIDI-udgang mangler: MIDI 2 – USB MIDI");
+  it("names the missing hardware", () => {
+    expect(diagShort({ code: "midiOutGone", slot: "MIDI 2", hw: "USB MIDI" })).toContain("MIDI 2 – USB MIDI");
   });
 });

@@ -1,29 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
-import { Globe, Moon, Sun } from "lucide-react";
+import { Moon, Sun } from "lucide-react";
 import { ConsentBanner, CookieSettingsLink } from "@/components/site/ConsentBanner";
-import { LangProvider, LANGS, LANG_NAMES, useLang, useT, type Lang } from "@/lib/site/i18n";
 import { LANDING, SITE_URL, TOPICS } from "@/lib/site/landing";
 
 const NAV = [
   { to: "/", l: "Product" },
-  { to: "/priser", l: "Pricing" },
+  { to: "/pricing", l: "Pricing" },
   { to: "/download", l: "Download" },
   { to: "/support", l: "Support" },
 ] as const;
-
-function LangSwitch() {
-  const { lang, setLang } = useLang();
-  return (
-    <label className="relative flex items-center rounded border border-border p-1.5 text-muted-foreground hover:text-foreground" title="Language">
-      <Globe className="h-4 w-4" />
-      <select aria-label="Language" value={lang} onChange={(e) => setLang(e.target.value as Lang)}
-        className="absolute inset-0 cursor-pointer bg-background text-foreground opacity-0">
-        {LANGS.map((l) => <option key={l} value={l} className="bg-background text-foreground">{LANG_NAMES[l]}</option>)}
-      </select>
-    </label>
-  );
-}
 
 const THEME_KEY = "stagecue.theme";
 function ThemeToggle() {
@@ -40,8 +26,6 @@ function ThemeToggle() {
 }
 
 function Shell({ children }: { children: ReactNode }) {
-  const t = useT();
-  const { lang } = useLang();
   return (
     <div className="min-h-screen overflow-x-clip bg-background text-foreground">
       <header className="sticky top-0 z-30 border-b border-border bg-background/90 backdrop-blur">
@@ -58,7 +42,6 @@ function Shell({ children }: { children: ReactNode }) {
               <Link key={n.to} to={n.to} activeOptions={{ exact: true }} className="whitespace-nowrap rounded px-2.5 py-1.5 text-muted-foreground hover:text-foreground" activeProps={{ className: "text-foreground font-bold" }}>{n.l}</Link>
             ))}
           </nav>
-          <LangSwitch />
           <ThemeToggle />
         </div>
       </header>
@@ -66,7 +49,7 @@ function Shell({ children }: { children: ReactNode }) {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4 py-8 text-sm text-muted-foreground">
           <span>© 2026 StageCueShow · Show control for Windows · 🇩🇰 Crafted in Denmark for live performers worldwide</span>
-          <span className="flex flex-wrap justify-center gap-x-4 gap-y-2">{NAV.slice(1).map((n) => <Link key={n.to} to={n.to}>{n.l}</Link>)}<Link to="/privatliv">Privacy</Link><Link to="/support" hash="ticket">💡 Suggest a change</Link>{TOPICS.map((k) => <Link key={k} to="/$slug" params={{ slug: LANDING[k][lang].slug }}>{LANDING[k][lang].label}</Link>)}<Link to="/midi-pedal-guide">MIDI pedal guide</Link><CookieSettingsLink /><Link to="/vilkaar">Terms</Link></span>
+          <span className="flex flex-wrap justify-center gap-x-4 gap-y-2">{NAV.slice(1).map((n) => <Link key={n.to} to={n.to}>{n.l}</Link>)}<Link to="/privacy">Privacy</Link><Link to="/support" hash="ticket">Contact us</Link>{TOPICS.map((k) => <Link key={k} to="/$slug" params={{ slug: LANDING[k].en.slug }}>{LANDING[k].en.label}</Link>)}<Link to="/midi-pedal-guide">MIDI pedal guide</Link><CookieSettingsLink /><Link to="/vilkaar">Terms</Link></span>
         </div>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pb-6 text-xs text-muted-foreground"><img src="/asio-compatible.svg" alt="ASIO compatible" className="h-6 w-auto" /><span>ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries.</span></div>
       </footer>
@@ -75,12 +58,11 @@ function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-/** `lang` pins the page to the language of its own address; `onLang` then handles the language picker. */
-export function SiteShell({ children, lang, onLang }: { children: ReactNode; lang?: Lang; onLang?: (l: Lang) => void }) {
-  return <LangProvider fixed={lang} onPick={onLang}><Shell>{children}</Shell></LangProvider>;
+export function SiteShell({ children }: { children: ReactNode }) {
+  return <Shell>{children}</Shell>;
 }
 
-/** Head tags for a public page; `path` is the page's own path ("/" or "/priser") and becomes its canonical URL. */
+/** Head tags for a public page; `path` is the page's own path ("/" or "/pricing") and becomes its canonical URL. */
 export function meta(title: string, description: string, path: string) {
   const url = path === "/" ? `${SITE_URL}/` : `${SITE_URL}${path}`;
   return {

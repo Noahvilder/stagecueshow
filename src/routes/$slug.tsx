@@ -1,10 +1,10 @@
-import { createFileRoute, Link, notFound, useNavigate, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
+import { createFileRoute, Link, notFound, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import { LandingPage } from "@/components/site/LandingPage";
 import { SiteShell } from "@/components/site/SiteShell";
 import { useTrSite } from "@/lib/show/appI18n";
-import { findLanding, LANDING, landingHead } from "@/lib/site/landing";
+import { findLanding, landingHead } from "@/lib/site/landing";
 
-// Search landing pages: each topic has one address per language (src/lib/site/landing.ts).
+// Search landing pages: each topic has one English address (src/lib/site/landing.ts).
 export const Route = createFileRoute("/$slug")({
   loader: ({ params }) => {
     const hit = findLanding(params.slug);
@@ -13,7 +13,7 @@ export const Route = createFileRoute("/$slug")({
   },
   head: ({ loaderData }) =>
     loaderData
-      ? landingHead(loaderData.topic, loaderData.lang)
+      ? landingHead(loaderData.topic)
       : { meta: [{ title: "StageCueShow" }, { name: "robots", content: "noindex" }] },
   component: Page,
   notFoundComponent: Missing,
@@ -21,13 +21,8 @@ export const Route = createFileRoute("/$slug")({
 });
 
 function Page() {
-  const { topic, lang } = Route.useLoaderData();
-  const navigate = useNavigate();
-  return (
-    <SiteShell lang={lang} onLang={(l) => void navigate({ to: "/$slug", params: { slug: LANDING[topic][l].slug } })}>
-      <LandingPage topic={topic} lang={lang} />
-    </SiteShell>
-  );
+  const { topic } = Route.useLoaderData();
+  return <SiteShell><LandingPage topic={topic} /></SiteShell>;
 }
 
 function Missing() {

@@ -5,7 +5,7 @@ export type DiagCode = "midiInGone" | "midiOutUnassigned" | "midiOutGone" | "aud
 export type Diag = { code: DiagCode; slot: string; hw?: string; cues?: string[] | undefined };
 export type DiagAction = "settings" | "rescanMidi" | "rescanAudio";
 
-type Txt = Record<Lang, string>;
+type Txt = string;
 type Entry = { short: Txt; what: Txt; impact: Txt; fix: Txt; action: DiagAction };
 
 const E: Record<DiagCode, Entry> = {
@@ -52,9 +52,9 @@ const UI: Record<string, Txt> = {
 };
 
 const fill = (s: string, d: Diag) => s.replaceAll("{slot}", d.slot).replaceAll("{hw}", d.hw ?? d.slot);
-export const diagUi = (k: keyof typeof UI, l: Lang) => UI[k]![l];
-export const diagShort = (d: Diag, l: Lang) => `${E[d.code].short[l]}: ${d.slot}${d.hw && d.code !== "midiInGone" ? ` – ${d.hw}` : ""}`;
-export function explain(d: Diag, l: Lang) {
+export const diagUi = (k: keyof typeof UI, _l?: Lang) => UI[k]!;
+export const diagShort = (d: Diag, _l?: Lang) => `${E[d.code].short}: ${d.slot}${d.hw && d.code !== "midiInGone" ? ` – ${d.hw}` : ""}`;
+export function explain(d: Diag, _l?: Lang) {
   const e = E[d.code];
-  return { what: fill(e.what[l], d), impact: fill(e.impact[l], d), fix: fill(e.fix[l], d), action: e.action };
+  return { what: fill(e.what, d), impact: fill(e.impact, d), fix: fill(e.fix, d), action: e.action };
 }

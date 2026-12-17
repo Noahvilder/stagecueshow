@@ -43,7 +43,7 @@ import { hasPro, type ProFeature } from "@/lib/show/plan";
 import { SHORTCUT_LABEL, assign, comboOf, findAction, loadShortcuts, prettyCombo, saveShortcuts, DEFAULT_SHORTCUTS, type ShortcutAction, type ShortcutMap } from "@/lib/show/shortcuts";
 import { MidiMonitor, type MidiLogRow } from "./MidiMonitor";
 import { trackFeature } from "@/lib/track";
-import { setAppLang, useAppLang, trApp, useTrApp, type TrFn, tn, loc } from "@/lib/show/appI18n";
+import { useAppLang, trApp, useTrApp, type TrFn, tn, loc } from "@/lib/show/appI18n";
 import { diagShort, diagUi, explain, type Diag } from "@/lib/show/diagnose";
 import { HelpTips } from "@/components/show/HelpTips";
 import { WelcomeGuide } from "@/components/show/WelcomeGuide";
@@ -51,7 +51,6 @@ import { numberOrderIssues, numberOrderKey, preflight, type PreflightIssue } fro
 import { newTx, pushTx, type TxCursor, type TxEvent, type TxLog } from "@/lib/show/failover";
 import { ASIO_PRESETS, asioHealth, asioStatus, isAsio, savedAsioLatency, type AsioStatus } from "@/lib/show/asio";
 import { isDesktop, isOffline, openExternal } from "@/lib/desktop";
-import { LANGS, LANG_NAMES } from "@/lib/site/i18n";
 import { PEDAL_LABEL, matchPedal, midiInLabel, parseMidiIn, type MidiIn, type PedalAction, type PedalMap } from "@/lib/show/pedal";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -871,12 +870,11 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           "sep",
           { label: backup ? tr("🛡️ Stop Hot-Standby (bliv master)") : tr("🛡️ Kør som Hot-Standby backup-PC (Pro)…"), disabled: guest, onClick: () => { if (backup) setBackup(false); else if (needPro("hotStandby")) setBackup(true); } },
         ] },
-        { label: tr("Sprog"), items: LANGS.map((l) => ({ label: `🌐 ${LANG_NAMES[l]}`, checked: lang === l, onClick: () => { trackFeature(`lang.${l}`); setAppLang(l); } })) },
         { label: tr("Hjælp"), items: [
           { label: tr("⌨️ Tastaturgenveje"), keys: "Ctrl+K", onClick: () => setKeysOpen(true) },
           { label: tr("💡 Foreslå ændring / fejl"), onClick: () => openExternal("/support#ticket") },
           { label: tr("Support"), onClick: () => openExternal("/support") },
-          { label: tr("Vilkår"), onClick: () => openExternal("/vilkaar") },
+          { label: tr("Vilkår"), onClick: () => openExternal("/terms") },
           "sep",
           { label: tr("Om StageCueShow"), onClick: () => alert(tr("StageCueShow — Show control til Windows\n\n🇩🇰 Crafted in Denmark for live performers worldwide\n\nTredjeparts-teknologi:\n• ASIO Technology by Steinberg Media Technologies GmbH.\n  ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries.\n• Tauri, cpal, PeerJS, Web Audio API (open source)\n\n© 2026 StageCueShow")) },
         ] },
@@ -906,7 +904,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         {frOpen && <FindReplace show={show} outputs={outputs} midiPorts={midiPorts} onApply={(n) => setShow(n)} onGo={(id) => { setFrOpen(false); goToCue(id); }} onClose={() => setFrOpen(false)} />}
         {keysOpen && <ShortcutManager map={shortcuts} onChange={(m) => { setShortcuts(m); saveShortcuts(m); }} onClose={() => setKeysOpen(false)} />}
         {proAsk && <ProDialog feature={proAsk} onClose={() => setProAsk(null)} />}
-        {!guest && !plan.loading && plan.tier !== "pro" && <a href="/priser" target="_blank" rel="noreferrer" title={tr("Opgrader til Pro")} className={`rounded px-2 py-1 text-xs font-bold ${plan.tier === "trial" ? "bg-standby/20 text-standby" : "bg-secondary text-muted-foreground"}`}>{plan.tier === "trial" ? tr(`PRO-prøve: ${plan.trialDaysLeft} dage`) : tr("FREE · Opgrader")}</a>}
+        {!guest && !plan.loading && plan.tier !== "pro" && <a href="/pricing" target="_blank" rel="noreferrer" title={tr("Opgrader til Pro")} className={`rounded px-2 py-1 text-xs font-bold ${plan.tier === "trial" ? "bg-standby/20 text-standby" : "bg-secondary text-muted-foreground"}`}>{plan.tier === "trial" ? tr(`PRO-prøve: ${plan.trialDaysLeft} dage`) : tr("FREE · Opgrader")}</a>}
         <input ref={fileRef} type="file" accept=".stagecue,.json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void importShow(f); }} />
       </header>
 
@@ -1928,7 +1926,6 @@ function Settings(props: {
         </div>
 
         {tab === "general" && <>
-        <Section title={tr("Sprog")}><label className="flex items-center gap-3 text-sm">🌐 {tr("Sprog")}<select aria-label={tr("Sprog")} className={inputCls} value={lang} onChange={(e) => { const value = LANGS.find((l) => l === e.target.value); if (value) setAppLang(value); }}>{LANGS.map((l) => <option key={l} value={l}>{LANG_NAMES[l]}</option>)}</select></label></Section>
         <Section title={tr("Gem automatisk til fil")}>
           <label className="flex items-center gap-2 text-sm">{tr("Gem hvert")}
             <input type="number" min={0} max={999} className="w-20 rounded border border-border bg-background px-2 py-1 text-sm" value={props.autoSaveMin} onChange={(e) => props.setAutoSaveMin(Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))))} />
@@ -1937,7 +1934,7 @@ function Settings(props: {
         </Section>
         <Section title={tr("☁️ Sky-backup (Pro)")}>
           {props.guest ? <p className="text-sm text-muted-foreground">{tr("Gæst · gemt i denne fane")}</p> : props.pro ? <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={sync} onChange={(e) => { setCloudSync(e.target.checked); setSync(e.target.checked); }} />{tr("Gem også en kopi i skyen, så showet kan åbnes på andre computere")}</label>
-            : <p className="text-sm text-muted-foreground">{tr("Sky-backup kræver Pro. Shows gemmes altid lokalt på denne computer.")} <a href="/priser" target="_blank" rel="noreferrer" className="font-semibold text-standby underline">{tr("Opgrader")}</a></p>}
+            : <p className="text-sm text-muted-foreground">{tr("Sky-backup kræver Pro. Shows gemmes altid lokalt på denne computer.")} <a href="/pricing" target="_blank" rel="noreferrer" className="font-semibold text-standby underline">{tr("Opgrader")}</a></p>}
         </Section>
         <Section title={tr("Panic")}>
           <Field label={tr("Nød-fade tid (s, 0 = øjeblikkelig)")}><Num value={show.panicFade} onChange={(n) => setShow({ ...show, panicFade: Math.max(0, n) })} /></Field>

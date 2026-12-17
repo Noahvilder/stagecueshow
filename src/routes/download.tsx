@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteShell, meta } from "@/components/site/SiteShell";
-import { useT } from "@/lib/site/i18n";
 import { trackConversion } from "@/lib/site/ads";
 import { getLatestRelease } from "@/lib/site/release.functions";
 import { FALLBACK_RELEASE } from "@/lib/site/release";
@@ -13,7 +12,6 @@ export const Route = createFileRoute("/download")({
 });
 
 function Download() {
-  const t = useT();
   const latest = Route.useLoaderData() ?? null;
   const file = latest ?? FALLBACK_RELEASE;
   return (

@@ -1,14 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { meta } from "@/components/site/SiteShell";
-import { LangProvider, useT } from "@/lib/site/i18n";
 
 export const Route = createFileRoute("/show")({
   head: () => meta("Open show – StageCueShow", "Choose your role: console for technicians or stage monitor for musicians and singers.", "/show"),
-  component: () => <LangProvider><ShowPicker /></LangProvider>,
+  component: ShowPicker,
 });
 
 function ShowPicker() {
-  const t = useT();
   const card = "flex flex-col gap-2 rounded-2xl border-2 border-border bg-card p-6 text-left transition hover:border-go";
   return (
     <div className="min-h-screen bg-background p-4 text-foreground sm:p-8">

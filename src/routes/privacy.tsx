@@ -4,8 +4,8 @@ import { SiteShell, meta } from "@/components/site/SiteShell";
 
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="pt-4 text-xl font-bold">{children}</h2>;
 
-export const Route = createFileRoute("/privatliv")({
-  head: () => meta("Privatlivspolitik – StageCueShow", "Hvilke data StageCueShow gemmer, hvorfor, hvem der modtager dem, og hvordan du får dem slettet (GDPR).", "/privatliv"),
+export const Route = createFileRoute("/privacy")({
+  head: () => meta("Privacy policy – StageCueShow", "What data StageCueShow stores, why, who receives it, and how to have it deleted (GDPR).", "/privacy"),
   component: Page,
 });
 

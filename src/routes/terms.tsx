@@ -4,8 +4,8 @@ import { SiteShell, meta } from "@/components/site/SiteShell";
 
 const H = ({ children }: { children: React.ReactNode }) => <h2 className="pt-4 text-xl font-bold">{children}</h2>;
 
-export const Route = createFileRoute("/vilkaar")({
-  head: () => meta("Vilkår og licensaftale – StageCueShow", "Brugervilkår, licensaftale (EULA), priser, refusion, invitationer, redundans og ansvarsbegrænsning for StageCueShow.", "/vilkaar"),
+export const Route = createFileRoute("/terms")({
+  head: () => meta("Terms and license agreement – StageCueShow", "Terms of use, license agreement (EULA), prices, refunds, invitations, redundancy and limitation of liability for StageCueShow.", "/terms"),
   component: Page,
 });
 

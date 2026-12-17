@@ -75,7 +75,7 @@ export function wavBlob(samples: Float32Array, rate = DEMO_RATE): Blob {
 }
 
 /** The demo cue list. `files` maps each demo sound to its stored audio id. */
-export function demoShow(files: Record<DemoTone, string>, lang = "da"): Show {
+export function demoShow(files: Record<DemoTone, string>, lang = "en"): Show {
   const t = (k: keyof typeof TEXT) => TEXT[k][lang === "da" ? 0 : 1];
   const audio = (tone: DemoTone, name: string, p: Partial<AudioCue>): AudioCue =>
     ({ ...(newCue("audio") as AudioCue), name, fileId: files[tone], fileName: FILES[tone], ...p });
@@ -98,7 +98,7 @@ export function demoShow(files: Record<DemoTone, string>, lang = "da"): Show {
 }
 
 /** Renders the demo sounds, stores them on this device and returns the finished show. */
-export async function createDemoShow(put: (id: string, blob: Blob) => Promise<void>, lang = "da"): Promise<Show> {
+export async function createDemoShow(put: (id: string, blob: Blob) => Promise<void>, lang = "en"): Promise<Show> {
   const files = { music: uid(), bell: uid(), finale: uid() } satisfies Record<DemoTone, string>;
   for (const t of Object.keys(files) as DemoTone[]) await put(files[t], wavBlob(renderTone(t)));
   return demoShow(files, lang);

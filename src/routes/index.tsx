@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState, type ReactNode } from "react";
 import { SiteShell, meta } from "@/components/site/SiteShell";
-import { PRICES, useLang, useT } from "@/lib/site/i18n";
+import { PRICES, useCurrency } from "@/lib/site/i18n";
 import { softwareLd } from "@/lib/site/landing";
 
 const TITLE = "StageCueShow – Show control software for Windows";
@@ -12,7 +12,7 @@ export const Route = createFileRoute("/")({
   component: Landing,
 });
 
-type L = { en: string; da: string; de: string; fr?: string; es?: string; sv?: string; no?: string };
+type L = string;
 
 const ENGINE: { k: string; t: L; d: L }[] = [
   { k: "EASY", t: "Clear from day one", d: "Simple layout for beginners, advanced tools when you need them. Search every function and get help on every button." },
@@ -71,7 +71,6 @@ const ALL_FEATURES: { g: L; items: L[] }[] = [
 ];
 
 function AllFeatures() {
-  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <section id="funktioner" className="mx-auto max-w-6xl scroll-mt-20 px-4 py-20">
@@ -79,9 +78,9 @@ function AllFeatures() {
       <div className="relative mt-8 rounded-2xl border border-border bg-card">
         <div className={"grid gap-8 overflow-hidden p-6 transition-[max-height] duration-500 sm:grid-cols-2 lg:grid-cols-4 " + (open ? "max-h-[2000px]" : "max-h-48")}>
           {ALL_FEATURES.map((f) => (
-            <div key={f.g.en}>
+            <div key={f.g}>
               <h3 className="mb-3 font-mono text-xs font-bold uppercase tracking-widest text-go">{f.g}</h3>
-              <ul className="space-y-1.5 text-sm">{f.items.map((i) => <li key={i.en}>✓ {i}</li>)}</ul>
+              <ul className="space-y-1.5 text-sm">{f.items.map((i) => <li key={i}>✓ {i}</li>)}</ul>
             </div>
           ))}
         </div>
@@ -99,7 +98,6 @@ function AllFeatures() {
 const BENEFITS = [ENGINE[0]!, ARENA[0]!, ARENA[2]!];
 
 function Benefits() {
-  const t = useT();
   return (
     <section className="border-y border-border bg-card/40">
       <div className="mx-auto grid max-w-6xl gap-6 px-4 py-20 md:grid-cols-3">
@@ -151,14 +149,13 @@ const TABS: { l: L; render: () => ReactNode }[] = [
 ];
 
 function Tour() {
-  const t = useT();
   const [i, setI] = useState(1);
   return (
     <section className="mx-auto max-w-6xl px-4 py-20">
       <h2 className="text-3xl font-black">Take a look</h2>
       <div className="mt-6 flex flex-wrap gap-2">
         {TABS.map((tab, j) => (
-          <button key={tab.l.en} onClick={() => setI(j)} className={`rounded-full px-4 py-2 text-sm font-bold ${i === j ? "bg-foreground text-background" : "border border-border text-muted-foreground"}`}>{tab.l}</button>
+          <button key={tab.l} onClick={() => setI(j)} className={`rounded-full px-4 py-2 text-sm font-bold ${i === j ? "bg-foreground text-background" : "border border-border text-muted-foreground"}`}>{tab.l}</button>
         ))}
       </div>
       <div className="mt-8">{TABS[i]!.render()}</div>
@@ -175,7 +172,6 @@ const REDUNDANCY: { k: string; t: L; d: L; pro?: boolean }[] = [
 ];
 
 function Redundancy() {
-  const t = useT();
   return (
     <section className="mx-auto max-w-6xl px-4 py-20">
       <p className="mb-3 font-mono text-xs font-bold uppercase tracking-[0.3em] text-go">Redundancy</p>
@@ -199,8 +195,7 @@ function Landing() {
 }
 
 function LandingBody() {
-  const t = useT();
-  const { lang } = useLang();
+  const [cur] = useCurrency();
   const rows: [L, string, string, string][] = [
     ['Runs on Windows', '✅', '❌ Mac only', '✅'],
     ['Modern & actively developed', '✅', '✅', '❌'],
@@ -217,7 +212,7 @@ function LandingBody() {
     ['Pre-flight show check', '✅', '❌', '❌'],
     ['Two-PC hot-standby', '✅ Pro', '➖ 2 licenses', '❌'],
     ['7 languages', '✅', '❌', '❌'],
-    ['Price', `Free / ${PRICES[lang].monthly}`, 'From $399 / licence · bundle $999 · Mac required', 'Free (donationware)'],
+    ['Price', `Free / ${PRICES[cur].monthly}`, 'From $399 / licence · bundle $999 · Mac required', 'Free (donationware)'],
   ];
   return (
     <>
@@ -249,7 +244,7 @@ function LandingBody() {
                 "Add your audio",
                 "Arrange your cues",
                 "Press GO to rehearse",
-              ].map((step, i) => <li key={step.en} className="border-t border-border pt-3"><span className="block font-mono text-sm font-bold text-go">0{i + 1}</span><span className="mt-1 block font-semibold">{step}</span></li>)}
+              ].map((step, i) => <li key={step} className="border-t border-border pt-3"><span className="block font-mono text-sm font-bold text-go">0{i + 1}</span><span className="mt-1 block font-semibold">{step}</span></li>)}
             </ol>
             <Link to="/demo" className="mt-6 inline-block rounded-lg border border-border px-4 py-2 font-bold hover:bg-secondary">Explore the demo — no account needed</Link>
           </div>
@@ -269,7 +264,7 @@ function LandingBody() {
             <thead className="text-sm uppercase tracking-wider text-muted-foreground"><tr><th className="py-2"></th><th>StageCueShow</th><th>QLab</th><th>Multiplay</th></tr></thead>
             <tbody className="divide-y divide-border">
               {rows.map((r) => (
-                <tr key={r[0].en}><td className="py-3 font-semibold">{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>
+                <tr key={r[0]}><td className="py-3 font-semibold">{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td>{r[3]}</td></tr>
               ))}
             </tbody>
           </table>
@@ -282,7 +277,7 @@ function LandingBody() {
         <div className="rounded-2xl border-2 border-go p-10 text-center">
           <h2 className="text-3xl font-black">Ready for your next show?</h2>
           <p className="mt-3 text-muted-foreground">Start free. Try every Pro feature for 7 days. Stage monitors are always free.</p>
-          <Link to="/priser" className="mt-6 inline-block rounded-lg bg-go px-6 py-3 font-black text-go-foreground">See pricing</Link>
+          <Link to="/pricing" className="mt-6 inline-block rounded-lg bg-go px-6 py-3 font-black text-go-foreground">See pricing</Link>
         </div>
       </section>
     </>

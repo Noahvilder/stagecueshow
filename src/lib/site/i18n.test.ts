@@ -1,14 +1,15 @@
 import { describe, it, expect } from "vitest";
-import { detectLang, PRICES } from "./i18n";
-describe("i18n", () => {
-  it("detects supported languages, falls back to en", () => {
-    expect(detectLang("da-DK")).toBe("da");
-    expect(detectLang("de-AT")).toBe("de");
-    expect(detectLang("fr-FR")).toBe("fr");
-    expect(detectLang("nb-NO")).toBe("no");
-    expect(detectLang("ja-JP")).toBe("en");
+import { guessCurrency, LANGS, PRICES } from "./i18n";
+describe("site language and currency", () => {
+  it("is English only", () => { expect(LANGS).toEqual(["en"]); });
+  it("offers dollars, euros and Danish kroner", () => {
+    expect(Object.keys(PRICES)).toEqual(["usd", "eur", "dkk"]);
+    expect(PRICES.usd).toEqual({ monthly: "$9.99", yearly: "$79", lifetime: "$149" });
   });
-  it("USD pricing for English", () => {
-    expect(PRICES.en).toEqual({ monthly: "$9.99", yearly: "$79", lifetime: "$149" });
+  it("guesses the currency from the browser language", () => {
+    expect(guessCurrency("da-DK")).toBe("dkk");
+    expect(guessCurrency("de-AT")).toBe("eur");
+    expect(guessCurrency("en-US")).toBe("usd");
+    expect(guessCurrency("ja-JP")).toBe("usd");
   });
 });

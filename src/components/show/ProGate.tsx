@@ -13,7 +13,7 @@ export function ProDialog({ feature, onClose }: { feature: ProFeature; onClose: 
           <li>{tr("Månedlig – 79 kr/md")}</li><li>{tr("Årlig – 699 kr/år")}</li><li>{tr("Livstid – 1499 kr én gang")}</li>
         </ul>
         <div className="flex gap-2">
-          <a href="/priser" target="_blank" rel="noreferrer" className="flex-1 rounded bg-standby px-4 py-2 text-center font-bold text-background">{tr("Se priser")}</a>
+          <a href="/pricing" target="_blank" rel="noreferrer" className="flex-1 rounded bg-standby px-4 py-2 text-center font-bold text-background">{tr("Se priser")}</a>
           <button onClick={onClose} className="rounded bg-secondary px-4 py-2">{tr("Ikke nu")}</button>
         </div>
       </div>

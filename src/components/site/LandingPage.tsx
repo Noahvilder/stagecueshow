@@ -1,14 +1,15 @@
 import { Link } from "@tanstack/react-router";
-import { PRICES, type Lang } from "@/lib/site/i18n";
+import { PRICES, useCurrency } from "@/lib/site/i18n";
 import { LANDING, LANDING_UI, TOPICS, type Topic } from "@/lib/site/landing";
 
-/** One search landing page, always shown in the language its address belongs to. */
-export function LandingPage({ topic, lang }: { topic: Topic; lang: Lang }) {
-  const page = LANDING[topic][lang];
-  const ui = LANDING_UI[lang];
-  const price = ui.price.replace("{p}", PRICES[lang].monthly);
+/** One search landing page, in English. */
+export function LandingPage({ topic }: { topic: Topic }) {
+  const [cur] = useCurrency();
+  const page = LANDING[topic].en;
+  const ui = LANDING_UI.en;
+  const price = ui.price.replace("{p}", PRICES[cur].monthly);
   return (
-    <article lang={lang === "no" ? "nb" : lang} className="mx-auto max-w-3xl px-4 py-16 sm:py-20">
+    <article className="mx-auto max-w-3xl px-4 py-16 sm:py-20">
       <h1 className="text-4xl font-black leading-tight sm:text-5xl">{page.h1}</h1>
       <p className="mt-6 text-lg text-muted-foreground">{page.intro}</p>
       <div className="mt-8 flex flex-wrap gap-3">
@@ -52,7 +53,7 @@ export function LandingPage({ topic, lang }: { topic: Topic; lang: Lang }) {
 
       <div className="mt-12 flex flex-wrap items-center gap-3">
         <Link to="/download" className="rounded-lg bg-go px-6 py-3 font-black text-go-foreground">{ui.download}</Link>
-        <Link to="/priser" className="rounded-lg border border-border px-6 py-3 font-bold">{ui.pricing}</Link>
+        <Link to="/pricing" className="rounded-lg border border-border px-6 py-3 font-bold">{ui.pricing}</Link>
         <span className="text-sm text-muted-foreground">{price}</span>
       </div>
 
@@ -60,7 +61,7 @@ export function LandingPage({ topic, lang }: { topic: Topic; lang: Lang }) {
         <h2 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">{ui.more}</h2>
         <ul className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
           {TOPICS.filter((k) => k !== topic).map((k) => (
-            <li key={k}><Link to="/$slug" params={{ slug: LANDING[k][lang].slug }} className="font-semibold underline">{LANDING[k][lang].label}</Link></li>
+            <li key={k}><Link to="/$slug" params={{ slug: LANDING[k].en.slug }} className="font-semibold underline">{LANDING[k].en.label}</Link></li>
           ))}
         </ul>
       </nav>
