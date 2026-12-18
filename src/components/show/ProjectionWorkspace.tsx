@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Grid3X3, Monitor, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useAppLang, useTrApp } from "@/lib/show/appI18n";
+import { useTrApp } from "@/lib/show/appI18n";
 import { defaultScreen, normalizeProjection, paintProjection, pixelPatchErrors, projectPoint, projectionMatrix, unit, validCorners, type Corners, type Point, type ProjectionMask, type ProjectionScreen, type ProjectionSettings, type PixelStrip } from "@/lib/show/projection";
 import { dmxSplit, universeCount } from "@/lib/show/dmx";
 import type { Engine } from "@/lib/show/engine";
@@ -18,8 +18,7 @@ export function ProjectionWorkspace({ show, engine, locked, onChange, onGo, onSt
   onGo: () => void; onStop: () => void; onClose: () => void;
 }) {
   const tr = useTrApp();
-  const lang = useAppLang();
-  const t = (da: string, en: string) => lang === "da" ? da : en;
+  const t = (_da: string, en: string) => en;
   const [screen, setScreen] = useState<1 | 2>(1);
   const [tab, setTab] = useState<"corners" | "masks" | "blend" | "pixels">("corners");
   const [selection, setSelection] = useState<string | null>(null);

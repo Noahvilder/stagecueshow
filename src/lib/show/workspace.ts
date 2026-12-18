@@ -5,7 +5,8 @@ import { beatTimes, clickLength, METERS, type ClickSettings, type Meter } from "
 import type { ClickInfo } from "./types";
 
 export type WorkspaceMode = "pro" | "theatre" | "band";
-export const readWorkspaceMode = (value: string | null): WorkspaceMode => value === "theatre" || value === "band" ? value : "pro";
+/** New users start in the calm, docked Simple workspace; an existing explicit choice is preserved. */
+export const readWorkspaceMode = (value: string | null): WorkspaceMode => value === "pro" || value === "band" ? value : "theatre";
 
 /** Runtime-only boundaries: saved follows, outputs and group children stay intact. */
 export function workspacePlayback(show: Show, mode: WorkspaceMode, autoStop: boolean): Cue[] {

@@ -59,14 +59,14 @@ const ALL_FEATURES: { g: L; items: L[] }[] = [
   ] },
   { g: 'Workflow', items: [
     'Free, grid or magnetic window snapping',
-    'Search songs, cues, numbers & triggers (Ctrl+F)',
-    'Reorder songs with one click',
+    'Search scenes, cues, numbers & triggers (Ctrl+F)',
+    'Reorder scenes with one click',
     'Save as a file on your PC + autosave every 1–30 min',
     'Simple / advanced layout, columns & hover help',
     'Custom keyboard shortcuts & command search',
     'Setlist import & one show file with audio, video and light',
     'License codes for schools & organisations',
-    'Dark & light theme · 7 languages in site and app',
+    'Dark & light theme · English interface',
   ] },
 ];
 
@@ -205,13 +205,12 @@ function LandingBody() {
     ['MIDI controller learn', '✅', '✅', '➖'],
     ['Group cues with delay per cue', '✅', '✅', '➖'],
     ['Built-in click track generator', '✅', '❌', '❌'],
-    ['Search songs, cues & triggers', '✅', '✅', '➖'],
+    ['Search scenes, cues & triggers', '✅', '✅', '➖'],
     ['Grid & magnetic window snapping', '✅', '❌', '❌'],
     ['Up to 32 audio outputs', '✅', '✅', '✅'],
     ['Autosave to file & crash recovery', '✅', '➖', '➖'],
     ['Pre-flight show check', '✅', '❌', '❌'],
     ['Two-PC hot-standby', '✅ Pro', '➖ 2 licenses', '❌'],
-    ['7 languages', '✅', '❌', '❌'],
     ['Price', `Free / ${PRICES[cur].monthly}`, 'From $399 / licence · bundle $999 · Mac required', 'Free (donationware)'],
   ];
   return (

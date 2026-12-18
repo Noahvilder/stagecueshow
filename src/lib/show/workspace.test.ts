@@ -4,8 +4,10 @@ import { guidedCueError, readWorkspaceMode, saveGuidedCue, workspacePlayback } f
 import type { Cue, Show } from "./types";
 
 describe("shared show in Pro and Teater & Skole", () => {
-  it("defaults older installations to Pro", () => {
-    expect(readWorkspaceMode(null)).toBe("pro");
+  it("starts new users in Simple and preserves an explicit choice", () => {
+    expect(readWorkspaceMode(null)).toBe("theatre");
+    expect(readWorkspaceMode("pro")).toBe("pro");
+    expect(readWorkspaceMode("band")).toBe("band");
     expect(readWorkspaceMode("theatre")).toBe("theatre");
   });
   it("creates a cue in its chosen Akt/Scene without changing other scenes", () => {

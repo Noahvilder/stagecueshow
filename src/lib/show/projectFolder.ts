@@ -1,14 +1,13 @@
-import type { Lang } from "@/lib/site/i18n";
 import type { Cue, Show } from "./types";
 
 export const AUDIO_EXT = /\.(mp3|wav|aiff?|flac|m4a|ogg|aac|opus)$/i;
 export const VISUAL_EXT = /\.(mp4|webm|mov|m4v|png|jpe?g|webp|gif|avif)$/i;
 export const isMediaFile = (name: string) => AUDIO_EXT.test(name) || VISUAL_EXT.test(name);
 
-/** Audio sub-folder name per app language. */
-export const AUDIO_DIR: Record<Lang, string> = {
+/** Current and historical audio folder names; old project folders still reopen. */
+export const AUDIO_DIR = {
   en: "Audio", da: "Lydfiler", de: "Audiodateien", fr: "Fichiers audio", es: "Archivos de audio", sv: "Ljudfiler", no: "Lydfiler",
-};
+} as const;
 export const SHOW_FILE = "show.stagecue.json";
 
 export interface AudioRef { fileId: string; fileName: string }

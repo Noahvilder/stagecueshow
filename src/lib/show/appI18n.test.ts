@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { LANGS } from "@/lib/site/i18n";
 import { hasTr, loc, tn, trApp } from "./appI18n";
 
-/** Every text handed to tr()/tn() in the source must exist in all six languages. */
+/** Every legacy Danish source key handed to tr()/tn() must have an English row. */
 function usedTexts(): Map<string, string> {
   const out = new Map<string, string>();
   const walk = (dir: string) => {
@@ -21,31 +20,33 @@ function usedTexts(): Map<string, string> {
 }
 
 describe("app translations", () => {
-  it("has every text used in the app in all languages", () => {
+  it("has an English text for every legacy source key used in the app", () => {
     const missing = [...usedTexts()].filter(([k]) => !hasTr(k)).map(([k, f]) => `${f}: ${k}`);
     expect(missing).toEqual([]);
   });
 
-  it("keeps placeholders and fills them in every language", () => {
+  it("keeps placeholders and fills their arguments", () => {
     for (const [k] of usedTexts()) {
       const want = (k.match(/\{\d+\}/g) ?? []).sort().join();
-      for (const l of LANGS) if (l !== "da") expect((trApp(k, l).match(/\{\d+\}/g) ?? []).sort().join(), `${l}: ${k}`).toBe(want);
+      expect((trApp(k, "en").match(/\{\d+\}/g) ?? []).sort().join(), k).toBe(want);
     }
     expect(trApp("Gem automatisk: hver {0} min…", "en", 5)).toBe("Auto-save: every 5 min…");
-    expect(trApp("Gem automatisk: hver {0} min…", "da", 5)).toBe("Gem automatisk: hver 5 min…");
   });
 
-  it("translates the autosave menu entry that used to stay Danish", () => {
-    for (const l of LANGS) if (l !== "da") expect(trApp("Gem automatisk: Fra…", l)).not.toBe("Gem automatisk: Fra…");
+  it("uses Scene for show sections instead of Song", () => {
+    expect(tn("+ Sang")).toBe("+ Scene");
+    expect(tn("Sang {0}", 2)).toBe("Scene 2");
+    expect(tn("Auto-stop mellem sange")).toBe("Auto-stop between scenes");
+    expect(tn("Slet sang og alle dens cues?")).toBe("Delete scene and all its cues?");
   });
 
-  it("leaves user text and Danish untouched", () => {
-    expect(trApp("Min egen cue-tekst", "de")).toBe("Min egen cue-tekst");
-    expect(tn("Luk")).toBe("Luk");
-    expect(loc({ a: "Luk" }).a).toBe("Luk");
+  it("leaves unknown English and user text unchanged", () => {
+    expect(trApp("My own cue text", "en")).toBe("My own cue text");
+    expect(tn("Luk")).toBe("Close");
+    expect(loc({ a: "Luk" }).a).toBe("Close");
     localStorage.setItem("stagecue.lang", "de");
-    expect(tn("Luk")).toBe("Schließen");
-    expect(loc({ id: "Luk", label: "Luk" }, ["label"])).toMatchObject({ id: "Luk", label: "Schließen" });
+    expect(tn("Luk")).toBe("Close");
+    expect(loc({ id: "Luk", label: "Luk" }, ["label"])).toMatchObject({ id: "Luk", label: "Close" });
     localStorage.removeItem("stagecue.lang");
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { numberExisting, resolveOut } from "./patch";
+import { addPatchSlot, numberExisting, resolveOut, slots } from "./patch";
 import type { Show } from "./types";
 
 const base = (): Show => ({
@@ -28,5 +28,19 @@ describe("output numbers", () => {
   it("finds an audio device by name on a new PC", () => {
     const s = numberExisting(base(), { "dev-x": "Focusrite 1-2" });
     expect(resolveOut(s, "audio", "#1", [{ id: "new-id", label: "Focusrite 1-2" }])).toBe("new-id");
+  });
+  it("creates named audio and MIDI outputs while no hardware is connected", () => {
+    const audio = addPatchSlot({ ...base(), patch: undefined }, "audio", "Main PA");
+    expect(audio.ref).toBe("#1");
+    expect(slots(audio.show, "audio")[0]).toEqual({ alias: "Main PA", hw: "" });
+    const midi = addPatchSlot(audio.show, "midi", "Lighting desk");
+    expect(midi.ref).toBe("#1");
+    expect(slots(midi.show, "midi")[0]).toEqual({ alias: "Lighting desk", hw: "" });
+    expect(resolveOut(midi.show, "audio", "#1", [])).toBe("");
+  });
+  it("matches an expected hardware name when the computer sees that device later", () => {
+    const made = addPatchSlot({ ...base(), patch: undefined }, "audio", "Main PA");
+    made.show.patch!.audio![0]!.hwLabel = "Focusrite USB Audio";
+    expect(resolveOut(made.show, "audio", "#1", [{ id: "new-id", label: "Focusrite USB Audio" }])).toBe("new-id");
   });
 });

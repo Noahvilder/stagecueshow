@@ -15,7 +15,7 @@ import {
 } from "@/lib/show/logic";
 import type { Cue, CueType, MidiKind, MidiMsg, Show } from "@/lib/show/types";
 import { ioName } from "@/lib/show/types";
-import { isSlot, numberExisting, resolveOut, slotLabel, slotNum, slotRef, slots, type PatchKind, type PatchSlot } from "@/lib/show/patch";
+import { addPatchSlot, isSlot, numberExisting, resolveOut, slotLabel, slotNum, slotRef, slots, type PatchKind, type PatchSlot } from "@/lib/show/patch";
 import { RemoteHost } from "./RemoteHost";
 import { FindReplace } from "./FindReplace";
 import { MonitorNotes } from "./MonitorNotes";
@@ -276,7 +276,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     }
     return w.filter((d, i) => w.findIndex((x) => x.code === d.code && x.slot === d.slot) === i);
   }, [midiIns, midiPorts, outputs, flat, show.patch]);
-  const warnings = useMemo(() => diags.map((d) => diagShort(d, "da")), [diags]);
+  const warnings = useMemo(() => diags.map((d) => diagShort(d, "en")), [diags]);
   const [diagOpen, setDiagOpen] = useState(false);
   // Dismissed warnings stay hidden while the problem persists; once it is gone the key is forgotten, so it shows again if it returns.
   const [dismissed, setDismissed] = useState<string[]>([]);
@@ -511,6 +511,19 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       ...s,
       songs: s.songs.map((sg) => ({ ...sg, cues: sg.cues.map((c) => (c.id === id ? ({ ...c, ...patch } as Cue) : c)) })),
     }));
+  const addPatch = (kind: PatchKind, alias: string) => {
+    const ref = slotRef(slots(show, kind).length + 1);
+    setShow((s) => addPatchSlot(s, kind, alias).show);
+    return ref;
+  };
+  // Guided drafts stay cancelled cleanly: their new patch slots join the show only when the cue is completed.
+  const guidePatches = useRef<{ kind: PatchKind; alias: string }[]>([]);
+  useEffect(() => { if (!guide) guidePatches.current = []; }, [guide]);
+  const addGuidePatch = (kind: PatchKind, alias: string) => {
+    const ref = slotRef(slots(show, kind).length + guidePatches.current.filter((p) => p.kind === kind).length + 1);
+    guidePatches.current.push({ kind, alias });
+    return ref;
+  };
   scRef.current.map = shortcuts;
   scRef.current.add = (t) => addCue(t);
   scRef.current.shift = (d: -1 | 1) => { if (!locked && selectedId) setShow((s) => shiftCue(s, selectedId, d)); };

@@ -36,6 +36,15 @@ export function slotLabel(n: number, s: PatchSlot | undefined, kind: PatchKind):
   return `${base} ${n}${alias ? ` · ${alias}` : ""} (${hw})`;
 }
 
+/** Create a named show output without requiring connected hardware; hardware is assigned later in the patch matrix. */
+export function addPatchSlot(show: Show, kind: PatchKind, alias: string): { show: Show; ref: string } {
+  const list = slots(show, kind);
+  const n = list.length + 1;
+  const name = alias.trim() || `${kind === "audio" ? tn("Lyd") : "MIDI"} ${n}`;
+  const slot: PatchSlot = { alias: name, hw: "" };
+  return { show: { ...show, patch: { ...show.patch, [kind]: [...list, slot] } }, ref: slotRef(n) };
+}
+
 function mapCues(cues: Cue[], f: (c: Cue) => Cue): Cue[] {
   return cues.map((c) => {
     const n = f(c);

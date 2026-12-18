@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-/** The website and the console are English only. The older language codes stay in the type so stored translation tables still compile; nothing selects them. */
-export type Lang = "en" | "da" | "de" | "fr" | "es" | "sv" | "no";
+/** The website and the console are English only. */
+export type Lang = "en";
 export const LANGS: Lang[] = ["en"];
 
 export type Currency = "usd" | "eur" | "dkk";

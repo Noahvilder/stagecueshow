@@ -6,7 +6,7 @@ import { captureDmx } from "@/lib/show/dmxWorkspace";
 import { dmxNames, resolveFixtures } from "@/lib/show/fixtures";
 import { FixtureControls } from "./FixturePanel";
 import { flatten } from "@/lib/show/logic";
-import { useAppLang, useTrApp } from "@/lib/show/appI18n";
+import { useTrApp } from "@/lib/show/appI18n";
 import { isDesktop } from "@/lib/desktop";
 import type { DmxCue, Show } from "@/lib/show/types";
 
@@ -18,8 +18,7 @@ export function DmxWorkspace({ show, selectedId, locked, onSelect, onEdit, onAdd
   onAdd: () => void; onFire: (cue: DmxCue) => void; onGo: () => void; onClose: () => void;
 }) {
   const tr = useTrApp();
-  const lang = useAppLang();
-  const t = (da: string, en: string) => lang === "da" ? da : en;
+  const t = (_da: string, en: string) => en;
   const [, refresh] = useState(0);
   useEffect(() => dmx.subscribe(() => refresh((n) => (n + 1) % 1000000)), []);
   const [source, setSource] = useState<"cue" | "live">("cue");
