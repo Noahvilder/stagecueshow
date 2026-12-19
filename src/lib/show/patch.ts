@@ -22,7 +22,7 @@ export function resolveOut(show: Show, kind: PatchKind, value: string, available
   if (!isSlot(value)) return value;
   const s = slots(show, kind)[slotNum(value) - 1];
   if (!s) return kind === "audio" ? "" : value;
-  if (available && s.hw && !available.some((o) => o.id === s.hw) && s.hwLabel) {
+  if (available && s.hwLabel && (!s.hw || !available.some((o) => o.id === s.hw))) {
     const byName = available.find((o) => o.label === s.hwLabel);
     if (byName) return byName.id;
   }

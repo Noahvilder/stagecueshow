@@ -18,7 +18,7 @@ it("errors never auto-dismiss and close on the cross", () => {
   render(<Notification onClose={close}>MIDI-port mangler</Notification>);
   act(() => vi.advanceTimersByTime(60000));
   expect(close).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "Luk" }));
+  fireEvent.click(screen.getByRole("button", { name: "Close" }));
   expect(close).toHaveBeenCalledOnce();
 });
 it("resolved source unmounts its error without requiring dismissal", () => {

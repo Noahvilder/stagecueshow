@@ -90,7 +90,7 @@ describe("verified show storage status", () => {
   it("never replaces a cloud copy that is newer than this device's", async () => {
     localStorage.setItem("stagecue.localShows", JSON.stringify([{ ...local, updated_at: old }]));
     mocks.current.mockResolvedValue({ data: { updated_at: newer }, error: null });
-    await expect(pushShow(local.id)).rejects.toThrow("nyere");
+    await expect(pushShow(local.id)).rejects.toThrow("newer");
     expect(mocks.update).not.toHaveBeenCalled();
     expect(mocks.insert).not.toHaveBeenCalled();
   });
@@ -105,7 +105,7 @@ describe("verified show storage status", () => {
   it("reports a failed save and keeps the copy on this device", async () => {
     mocks.current.mockResolvedValue({ data: null, error: null });
     mocks.insert.mockResolvedValue({ data: null, error: { code: "42501" } });
-    await expect(pushShow(local.id)).rejects.toThrow("bevaret");
+    await expect(pushShow(local.id)).rejects.toThrow("preserved");
     expect(stored()).toEqual([local]);
   });
 
@@ -119,7 +119,7 @@ describe("verified show storage status", () => {
   it("keeps the newer-cloud guard when the console saves while automatic sync is on", async () => {
     setCloudSync(true);
     mocks.current.mockResolvedValue({ data: { updated_at: "2099-01-01T00:00:00.000Z" }, error: null });
-    await expect(saveShowToCloud(local.id, "Nyeste lokale navn", { songs: [] })).rejects.toThrow("nyere");
+    await expect(saveShowToCloud(local.id, "Nyeste lokale navn", { songs: [] })).rejects.toThrow("newer");
     expect(mocks.update).not.toHaveBeenCalled();
     expect(mocks.insert).not.toHaveBeenCalled();
     expect(stored()[0]?.name).toBe("Nyeste lokale navn");

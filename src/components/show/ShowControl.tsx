@@ -517,13 +517,16 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     return ref;
   };
   // Guided drafts stay cancelled cleanly: their new patch slots join the show only when the cue is completed.
-  const guidePatches = useRef<{ kind: PatchKind; alias: string }[]>([]);
-  useEffect(() => { if (!guide) guidePatches.current = []; }, [guide]);
+  const [guidePatches, setGuidePatches] = useState<{ kind: PatchKind; alias: string }[]>([]);
+  useEffect(() => { if (!guide) setGuidePatches((l) => (l.length ? [] : l)); }, [guide]);
+  const withGuidePatches = (s: Show) => guidePatches.reduce((acc, p) => addPatchSlot(acc, p.kind, p.alias).show, s);
   const addGuidePatch = (kind: PatchKind, alias: string) => {
-    const ref = slotRef(slots(show, kind).length + guidePatches.current.filter((p) => p.kind === kind).length + 1);
-    guidePatches.current.push({ kind, alias });
+    const ref = slotRef(slots(show, kind).length + guidePatches.filter((p) => p.kind === kind).length + 1);
+    setGuidePatches((l) => [...l, { kind, alias }]);
     return ref;
   };
+  const nameRef = useRef<HTMLInputElement>(null);
+  const renameShow = () => { nameRef.current?.focus(); nameRef.current?.select(); };
   scRef.current.map = shortcuts;
   scRef.current.add = (t) => addCue(t);
   scRef.current.shift = (d: -1 | 1) => { if (!locked && selectedId) setShow((s) => shiftCue(s, selectedId, d)); };
@@ -831,6 +834,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: tr("Åbn show…"), keys: "Ctrl+O", onClick: () => void openShow(), disabled: locked },
           { label: tr("Gem show"), keys: "Ctrl+S", onClick: exportShow },
           { label: tr("Gem som…"), keys: "Ctrl+Shift+S", onClick: () => { trackFeature("file.save_as"); void saveAs(); } },
+          { label: "Rename show…", onClick: renameShow, disabled: locked },
           { label: missing.length ? tr("🔎 Find {0} manglende lydfiler…", missing.length) : tr("🔎 Find manglende lydfiler…"), onClick: () => void relink(), disabled: !missing.length },
           "sep",
           { label: tr("Importér setliste…"), onClick: () => setImportOpen(true), disabled: locked },
@@ -896,8 +900,10 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       <header className="flex flex-wrap items-center gap-3 border-b border-border bg-card px-4 py-2">
         <span className="font-mono text-sm font-bold tracking-widest text-go">STAGECUESHOW</span>
         <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">{tr("Arbejdstilstand")}<select aria-label={tr("Arbejdstilstand")} disabled={locked || !!guide} value={mode} onChange={(e) => changeMode(readWorkspaceMode(e.target.value))} className="max-w-full rounded border border-input bg-background px-2 py-1.5 text-sm text-foreground"><option value="theatre">{tr("Simple")}</option><option value="band">{tr("Classic")}</option><option value="pro">{tr("Advanced")}</option></select></label>
+        {!locked && <button onClick={renameShow} title="Rename show" aria-label="Rename show" className="shrink-0 rounded bg-secondary px-2 py-1.5 text-sm">✏️</button>}
         <input
-          className="min-w-0 flex-1 bg-transparent text-lg font-semibold outline-none focus:bg-input"
+          ref={nameRef}
+          className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1 text-lg font-semibold outline-none hover:border-input focus:border-ring focus:bg-input"
           value={show.name}
           readOnly={locked}
           onChange={(e) => setShow({ ...show, name: e.target.value })}
@@ -1177,7 +1183,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           {locked ? (
             <div className="text-muted-foreground">{tr("🔒 Showet er låst til live. Tryk Ctrl+L eller \"Lås show\" for at redigere.")}</div>
           ) : selected ? (
-            <Inspector
+            <Inspector onAddPatch={addPatch}
               onOpenVisual={openScreen}
               loadAudio={(fid, out) => engine().decoded(fid, out)}
               key={selected.id}
@@ -1211,7 +1217,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         </div>
 </FloatingWindow>
 <FloatingWindow locked={locked} title={tr("MIDI-controller")} state={wins.pedal} onChange={(p) => setWin("pedal", p)} onFocus={() => focusWin("pedal")}>
-<PedalPanel map={pedals} learning={learning} last={lastMidi} onLearn={setLearning} onClear={(k) => setPedals((m) => { const n = { ...m }; delete n[k]; return n; })} />
+<PedalPanel map={pedals} learning={learning} last={lastMidi} onLearn={setLearning} onSet={(k, m) => setPedals((cur) => ({ ...cur, [k]: m }))} onClear={(k) => setPedals((m) => { const n = { ...m }; delete n[k]; return n; })} />
 </FloatingWindow>
 <FloatingWindow locked={locked} title={tr("Lydbræt (jingles)")} state={wins.cart} onChange={(p) => setWin("cart", p)} onFocus={() => focusWin("cart")}>
 {!cartFull && <><button onClick={() => setCartFull(true)} className="mx-2 mt-2 rounded border border-border px-2 py-1 text-xs font-semibold hover:bg-accent">{tr("⛶ Fuldskærm")}</button>
@@ -1265,11 +1271,11 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         onSave={async (draft, file, sceneId) => {
           let cue = draft;
           if (file && (draft.type === "audio" || draft.type === "video" || draft.type === "image")) { const id = uid(); await putAudio(id, file); cue = { ...draft, fileId: id, fileName: file.name }; }
-          setShow((s) => saveGuidedCue(s, cue, guide.editing, selectedId, sceneId));
+          setShow((s) => saveGuidedCue(withGuidePatches(s), cue, guide.editing, selectedId, sceneId));
           setSelectedId(cue.id); setSelectedSongId(sceneId); if (!guide.editing) { setStandbyId(cue.id); trackFeature(`cue.${cue.type}`); }
         }}
         renderNotes={(cue, change) => <MonitorNotes cue={cue} monitors={show.monitors ?? []} onChange={change} />}
-        renderSettings={(cue, change, onFile) => <Inspector onOpenVisual={openScreen} cue={cue} show={show} flat={flat} midiPorts={midiPorts} outputs={outputs} guidedSection="type" onChange={change} onFile={onFile}
+        renderSettings={(cue, change, onFile) => <Inspector onOpenVisual={openScreen} onAddPatch={addGuidePatch} cue={cue} show={withGuidePatches(show)} flat={flat} midiPorts={midiPorts} outputs={outputs} guidedSection="type" onChange={change} onFile={onFile}
           onDelete={() => {}} onStandby={() => {}} onFire={() => engine().execute(cue)} onTestMidi={(m) => engine().sendMidi(m)} needPro={needPro}
           loadAudio={(fid, out) => engine().decoded(fid, out)} channelCount={(out) => engine().channelCount(out)}
           testTone={(out, ch, mono) => { void engine().testTone(out, ch, mono); }}
@@ -1511,6 +1517,8 @@ function Inspector(props: {
   inGroup?: boolean;
   inPlaylist?: boolean;
   guidedSection?: "type";
+  /** Create a named output with no equipment connected; returns the "#N" the cue should point at. */
+  onAddPatch?: (kind: PatchKind, alias: string) => string;
   onSaveDefault?: (c: Cue) => void;
   onResetDefault?: (t: CueType) => void;
 }) {
@@ -1582,7 +1590,7 @@ function Inspector(props: {
             {slots(show, "audio").map((sl, i) => <option key={`slot-${i}`} value={slotRef(i + 1)}>{slotLabel(i + 1, sl, "audio")}</option>)}
             {outputs.map((o) => <option key={o.id} value={o.id}>{ioName(o.label, show.ioAliases?.audio?.[o.id])}</option>)}
             {cue.outputId && !outputs.some((o) => o.id === cue.outputId) && !isSlot(cue.outputId) && <option value={cue.outputId}>{cue.outputId}</option>}
-          </select></Field>}
+          </select>{props.onAddPatch && <NewPatch kind="audio" onAdd={(alias) => set({ outputId: props.onAddPatch!("audio", alias) })} />}</Field>}
           <details className="rounded-lg border border-border bg-muted/30 p-2" open={props.guidedSection ? undefined : true}>
             <summary className="cursor-pointer select-none text-sm font-semibold">🎛️ {tr("Mixer")} <span className="text-xs font-normal text-muted-foreground">· {tr("trim, EQ, patch, fader")}</span></summary>
             <div className="mt-2 flex flex-col gap-3">
@@ -1612,6 +1620,7 @@ function Inspector(props: {
               {outputs.map((o) => <option key={o.id} value={o.id}>{ioName(o.label, show.ioAliases?.audio?.[o.id])}</option>)}
               {!outputs.some((o) => o.id === cue.outputId) && !cue.outputId.startsWith("#") && <option value={cue.outputId}>{tr("(ukendt udgang – scan igen)")}</option>}
             </select>
+            {props.onAddPatch && <NewPatch kind="audio" onAdd={(alias) => set({ outputId: props.onAddPatch!("audio", alias) })} />}
           </Field>
           <ChannelPicker outputId={cue.outputId} channel={cue.channel ?? 1} mono={!!cue.mono} count={props.channelCount} aliases={show.ioAliases?.audio} {...(props.testTone ? { test: props.testTone } : {})} onChange={(ch, mono) => { if ((ch > 1 || mono) && !props.needPro("channels")) return; set({ channel: ch, mono }); }} />
           <div className="grid grid-cols-2 gap-2">
@@ -1664,6 +1673,7 @@ function Inspector(props: {
                   {midiPorts.map((p) => <option key={p} value={p}>{ioName(p, show.ioAliases?.midi?.[p])}{isVirtualMidi(p) ? tr(" · virtuel") : ""}</option>)}
                   {m.port && !midiPorts.includes(m.port) && !m.port.startsWith("#") && <option value={m.port}>{m.port} ({tr("ikke tilsluttet")})</option>}
                 </select>
+                {props.onAddPatch && <NewPatch kind="midi" onAdd={(alias) => upd({ port: props.onAddPatch!("midi", alias) })} />}
                 {(() => { const k = midiKindInfo(m.kind); return (<>
                 <div className="mt-2 grid grid-cols-4 gap-1">
                   <select className={inputCls + " col-span-4"} value={m.kind} onChange={(e) => { const nk = midiKindInfo(e.target.value as MidiMsg["kind"]); upd({ kind: nk.kind, ...(nk.def1 != null ? { data1: nk.def1 } : {}) }); }}>
@@ -1725,6 +1735,22 @@ function Inspector(props: {
         {show.cueDefaults?.[cue.type] && <button type="button" onClick={() => props.onResetDefault?.(cue.type)} className="text-muted-foreground underline">{tr("Nulstil til fabriksindstillinger")}</button>}
       </div>}
       </>}
+    </div>
+  );
+}
+
+/** Name an output before the equipment is there: the cue points at the name, the hardware is picked later in the patch matrix. */
+function NewPatch({ kind, onAdd }: { kind: PatchKind; onAdd: (alias: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [name, setName] = useState("");
+  if (!open) return <button type="button" className="mt-1 text-xs font-semibold text-go" onClick={() => setOpen(true)}>{kind === "audio" ? "+ New audio output without equipment" : "+ New MIDI output without equipment"}</button>;
+  const add = () => { onAdd(name); setName(""); setOpen(false); };
+  return (
+    <div className="mt-1 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2">
+      <input autoFocus aria-label="Name of the new output" className={inputCls} placeholder={kind === "audio" ? "Name, e.g. Main PA" : "Name, e.g. Lighting desk"} value={name} onChange={(e) => setName(e.target.value)}
+        onKeyDown={(e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); add(); } if (e.key === "Escape") setOpen(false); }} />
+      <button type="button" className="rounded bg-go px-2 py-1.5 text-xs font-bold text-go-foreground" onClick={add}>Add</button>
+      <button type="button" className="rounded bg-secondary px-2 py-1.5 text-xs font-bold" onClick={() => setOpen(false)}>Cancel</button>
     </div>
   );
 }
@@ -1845,6 +1871,8 @@ function PatchSection({ show, setShow, midiPorts, outputs }: { show: Show; setSh
                 {!found && <option value="__missing">⚠ {sl.hwLabel || sl.hw || tr("Vælg hardware…")} {tr("(ikke fundet på denne PC)")}</option>}
                 {hwOpts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
               </select>
+              {(!found || (kind === "audio" && !sl.hw)) && <input aria-label={`Expected equipment for ${kind === "audio" ? "audio" : "MIDI"} ${i + 1}`} className="w-full rounded border border-border bg-background px-2 py-1 text-sm" placeholder="Equipment not connected? Type its name – it is picked automatically when it appears"
+                value={kind === "audio" ? (sl.hw ? "" : sl.hwLabel ?? "") : sl.hw} onChange={(e) => upd(i, kind === "audio" ? { hw: "", hwLabel: e.target.value } : { hw: e.target.value, hwLabel: e.target.value })} />}
               {i === list.length - 1 && <button className="text-xs text-destructive" title={tr("Fjern sidste nummer")} onClick={() => setList(kind, list.slice(0, -1))}>✕</button>}
             </div>
           );
@@ -1908,6 +1936,18 @@ function PrefsSection({ show, setShow }: { show: Show; setShow: (s: Show) => voi
   </>;
 }
 
+/** Tells the operator whether a setting travels with the show file or stays on this computer. */
+const SET_SCOPE: Record<SetTab, string> = {
+  audio: "Names are saved in the show file. The ASIO buffer belongs to this computer.",
+  midi: "Names are saved in the show file. The ports listed are the ones on this computer.",
+  patch: "Saved in the show file – on another computer you only choose the equipment once.",
+  prefs: "Saved in the show file.",
+  monitors: "Saved in the show file.",
+  look: "Saved in the show file.",
+  dmx: "Saved in the show file.",
+  general: "Automatic saving and cloud backup belong to this computer. The panic fade is saved in the show file.",
+};
+
 function Settings(props: {
   show: Show; setShow: (s: Show) => void; midiPorts: string[]; midiIns: string[]; outputs: Output[]; onClose: () => void;
   onScanMidi: () => void; onScanAudio: () => void; onTestMidi: (port: string) => void; onAsioLatency: (ms: number) => void;
@@ -1937,6 +1977,7 @@ function Settings(props: {
           <h2 className="text-2xl font-bold">{tr(SET_TABS.find((t) => t[0] === tab)?.[1] ?? "Indstillinger")}</h2>
           <Btn onClick={props.onClose}>{tr("Luk")}</Btn>
         </div>
+        <p className="mb-5 text-xs text-muted-foreground" data-testid="settings-scope">{SET_SCOPE[tab]}</p>
 
         {tab === "general" && <>
         <Section title={tr("Gem automatisk til fil")}>
@@ -2110,19 +2151,31 @@ function StageView(props: {
 
 function PedalPanel(props: {
   map: PedalMap; learning: PedalAction | null; last: MidiIn | null;
-  onLearn: (a: PedalAction | null) => void; onClear: (a: PedalAction) => void;
+  onLearn: (a: PedalAction | null) => void; onClear: (a: PedalAction) => void; onSet: (a: PedalAction, m: MidiIn) => void;
 }) {
   const tr = useTrApp();
   const lbl = (m?: MidiIn) => tr(midiInLabel(m));
+  // Typing the message by hand lets the show be prepared at home, before the controller is plugged in.
+  const [typing, setTyping] = useState<PedalAction | null>(null);
+  const [draft, setDraft] = useState<MidiIn>({ kind: "cc", channel: 1, data1: 64 });
+  const small = "rounded border border-input bg-background px-2 py-1 text-xs";
+  const clamp = (v: string, min: number, max: number) => Math.max(min, Math.min(max, Math.floor(Number(v) || 0)));
   return (
     <div className="flex flex-col gap-2 p-3 text-sm">
-      <p className="text-muted-foreground">{tr('Tryk "Lær" og aktivér en knap, pedal eller tangent på din MIDI-controller.')}</p>
+      <p className="text-muted-foreground">{tr('Tryk "Lær" og aktivér en knap, pedal eller tangent på din MIDI-controller.')} No controller connected? Choose Type and enter the message by hand.</p>
       {(Object.keys(PEDAL_LABEL) as PedalAction[]).map((a) => (
-        <div key={a} className="flex items-center gap-2 rounded bg-muted px-2 py-1.5">
+        <div key={a} className="flex flex-wrap items-center gap-2 rounded bg-muted px-2 py-1.5">
           <span className="w-24 font-bold">{tr(PEDAL_LABEL[a])}</span>
           <span className="flex-1 font-mono text-xs text-muted-foreground">{props.learning === a ? tr("Venter på pedal…") : lbl(props.map[a])}</span>
           <button onClick={() => props.onLearn(props.learning === a ? null : a)} className={`rounded px-2 py-1 text-xs font-bold ${props.learning === a ? "bg-standby text-background" : "bg-secondary"}`}>{props.learning === a ? tr("Annullér") : tr("Lær")}</button>
+          <button onClick={() => { props.onLearn(null); setDraft(props.map[a] ?? { kind: "cc", channel: 1, data1: 64 }); setTyping(typing === a ? null : a); }} className={`rounded px-2 py-1 text-xs font-bold ${typing === a ? "bg-standby text-background" : "bg-secondary"}`} aria-label={`Type MIDI for ${tr(PEDAL_LABEL[a])}`}>Type</button>
           {props.map[a] && <button onClick={() => props.onClear(a)} className="px-1 text-muted-foreground hover:text-destructive" aria-label={tr("Fjern")}>✕</button>}
+          {typing === a && <div className="flex w-full flex-wrap items-center gap-2 pt-1">
+            <select aria-label="MIDI message type" className={small} value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as MidiIn["kind"] })}><option value="cc">CC</option><option value="note">Note</option><option value="pc">Program change</option></select>
+            <label className="flex items-center gap-1 text-xs">Number<input aria-label="MIDI number" type="number" min={0} max={127} className={`${small} w-16`} value={draft.data1} onChange={(e) => setDraft({ ...draft, data1: clamp(e.target.value, 0, 127) })} /></label>
+            <label className="flex items-center gap-1 text-xs">Channel<input aria-label="MIDI channel" type="number" min={1} max={16} className={`${small} w-14`} value={draft.channel} onChange={(e) => setDraft({ ...draft, channel: clamp(e.target.value, 1, 16) })} /></label>
+            <button onClick={() => { props.onSet(a, draft); setTyping(null); }} className="rounded bg-go px-2 py-1 text-xs font-bold text-go-foreground">Set</button>
+          </div>}
         </div>
       ))}
       <div className="font-mono text-xs text-muted-foreground">{tr("Sidst modtaget:")} {props.last ? lbl(props.last) : tr("intet")}</div>

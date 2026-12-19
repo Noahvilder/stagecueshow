@@ -16,8 +16,8 @@ describe("ASIO settings", () => {
     expect(asioChunk(40)).toBeLessThan(asioChunk(160));
   });
   it("reports a healthy driver, dropouts and driver errors", () => {
-    expect(asioHealth(status)).toEqual({ ok: true, text: "Focusrite USB ASIO · 48 kHz · 18 kanaler · buffer 44 ms · ingen udfald" });
-    expect(asioHealth({ ...status, rate: 44100, underruns: 3 })).toEqual({ ok: false, text: "Focusrite USB ASIO · 44.1 kHz · 18 kanaler · buffer 44 ms · 3 udfald – vælg en større buffer" });
+    expect(asioHealth(status)).toEqual({ ok: true, text: "Focusrite USB ASIO · 48 kHz · 18 channels · buffer 44 ms · no dropouts" });
+    expect(asioHealth({ ...status, rate: 44100, underruns: 3 })).toEqual({ ok: false, text: "Focusrite USB ASIO · 44.1 kHz · 18 channels · buffer 44 ms · 3 dropouts – choose a larger buffer" });
     expect(asioHealth({ ...status, error: "device lost" }).ok).toBe(false);
   });
   it("offers no ASIO drivers outside the Windows app", async () => {

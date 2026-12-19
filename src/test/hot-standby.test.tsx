@@ -48,7 +48,7 @@ describe("backup PC banner", () => {
 
   it("asks for the master's address when there is no account connection", () => {
     mount();
-    expect(screen.getByRole("status").textContent).toContain("lokale adresse for at forbinde");
+    expect(screen.getByRole("status").textContent).toContain("local address to connect");
     expect(FakeSocket.last).toBeNull();
   });
 
@@ -58,15 +58,15 @@ describe("backup PC banner", () => {
     expect(FakeSocket.last?.url).toBe("ws://192.168.1.20:4850/ws");
     act(() => FakeSocket.last!.onmessage!({ data: JSON.stringify(state()) }));
     expect(onState).toHaveBeenCalledWith(state());
-    expect(screen.getByRole("status").textContent).toContain("Følger master-pulten");
+    expect(screen.getByRole("status").textContent).toContain("Following the master console");
     act(() => FakeSocket.last!.onmessage!({ data: JSON.stringify(state({ showName: "Andet show" })) }));
-    expect(screen.getByRole("status").textContent).toContain("master kører et andet show: Andet show");
+    expect(screen.getByRole("status").textContent).toContain("the master is running a different show: Andet show");
   });
 
   it("stays silent by default and tells the console when sound is switched on", () => {
     mount();
     expect(onAudible).toHaveBeenLastCalledWith(false);
-    fireEvent.change(screen.getByLabelText("Lyd på denne PC"), { target: { value: "on" } });
+    fireEvent.change(screen.getByLabelText("Sound on this PC"), { target: { value: "on" } });
     expect(onAudible).toHaveBeenLastCalledWith(true);
   });
 
@@ -75,9 +75,9 @@ describe("backup PC banner", () => {
     mount();
     act(() => FakeSocket.last!.onmessage!({ data: JSON.stringify(state()) }));
     act(() => { vi.advanceTimersByTime(6000); });
-    expect(screen.getByRole("status").textContent).toContain("MASTER TABT");
+    expect(screen.getByRole("status").textContent).toContain("MASTER LOST");
     expect(onTakeOver).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Overtag" }));
+    fireEvent.click(screen.getByRole("button", { name: "Take over" }));
     expect(onTakeOver).toHaveBeenCalledWith(false);
   });
 
@@ -104,16 +104,16 @@ describe("backup PC banner", () => {
     expect(net.role).toBe("backup"); // read-only on the master, and counted there as a backup PC
     act(() => FakeSocket.last!.onmessage!({ data: JSON.stringify(state()) }));
     act(() => net.conn!.h["data"]!({ t: "state", s: state() }));
-    expect(screen.getByRole("status").textContent).toContain("To forbindelser");
+    expect(screen.getByRole("status").textContent).toContain("Two links");
     // The network cable drops: the internet link keeps delivering, so nothing is taken over.
     for (let i = 0; i < 5; i++) {
       await act(async () => { await vi.advanceTimersByTimeAsync(2000); });
       act(() => net.conn!.h["data"]!({ t: "state", s: state() }));
     }
     const text = screen.getByRole("status").textContent ?? "";
-    expect(text).toContain("Følger master-pulten");
-    expect(text).toContain("Lokalt netværk: ⚠ tabt");
-    expect(text).toContain("Internet: ● forbundet");
+    expect(text).toContain("Following the master console");
+    expect(text).toContain("Local network: ⚠ lost");
+    expect(text).toContain("Internet: ● connected");
     expect(onTakeOver).not.toHaveBeenCalled();
     await act(async () => { await vi.advanceTimersByTimeAsync(6000); });
     expect(onTakeOver).toHaveBeenCalledExactlyOnceWith(true);

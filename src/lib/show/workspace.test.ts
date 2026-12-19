@@ -31,7 +31,7 @@ describe("shared show in Pro and Teater & Skole", () => {
     const show = { ...emptyShow(), songs: [{ id: "scene", name: "Scene", cues: [cue] }] };
     const updated = { ...cue, name: "Vent før entré", preWait: 2 };
     expect(saveGuidedCue(show, updated, true, null, "scene").songs[0]?.cues).toEqual([updated]);
-    expect(show.songs[0]?.cues[0]?.name).toBe("Vent");
+    expect(show.songs[0]?.cues[0]?.name).toBe("Wait");
   });
   it("does not save a cue into a removed scene", () => {
     const show = emptyShow();
@@ -39,7 +39,7 @@ describe("shared show in Pro and Teater & Skole", () => {
   });
   it("requires an audio file but accepts a pending file until final save", () => {
     const cue = newCue("audio");
-    expect(guidedCueError(cue)).toBe("Vælg en lydfil.");
+    expect(guidedCueError(cue)).toBe("Select an audio file.");
     expect(guidedCueError(cue, true)).toBeNull();
   });
   it("ignores a selected cue in a different scene when inserting", () => {

@@ -15,7 +15,7 @@ describe("lamps", () => {
 
   it("names channels after the lamp, and a name typed for one channel wins", () => {
     const names = dmxNames(rig([{ id: "a", name: "Front", profileId: "gen:rgb", address: 1 }, { id: "b", name: "Spot", profileId: "gen:dimmer", address: 20 }], { names: { 2: "Min grønne" } }));
-    expect(names).toEqual({ 1: "Front · Rød", 2: "Min grønne", 3: "Front · Blå", 20: "Spot" });
+    expect(names).toEqual({ 1: "Front · Red", 2: "Min grønne", 3: "Front · Blue", 20: "Spot" });
   });
 
   it("leaves out a lamp whose type no longer exists instead of failing", () => {
