@@ -75,6 +75,8 @@
 - [x] Nyt grønt logo som browser-, Google- og telefonikon; links, billedstørrelser og Google-oplysninger afprøvet i browseren.
 - [ ] Nyt grønt Windows-ikon: app-icon.png er opdateret; ikongenerering og installation afprøves i næste Windows-udgivelse.
 
-- [ ] "Sang" → "Scene" i hele pulten (engelsk "Scene"); showfilens format uændret. Ikke påbegyndt i koden.
-- [ ] Kun engelsk: hjemmeside og pult uden andre sprog og uden sprogvælger; adresser /pricing, /privacy, /terms uden viderestilling; kun 3 engelske søgesider; valutavalg USD/EUR/DKK på prissiden. Ikke påbegyndt i koden (et første forsøg blev rullet tilbage, da credits løb tør).
+- [x] "Sang" → "Scene" i hele pulten (engelsk "Scene"); showfilens format uændret. Set i browserdemoen.
+- [x] Kun engelsk: hjemmeside og pult uden andre sprog og uden sprogvælger; adresser /pricing, /privacy, /terms; kun 3 engelske søgesider; valutavalg USD/EUR/DKK på prissiden. Indloggede sider er ikke set i browseren.
+- [x] Klar til test i teatre: roligere skillelinjer, Simple som startvisning, blyant og "Rename show…", nye lyd-/MIDI-udgange uden udstyr (guide, Simple og Advanced; annulleret guide gemmer intet), forventet udstyrsnavn i patch-matricen, håndindtastet MIDI i MIDI-controller-vinduet, linje om showfil/denne computer i hver indstillingsfane, fri supportformular. Afprøvet i browserdemoen; 288 tests består. Automatisk valg af udstyr, når det tilsluttes, er kun dækket af tests – ikke af fysisk udstyr.
+- [ ] Kontosidens priser står kun i kroner, mens prissiden kan vise USD/EUR/DKK (afventer ejerens valg).
 - [ ] Egne skærmlayouts gemt i showfilen, som tilpasser sig skærmstørrelsen (foreslået, afventer ejerens ja).
