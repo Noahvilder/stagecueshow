@@ -49,3 +49,29 @@ export function stickyIndex<T extends { notes?: string; text?: string; monitorNo
   for (let i = idx; i >= 0; i--) if (monitorBody(flat[i], id).trim()) return i;
   return idx;
 }
+
+type MonCue = { notes?: string; text?: string; monitorNotes?: Record<string, string> };
+/** Who gets new content when this cue goes live: "" = the shared text every monitor falls back to, then each monitor with a note of its own. */
+export function monitorChanges(c: MonCue, monitors: MonitorProfile[]): string[] {
+  return [...(monitorBody(c).trim() ? [""] : []), ...monitors.filter((m) => c.monitorNotes?.[m.id]?.trim()).map((m) => m.id)];
+}
+/** Index of the next cue after `idx` that changes what monitor `id` shows; -1 when nothing more changes. */
+export function nextMonitorChange(flat: MonCue[], idx: number, id?: string): number {
+  for (let i = idx + 1; i < flat.length; i++) if (monitorBody(flat[i], id).trim()) return i;
+  return -1;
+}
+/** The cue a monitor is on: the live cue, else the one before standby (standby itself at show start) – same rule as the stage monitor page. */
+export function monitorIndex(ids: string[], liveId: string | null, standbyId: string | null): number {
+  const live = liveId ? ids.indexOf(liveId) : -1;
+  const s = standbyId ? ids.indexOf(standbyId) : -1;
+  return live >= 0 ? live : s > 0 ? s - 1 : s;
+}
+
+/** How the monitor overview on the console looks – a per-device preference, never show data. */
+export type WallPrefs = { follow: "live" | "selected"; size: "s" | "l" };
+export const WALL_KEY = "stagecue.monitorwall";
+export function readWallPrefs(raw: string | null): WallPrefs {
+  let j: Partial<WallPrefs> = {};
+  try { j = JSON.parse(raw || "{}") as Partial<WallPrefs>; } catch { /* keep defaults */ }
+  return { follow: j?.follow === "live" ? "live" : "selected", size: j?.size === "l" ? "l" : "s" };
+}

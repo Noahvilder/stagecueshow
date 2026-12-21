@@ -25,7 +25,8 @@ import { FloatingWindow, type WinState } from "./FloatingWindow";
 import { Waveform } from "./Waveform";
 import { MenuBar, type Menu } from "./MenuBar";
 import { CommandPalette } from "./CommandPalette";
-import { monitorFields, revealedAt } from "@/lib/show/monitors";
+import { monitorChanges, monitorFields, revealedAt } from "@/lib/show/monitors";
+import { MonitorFocus, MonitorWall } from "./MonitorWall";
 import { GRID, snapRect, type SnapMode } from "@/lib/show/snap";
 import { TAB_TUNINGS, tabTemplate } from "@/lib/show/tabs";
 import { COLS, DEFAULT_VIEW, applyTips, gridCols, loadView, saveView, type ColKey, type ViewPrefs } from "@/lib/show/view";
@@ -65,7 +66,7 @@ import { sliceInShow } from "@/lib/show/slice";
 import { editDmxCue } from "@/lib/show/dmxWorkspace";
 import { Notification, useErrors } from "./Notifications";
 
-type WinKey = "stage" | "transport" | "list" | "inspector" | "pedal" | "remote" | "midimon" | "cart" | "dmx";
+type WinKey = "stage" | "transport" | "list" | "inspector" | "pedal" | "remote" | "midimon" | "cart" | "dmx" | "monitors";
 const WIN_KEY = "stagecue.windows.v1";
 const PEDAL_KEY = "stagecue.pedals.v1";
 const defaultWins = (): Record<WinKey, WinState> => ({
@@ -78,6 +79,7 @@ const defaultWins = (): Record<WinKey, WinState> => ({
   midimon: { x: 1088, y: 454, w: 560, h: 360, z: 1, open: false, min: false },
   cart: { x: 384, y: 454, w: 620, h: 420, z: 1, open: false, min: false },
   dmx: { x: 420, y: 120, w: 720, h: 560, z: 1, open: false, min: false },
+  monitors: { x: 644, y: 480, w: 720, h: 380, z: 1, open: false, min: false },
 });
 const simpleWins = (): Record<WinKey, WinState> => {
   const d = defaultWins();
@@ -85,7 +87,7 @@ const simpleWins = (): Record<WinKey, WinState> => {
   d.list = { ...d.list, w: 760, h: 912 };
   return d;
 };
-const WIN_TITLES: Record<WinKey, string> = loc({ stage: "Scene", transport: "Transport", list: "Setliste", inspector: "Inspector", pedal: "MIDI-controller", remote: "Telefon", midimon: "MIDI Monitor", cart: "Lydbræt (jingles)", dmx: "DMX Monitor" });
+const WIN_TITLES: Record<WinKey, string> = loc({ stage: "Scene", transport: "Transport", list: "Setliste", inspector: "Inspector", pedal: "MIDI-controller", remote: "Telefon", midimon: "MIDI Monitor", cart: "Lydbræt (jingles)", dmx: "DMX Monitor", monitors: "Scenemonitors" });
 
 const TYPES: CueType[] = ["audio", "video", "image", "midi", "osc", "fade", "stop", "pause", "wait", "memo", "dmx", "group"];
 const CHILD_TYPES: CueType[] = ["audio", "video", "image", "midi", "osc", "fade", "stop", "pause", "wait", "memo", "dmx"];
@@ -104,6 +106,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [saved, setSaved] = useState<"ok" | "saving" | "error">("ok");
   const [standbyId, setStandbyId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [monFull, setMonFull] = useState<{ monitor: string; cueId: string | null } | null>(null);
   const [selectedSongId, setSelectedSongId] = useState<string | null>(null);
   const [active, setActive] = useState<ActiveRow[]>([]);
   const { errors, setError, dismissError } = useErrors();
@@ -868,6 +871,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: tr("🟢 Simpel visning"), onClick: () => setWins(simpleWins()), disabled: locked },
           { label: tr("⚙️ Avanceret visning"), onClick: () => setWins(() => { const d = defaultWins(); d.midimon.open = true; d.pedal.open = true; return d; }), disabled: locked },
           { label: tr("Nulstil layout"), onClick: () => setWins(defaultWins()), disabled: locked },
+          { label: "📱 Stage monitor overview", checked: wins.monitors.open, disabled: locked, onClick: () => (wins.monitors.open ? setWin("monitors", { open: false }) : (setWin("monitors", { open: true, min: false }), focusWin("monitors"))) },
           "sep",
           ...([["free", "Vinduer: Frit flydende"], ["grid", "Vinduer: Gitter-snap"], ["magnet", "Vinduer: Magnetisk kant-snap"], ["both", "Vinduer: Gitter + magnet"]] as const).map(([m, label]) => ({ label, checked: snap === m, onClick: () => { trackFeature(`window.${m}`); changeSnap(m); } })),
           "sep",
@@ -1155,6 +1159,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                         <div className="break-words font-semibold">{c.name}</div>
                         {view.details && <div className="break-words text-xs text-muted-foreground">{summary(c, midiPorts, show)}</div>}
                         {view.stikord && c.stikord && <div className="break-words text-xs font-bold text-standby">⏱ {c.stikord}</div>}
+                        {view.monitors && (() => { const ch = monitorChanges(monitorFields(c, Infinity), show.monitors ?? []); return ch.length ? <div className="flex flex-wrap gap-1 pt-0.5">{ch.map((id) => { const name = id ? show.monitors?.find((m) => m.id === id)?.name ?? "" : "All monitors"; return <button key={id} type="button" title={`New text for ${name} on this cue – open the monitor`} onClick={(e) => { e.stopPropagation(); setSelectedId(c.id); setMonFull({ monitor: id, cueId: c.id }); }} className="rounded bg-secondary px-1.5 text-[11px] font-semibold text-muted-foreground hover:bg-accent hover:text-foreground">📱 {name}</button>; })}</div> : null; })()}
                       </div>
                       {view.type && <TypeTag show={show} cue={c} />}
                       {view.follow && <span className="w-24 text-right font-mono text-xs text-muted-foreground">{followLabel(c)}</span>}
@@ -1248,6 +1253,11 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
 <Button variant="outline" size="sm" className="mx-2 mt-2" onClick={() => setDmxFull(true)}>{tr("DMX arbejdsflade")}</Button>
 <DmxMonitor show={show} />
 </FloatingWindow>
+<FloatingWindow locked={locked} title={tr("Scenemonitors")} state={wins.monitors} onChange={(p) => setWin("monitors", p)} onFocus={() => focusWin("monitors")}>
+<MonitorWall show={show} liveId={liveId} standbyId={standbyId} selectedId={selectedId} reveal={liveReveal} onOpen={(monitor, cueId) => setMonFull({ monitor, cueId })} />
+</FloatingWindow>
+{monFull && <MonitorFocus show={show} liveId={liveId} standbyId={standbyId} selectedId={selectedId} reveal={liveReveal} locked={locked} monitor={monFull.monitor} cueId={monFull.cueId}
+  onMonitor={(monitor) => setMonFull((f) => (f ? { ...f, monitor } : f))} onSelect={setSelectedId} onChange={updateCue} onClose={() => setMonFull(null)} />}
 {projectionFull && <ProjectionWorkspace show={show} engine={engine()} locked={locked} onChange={(projection) => setShow((s) => ({ ...s, projection }))} onGo={go} onStop={() => engine().panic(0)} onClose={() => setProjectionFull(false)} />}
 {dmxFull && <DmxWorkspace show={show} selectedId={selectedId} locked={locked} onSelect={setSelectedId}
   onEdit={(id, patch) => setShow((s) => editDmxCue(s, id, patch, locked))}

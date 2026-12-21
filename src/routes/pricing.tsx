@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteShell, meta } from "@/components/site/SiteShell";
-import { CURRENCIES, CURRENCY_NAMES, PRICES, useCurrency } from "@/lib/site/i18n";
+import { PRICES, useCurrency } from "@/lib/site/i18n";
+import { CurrencyPicker } from "@/components/site/CurrencyPicker";
 import { yearlySavingPercent } from "@/lib/site/pricing";
 
 export const Route = createFileRoute("/pricing")({
@@ -9,7 +10,7 @@ export const Route = createFileRoute("/pricing")({
 });
 
 function Priser() {
-  const [cur, setCur] = useCurrency();
+  const [cur] = useCurrency();
   const pr = PRICES[cur];
   const free = [
     "GO button & scene HUD",
@@ -48,13 +49,7 @@ function Priser() {
         </div>
       </div>
 
-      <div className="mt-10 flex flex-wrap items-center gap-2 text-sm">
-        <span className="font-semibold text-muted-foreground">Currency</span>
-        {CURRENCIES.map((c) => (
-          <button key={c} type="button" onClick={() => setCur(c)} aria-pressed={cur === c}
-            className={`rounded px-3 py-1.5 font-semibold ${cur === c ? "bg-go text-go-foreground" : "border border-border text-muted-foreground hover:text-foreground"}`}>{CURRENCY_NAMES[c]}</button>
-        ))}
-      </div>
+      <CurrencyPicker className="mt-10" />
       <div className="mt-4 grid gap-4 sm:grid-cols-3">
         {plans.map((p) => (
           <div key={p.id} className={`flex flex-col rounded-2xl border-2 bg-card p-6 ${p.featured ? "border-go" : "border-border"}`}>

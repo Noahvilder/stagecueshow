@@ -1,5 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useTrApp, loc } from "@/lib/show/appI18n";
+import { useTrApp } from "@/lib/show/appI18n";
+import { PRICES, useCurrency } from "@/lib/site/i18n";
+import { yearlySavingPercent } from "@/lib/site/pricing";
+import { CurrencyPicker } from "@/components/site/CurrencyPicker";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { PaymentTestModeBanner } from "@/components/payments/PaymentTestModeBanner";
@@ -27,15 +30,16 @@ export const Route = createFileRoute("/_authenticated/konto")({
   component: Konto,
 });
 
-const PLANS = loc([
-  { id: "pro_monthly", name: "Månedlig", value: 79, price: "79 kr.", per: "/ md.", note: "Fleksibelt – stop når som helst" },
-  { id: "pro_yearly", name: "Årlig", value: 699, price: "699 kr.", per: "/ år", note: "Spar ca. 25%" },
-  { id: "pro_lifetime", name: "Lifetime", value: 1499, price: "1.499 kr.", per: "engangsbeløb", note: "Ej den for altid" },
-] as const, ["name", "note", "per"]);
+const PLANS = [
+  { id: "pro_monthly", key: "monthly", name: "Monthly", value: 79, per: "/ month", note: "Flexible – cancel any time" },
+  { id: "pro_yearly", key: "yearly", name: "Yearly", value: 699, per: "/ year", note: "" },
+  { id: "pro_lifetime", key: "lifetime", name: "Lifetime", value: 1499, per: "one-time", note: "Own it forever" },
+] as const;
 
 function Konto() {
   const tr = useTrApp();
   const [buy, setBuy] = useState<PriceId | null>(null);
+  const [cur] = useCurrency();
   return (
     <div className="min-h-screen bg-background p-4 text-foreground sm:p-8">
       <div className="mx-auto flex max-w-2xl flex-col gap-6">
@@ -50,13 +54,14 @@ function Konto() {
         {buy && <CheckoutDialog priceId={buy} onClose={() => setBuy(null)} />}
         <section>
           <h2 className="mb-2 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Skift plan")}</h2>
+          <CurrencyPicker className="mb-3" />
           <div className=" grid gap-3 sm:grid-cols-3">
             {PLANS.map((p) => (
               <div key={p.id} className="flex flex-col rounded-xl border-2 border-border bg-card p-4">
                 <div className="text-sm font-bold uppercase tracking-wider text-muted-foreground">{p.name}</div>
-                <div className="mt-1 text-2xl font-black">{p.price}</div>
+                <div className="mt-1 text-2xl font-black">{PRICES[cur][p.key]}</div>
                 <div className="text-xs text-muted-foreground">{p.per}</div>
-                <div className="mt-2 flex-1 text-xs">{p.note}</div>
+                <div className="mt-2 flex-1 text-xs">{p.key === "yearly" ? `Save ${yearlySavingPercent(cur)}% compared with 12 monthly payments` : p.note}</div>
                 <button onClick={() => { rememberPurchase(p.id, p.value); setBuy(p.id); }} className="mt-3 rounded bg-go px-3 py-2 font-bold text-go-foreground">{tr("Køb")}</button>
               </div>
             ))}
