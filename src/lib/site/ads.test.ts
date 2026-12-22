@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adEvents, adsAllowed, CONSENT_KEY, readConsent, rememberPurchase, shouldAsk, takePurchase } from "./ads";
+import { adEvents, adsAllowed, adsIds, CONSENT_KEY, readConsent, rememberPurchase, shouldAsk, takePurchase } from "./ads";
 
 const both = { google: "G-TEST", meta: "123" }, none = { google: "", meta: "" };
 const store = (init: Record<string, string> = {}) => {
@@ -29,6 +29,11 @@ describe("ad tracking consent", () => {
 });
 
 describe("conversions", () => {
+  it("uses the StageCueShow Meta pixel and asks visitors before loading it", () => {
+    expect(adsIds().meta).toBe("1205745368801930");
+    expect(shouldAsk(null, adsIds(), false)).toBe(true);
+    expect(adsAllowed(null, adsIds(), false)).toBe(false);
+  });
   it("reports a purchase with its price in DKK to both systems", () => {
     const e = adEvents("purchase", { plan: "pro_yearly", value: 699 });
     expect(e.google).toEqual(["purchase", { value: 699, currency: "DKK", items: [{ item_id: "pro_yearly", item_name: "pro_yearly" }] }]);

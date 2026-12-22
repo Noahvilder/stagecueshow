@@ -165,6 +165,8 @@ export interface Show {
   /** fileId → file name inside the project folder's audio sub-folder. */
   audioFiles?: Record<string, string>;
   patch?: { audio?: { alias: string; hw: string; hwLabel?: string }[]; midi?: { alias: string; hw: string; hwLabel?: string }[] };
+  /** "Only show patch": cue pickers list the numbered outputs only, not the raw hardware. */
+  patchOnly?: boolean;
 }
 
 export interface MonitorProfile {

@@ -36,6 +36,13 @@ export function slotLabel(n: number, s: PatchSlot | undefined, kind: PatchKind):
   return `${base} ${n}${alias ? ` · ${alias}` : ""} (${hw})`;
 }
 
+/**
+ * Whether a cue's output picker lists the raw hardware next to the numbered outputs.
+ * "Only show patch" hides it once the show has numbered outputs of that kind; a cue that
+ * already points at raw hardware keeps its own value in the list, so nothing changes silently.
+ */
+export const showHardware = (show: Show, kind: PatchKind) => !show.patchOnly || slots(show, kind).length === 0;
+
 /** Create a named show output without requiring connected hardware; hardware is assigned later in the patch matrix. */
 export function addPatchSlot(show: Show, kind: PatchKind, alias: string): { show: Show; ref: string } {
   const list = slots(show, kind);

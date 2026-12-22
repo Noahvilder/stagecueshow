@@ -15,7 +15,7 @@ import {
 } from "@/lib/show/logic";
 import type { Cue, CueType, MidiKind, MidiMsg, Show } from "@/lib/show/types";
 import { ioName } from "@/lib/show/types";
-import { addPatchSlot, isSlot, numberExisting, resolveOut, slotLabel, slotNum, slotRef, slots, type PatchKind, type PatchSlot } from "@/lib/show/patch";
+import { showHardware, addPatchSlot, isSlot, numberExisting, resolveOut, slotLabel, slotNum, slotRef, slots, type PatchKind, type PatchSlot } from "@/lib/show/patch";
 import { RemoteHost } from "./RemoteHost";
 import { FindReplace } from "./FindReplace";
 import { MonitorNotes } from "./MonitorNotes";
@@ -248,8 +248,9 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       .initMidi()
       .then((o) => { setMidiPorts(o); setMidiIns(engine().midiInputs()); })
       .catch((e) => setError(e.message));
-    listAudioOutputs(false).then((o) => setOutputs(dedupe(o))).catch(() => {});
-    const onDev = () => listAudioOutputs(false).then((o) => setOutputs(dedupe(o))).catch(() => {});
+    // Names are fetched without a Scan button: the browser asks once, then remembers. The guest demo never asks.
+    const onDev = () => listAudioOutputs(!guest).then((o) => setOutputs(dedupe(o))).catch(() => {});
+    onDev();
     navigator.mediaDevices?.addEventListener?.("devicechange", onDev);
     return () => navigator.mediaDevices?.removeEventListener?.("devicechange", onDev);
   }, []);
@@ -1598,7 +1599,7 @@ function Inspector(props: {
           </Field>
           {props.guidedSection && <Field label={tr("Lydudgang")}><select aria-label={tr("Lydudgang")} className={inputCls} value={cue.outputId} onChange={(e) => set({ outputId: e.target.value })}>
             {slots(show, "audio").map((sl, i) => <option key={`slot-${i}`} value={slotRef(i + 1)}>{slotLabel(i + 1, sl, "audio")}</option>)}
-            {outputs.map((o) => <option key={o.id} value={o.id}>{ioName(o.label, show.ioAliases?.audio?.[o.id])}</option>)}
+            {outputs.filter((o) => showHardware(show, "audio") || o.id === cue.outputId).map((o) => <option key={o.id} value={o.id}>{ioName(o.label, show.ioAliases?.audio?.[o.id])}</option>)}
             {cue.outputId && !outputs.some((o) => o.id === cue.outputId) && !isSlot(cue.outputId) && <option value={cue.outputId}>{cue.outputId}</option>}
           </select>{props.onAddPatch && <NewPatch kind="audio" onAdd={(alias) => set({ outputId: props.onAddPatch!("audio", alias) })} />}</Field>}
           <details className="rounded-lg border border-border bg-muted/30 p-2" open={props.guidedSection ? undefined : true}>
@@ -1627,7 +1628,7 @@ function Inspector(props: {
           <Field label={tr("Lydudgang")}>
             <select className={inputCls} value={cue.outputId} onChange={(e) => set({ outputId: e.target.value })}>
               {slots(show, "audio").length > 0 && <optgroup label={tr("Nummererede udgange")}>{slots(show, "audio").map((sl, i) => <option key={i} value={slotRef(i + 1)}>{slotLabel(i + 1, sl, "audio")}</option>)}</optgroup>}
-              {outputs.map((o) => <option key={o.id} value={o.id}>{ioName(o.label, show.ioAliases?.audio?.[o.id])}</option>)}
+              {outputs.filter((o) => showHardware(show, "audio") || o.id === cue.outputId).map((o) => <option key={o.id} value={o.id}>{ioName(o.label, show.ioAliases?.audio?.[o.id])}</option>)}
               {!outputs.some((o) => o.id === cue.outputId) && !cue.outputId.startsWith("#") && <option value={cue.outputId}>{tr("(ukendt udgang – scan igen)")}</option>}
             </select>
             {props.onAddPatch && <NewPatch kind="audio" onAdd={(alias) => set({ outputId: props.onAddPatch!("audio", alias) })} />}
@@ -1680,7 +1681,7 @@ function Inspector(props: {
                 <select className={inputCls} value={m.port} onChange={(e) => upd({ port: e.target.value })}>
                   <option value="">{tr("Vælg port…")}</option>
                   {slots(show, "midi").length > 0 && <optgroup label={tr("Nummererede udgange")}>{slots(show, "midi").map((sl, i) => <option key={i} value={slotRef(i + 1)}>{slotLabel(i + 1, sl, "midi")}</option>)}</optgroup>}
-                  {midiPorts.map((p) => <option key={p} value={p}>{ioName(p, show.ioAliases?.midi?.[p])}{isVirtualMidi(p) ? tr(" · virtuel") : ""}</option>)}
+                  {midiPorts.filter((p) => showHardware(show, "midi") || p === m.port).map((p) => <option key={p} value={p}>{ioName(p, show.ioAliases?.midi?.[p])}{isVirtualMidi(p) ? tr(" · virtuel") : ""}</option>)}
                   {m.port && !midiPorts.includes(m.port) && !m.port.startsWith("#") && <option value={m.port}>{m.port} ({tr("ikke tilsluttet")})</option>}
                 </select>
                 {props.onAddPatch && <NewPatch kind="midi" onAdd={(alias) => upd({ port: props.onAddPatch!("midi", alias) })} />}
@@ -1893,6 +1894,10 @@ function PatchSection({ show, setShow, midiPorts, outputs }: { show: Show; setSh
   return (
     <Section title={tr("Udgange med numre (følger showet)")} action={<Btn onClick={() => setShow(numberExisting(show, Object.fromEntries(outputs.map((o) => [o.id, o.label]))))}>{tr("Giv eksisterende cues numre")}</Btn>}>
       <p className="mb-2 text-xs text-muted-foreground">{tr("Cues sender til et nummer, fx \"Lyd 2\" eller \"MIDI 1\". Skifter du computer, vælger du bare hardwaren her én gang – alle cues følger med. Teksten \"Bruges til\" gemmes i showet.")}</p>
+      <label className="mb-3 flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-0.5" checked={!!show.patchOnly} onChange={(e) => { const { patchOnly: _old, ...rest } = show; setShow(e.target.checked ? { ...rest, patchOnly: true } : rest); }} />
+        <span><span className="font-semibold">Only show patch</span><span className="block text-xs text-muted-foreground">Cues list only the numbered outputs below, not the equipment behind them.</span></span>
+      </label>
       {block("audio")}
       {block("midi")}
       <details className="mt-2 rounded border border-border p-2 text-xs">

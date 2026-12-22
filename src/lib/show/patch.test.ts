@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addPatchSlot, numberExisting, resolveOut, slots } from "./patch";
+import { addPatchSlot, numberExisting, resolveOut, showHardware, slots } from "./patch";
 import type { Show } from "./types";
 
 const base = (): Show => ({
@@ -42,5 +42,17 @@ describe("output numbers", () => {
     const made = addPatchSlot(base(), "audio", "Main PA");
     made.show.patch!.audio![0]!.hwLabel = "Focusrite USB Audio";
     expect(resolveOut(made.show, "audio", "#1", [{ id: "new-id", label: "Focusrite USB Audio" }])).toBe("new-id");
+  });
+});
+
+describe("only show patch", () => {
+  it("lists raw hardware unless the box is ticked", () => {
+    const s = addPatchSlot(base(), "audio", "IEM").show;
+    expect(showHardware(s, "audio")).toBe(true);
+    expect(showHardware({ ...s, patchOnly: true }, "audio")).toBe(false);
+  });
+  it("keeps raw hardware when the show has no numbered output of that kind", () => {
+    const s = { ...addPatchSlot(base(), "audio", "IEM").show, patchOnly: true };
+    expect(showHardware(s, "midi")).toBe(true);
   });
 });

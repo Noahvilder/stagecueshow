@@ -5,7 +5,7 @@
 import { isDesktop } from "@/lib/desktop";
 
 /** Meta Pixel ID (public, like the Google measurement ID). Empty = Meta tracking off. */
-export const META_PIXEL_ID = "";
+export const META_PIXEL_ID = "1205745368801930";
 
 export type AdsIds = { google: string; meta: string };
 export type Consent = "granted" | "denied" | null;
@@ -82,7 +82,7 @@ export function startAds(ids: AdsIds = adsIds()): boolean {
     fbq.queue = q; fbq.loaded = true; fbq.version = "2.0";
     w.fbq = fbq; w._fbq = fbq;
     script("https://connect.facebook.net/en_US/fbevents.js");
-    fbq("init", ids.meta);
+    fbq("init", ids.meta, {}, { agent: "lovable" });
     fbq("track", "PageView");
   }
   return true;
