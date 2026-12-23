@@ -18,7 +18,6 @@
 - [x] Lamper: lampetyper (indbyggede, egne og import fra Open Fixture Library .json / QLC+ .qxf), lamper på startkanal, kanalnavne, farvevælger og skydere pr. lampe i lys-cues og DMX-arbejdsfladen, advarsel i Tjek show; afprøvet i browserdemoen på dansk og tysk. Fysisk lys er ikke afprøvet.
 - [x] ASIO-lyd: sikkerhedsbuffer med valg af forsinkelse, status for udfald og driverfejl, tjek af manglende ASIO-udgang; bufferlogikken er testet, selve Windows-delen er ikke bygget eller hørt endnu.
 - [x] Release: Backup-PC følger masterens GO/stop (lydløs eller med lyd), samtidig lokal og internetforbindelse, manuelt indtastet masterkode og valgfri automatisk overtagelse; internet, GO, masterstatus og manuel overtagelse er afprøvet med to åbne pulte på testkonto. Lokal Windows-forbindelse og automatisk overtagelse kræver fortsat fysisk test med to PC'er.
-- [ ] Release: Konverteringssporing med samtykke for Google og Meta er bygget (tilmelding, demo, download, køb); venter på Google-målings-ID og Meta Pixel-ID fra ejeren.
 - [x] Oversættelser: alle tekster i pult, telefon, scenemonitor, login, konto, vilkår og privatliv på alle seks sprog; pulten gennemgået på tysk i browserdemoen, 242 tests består. Indloggede sider (showoversigt, konto, telefon, scenemonitor) er ikke set i browseren.
 - [x] Oversættelser: Windows-installationsguiden følger computerens sprog (7 sprog), og den lokale Wi-Fi-scenemonitor følger telefonens sprog (afprøvet i browser). Systemmails er bevidst kun på engelsk.
 - [ ] Installationsguidens sprog set på en Windows-PC (kræver ny Windows-build).
@@ -78,5 +77,10 @@
 - [x] "Sang" → "Scene" i hele pulten (engelsk "Scene"); showfilens format uændret. Set i browserdemoen.
 - [x] Kun engelsk: hjemmeside og pult uden andre sprog og uden sprogvælger; adresser /pricing, /privacy, /terms; kun 3 engelske søgesider; valutavalg USD/EUR/DKK på prissiden. Indloggede sider er ikke set i browseren.
 - [x] Klar til test i teatre: roligere skillelinjer, Simple som startvisning, blyant og "Rename show…", nye lyd-/MIDI-udgange uden udstyr (guide, Simple og Advanced; annulleret guide gemmer intet), forventet udstyrsnavn i patch-matricen, håndindtastet MIDI i MIDI-controller-vinduet, linje om showfil/denne computer i hver indstillingsfane, fri supportformular. Afprøvet i browserdemoen; 288 tests består. Automatisk valg af udstyr, når det tilsluttes, er kun dækket af tests – ikke af fysisk udstyr.
-- [ ] Kontosidens priser står kun i kroner, mens prissiden kan vise USD/EUR/DKK (afventer ejerens valg).
+- [x] Kontosiden følger valutavalget (USD/EUR/DKK) og admin-panelet er på engelsk; set i browseren som indlogget.
+- [ ] Bekræft at beløbet ved kassen står i samme valuta som den viste pris (købet sender ikke valutavalget med).
+- [x] Scenemonitor-oversigt med fliser, fuld visning og noteredigering; afprøvet i browserdemoen.
+- [x] Meta Pixel 1205745368801930 bag samtykke; afprøvet i browseren. Modtagelse i Meta Events Manager skal ses hos Meta.
+- [ ] Google-måling: venter på tag-ID (AW-… eller G-…); kundenummeret er ikke tag-ID'et.
+- [x] "Only show patch" (afprøvet i et lyd-cue) og automatisk hentning af lydkortnavne (ikke afprøvet med fysisk udstyr).
 - [ ] Egne skærmlayouts gemt i showfilen, som tilpasser sig skærmstørrelsen (foreslået, afventer ejerens ja).
