@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { externalUrl } from "./desktop";
+import { externalUrl, installDesktopGuards } from "./desktop";
 
 describe("links opened from the Windows app", () => {
   const app = "http://tauri.localhost/show/abc";
@@ -29,5 +29,24 @@ describe("local Wi-Fi stage monitor", () => {
     expect(html).toContain('lang="en"');
     expect(html).not.toMatch(/Forbinder|Venter på|Stikord|Min note|Næste|Klar|Bühnenmonitor/);
     expect(html).not.toContain('q.get("lang")');
+  });
+});
+
+describe("desktop window guards", () => {
+  it("blocks the browser right-click menu so Inspect never appears", () => {
+    const w = window as unknown as Record<string, unknown>;
+    w.__TAURI_INTERNALS__ = { invoke: () => Promise.resolve() };
+    try {
+      const dispose = installDesktopGuards(() => {});
+      const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+      document.body.dispatchEvent(e);
+      expect(e.defaultPrevented).toBe(true);
+      dispose();
+      const e2 = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
+      document.body.dispatchEvent(e2);
+      expect(e2.defaultPrevented).toBe(false);
+    } finally {
+      delete w.__TAURI_INTERNALS__;
+    }
   });
 });

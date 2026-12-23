@@ -39,12 +39,15 @@ export function installDesktopGuards(navigate: (to: string) => void): () => void
     else if (SALES.includes(u.pathname)) { e.preventDefault(); navigate("/hub"); }
   };
   const pop = () => guard();
+  // Right-click never opens the browser's menu with "Inspect" in the show window.
+  const menu = (e: MouseEvent) => { e.preventDefault(); };
   window.addEventListener("keydown", key, true);
   window.addEventListener("mouseup", mouse, true);
   window.addEventListener("mousedown", mouse, true);
   document.addEventListener("click", click, true);
+  document.addEventListener("contextmenu", menu, true);
   window.addEventListener("popstate", pop);
-  return () => { window.removeEventListener("keydown", key, true); window.removeEventListener("mouseup", mouse, true); window.removeEventListener("mousedown", mouse, true); document.removeEventListener("click", click, true); window.removeEventListener("popstate", pop); };
+  return () => { window.removeEventListener("keydown", key, true); window.removeEventListener("mouseup", mouse, true); window.removeEventListener("mousedown", mouse, true); document.removeEventListener("click", click, true); document.removeEventListener("contextmenu", menu, true); window.removeEventListener("popstate", pop); };
 }
 
 /** True when running from the bundled offline files inside the Windows app (shows stored locally, always Pro). */

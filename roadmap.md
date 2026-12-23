@@ -84,3 +84,6 @@
 - [ ] Google-måling: venter på tag-ID (AW-… eller G-…); kundenummeret er ikke tag-ID'et.
 - [x] "Only show patch" (afprøvet i et lyd-cue) og automatisk hentning af lydkortnavne (ikke afprøvet med fysisk udstyr).
 - [ ] Egne skærmlayouts gemt i showfilen, som tilpasser sig skærmstørrelsen (foreslået, afventer ejerens ja).
+- [x] Højreklik-menuen med "Undersøg" er fjernet i Windows-appen; afprøvet i test.
+- [x] v0.1.10: Version sat til 0.1.10 i alle tre versionsfiler.
+- [ ] v0.1.10: Tag v0.1.10 eller ny Windows-kørsel fra main på GitHub, og installationstest (kræver GitHub og Windows-PC).
