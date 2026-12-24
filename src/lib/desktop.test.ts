@@ -35,7 +35,7 @@ describe("local Wi-Fi stage monitor", () => {
 describe("desktop window guards", () => {
   it("blocks the browser right-click menu so Inspect never appears", () => {
     const w = window as unknown as Record<string, unknown>;
-    w.__TAURI_INTERNALS__ = { invoke: () => Promise.resolve() };
+    w["__TAURI_INTERNALS__"] = { invoke: () => Promise.resolve() };
     try {
       const dispose = installDesktopGuards(() => {});
       const e = new MouseEvent("contextmenu", { bubbles: true, cancelable: true });
@@ -46,7 +46,7 @@ describe("desktop window guards", () => {
       document.body.dispatchEvent(e2);
       expect(e2.defaultPrevented).toBe(false);
     } finally {
-      delete w.__TAURI_INTERNALS__;
+      delete w["__TAURI_INTERNALS__"];
     }
   });
 });
