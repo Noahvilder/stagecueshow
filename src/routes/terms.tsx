@@ -15,7 +15,7 @@ function Page() {
     <SiteShell>
       <article className="mx-auto max-w-3xl space-y-4 px-4 py-12 leading-relaxed">
         <h1 className="text-3xl font-black">{tr("Vilkår og licensaftale")}</h1>
-        <p className="text-sm text-muted-foreground">{tr("Senest opdateret: 25. november 2026")}</p>
+        <p className="text-sm text-muted-foreground">Last updated: 24 December 2026</p>
 
         <H>{tr("1. Konto")}</H>
         <p>{tr("Man skal have en personlig konto for at bruge pulten og scenemonitoren. Du er ansvarlig for at holde dit login hemmeligt og må ikke dele din konto med andre.")}</p>
@@ -64,6 +64,7 @@ function Page() {
 
         <H>{tr("13. Lovvalg")}</H>
         <p>{tr("Vilkårene er underlagt dansk ret. Kontakt os via supportsiden ved spørgsmål eller klager.")}</p>
+        <p>StageCueShow is provided by Vilder Udlejning, CVR no. 43205870 (Denmark). For questions or complaints, contact us at <a className="underline" href="mailto:contact@stagecueshow.com">contact@stagecueshow.com</a>.</p>
       </article>
     </SiteShell>
   );
