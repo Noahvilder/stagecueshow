@@ -138,7 +138,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [sceneName, setSceneName] = useState("");
   useEffect(() => { setMode(guest ? "theatre" : readWorkspaceMode(localStorage.getItem("stagecue.workspace"))); }, []);
   const changeMode = (m: WorkspaceMode) => { setMode(m); if (!guest) localStorage.setItem("stagecue.workspace", m); };
-  const workspaceState = (k: WinKey): WinState => guided && ["stage", "transport", "list"].includes(k) ? { ...wins[k], open: true, min: false, popped: false } : guided && k === "inspector" ? { ...wins[k], open: false } : wins[k];
+  const splitSimple = wins.list.open && (wins.stage.open || wins.transport.open);
+  const stackSimple = wins.stage.open && wins.transport.open;
   const plan = usePlan(guest);
   const pro = guest || hasPro(plan.tier);
   useEffect(() => { if (!guest && !plan.loading && !pro) setCloudSync(false); }, [guest, plan.loading, pro]);
@@ -1017,8 +1018,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       </div>
       <input ref={relinkInput} type="file" hidden multiple {...({ webkitdirectory: "" } as any)} onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ""; void relinkFiles(fs.map((f) => ({ name: f.name, get: async () => f }))); }} />
 
-<div className={guided ? "relative grid min-h-0 flex-1 gap-px overflow-auto bg-border lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)] lg:grid-rows-[minmax(15rem,1fr)_minmax(20rem,1fr)]" : "relative min-h-0 flex-1 overflow-hidden"}>
-<FloatingWindow docked={guided} dockedClassName="min-h-64 lg:col-start-2 lg:row-start-1" locked={locked} title={tr("Scene · Nu & Næste")} state={workspaceState("stage")} onChange={(p) => setWin("stage", p)} onFocus={() => focusWin("stage")} accent>
+<div className={guided ? `relative grid min-h-0 flex-1 gap-px overflow-auto bg-border ${splitSimple ? "lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]" : "lg:grid-cols-1"} ${stackSimple ? "lg:grid-rows-[minmax(15rem,1fr)_minmax(20rem,1fr)]" : "lg:grid-rows-[minmax(20rem,1fr)]"}` : "relative min-h-0 flex-1 overflow-hidden"}>
+<FloatingWindow docked={guided} dockedClassName={`min-h-64 ${splitSimple ? "lg:col-start-2" : "lg:col-start-1"} lg:row-start-1`} locked={locked} title={tr("Scene · Nu & Næste")} state={wins.stage} onChange={(p) => setWin("stage", p)} onFocus={() => focusWin("stage")} accent>
 {mode === "band" && (() => {
   const si = Math.max(0, show.songs.findIndex((s) => s.cues.some((c) => c.id === (standbyId ?? liveId))));
   const song = show.songs[si];
@@ -1028,7 +1029,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
 <SpeakerTimer locked={locked} onStopAll={hardStop} onRun={setSpeakerRun} />
 <StageView show={show} flat={flat} standby={standby ?? null} standbyIdx={standbyIdx} warn={!!mainRun && mainRun.duration! - mainRun.elapsed <= 10} size={noteSize} setSize={setNoteSize} onNotes={(v) => standby && updateCue(standby.id, { notes: v })} />
 </FloatingWindow>
-<FloatingWindow docked={guided} dockedClassName="min-h-96 lg:col-start-2 lg:row-start-2" locked={locked} title={tr("Transport")} state={workspaceState("transport")} onChange={(p) => setWin("transport", p)} onFocus={() => focusWin("transport")}>
+<FloatingWindow docked={guided} dockedClassName={`min-h-96 ${splitSimple ? "lg:col-start-2" : "lg:col-start-1"} ${stackSimple ? "lg:row-start-2" : "lg:row-start-1"}`} locked={locked} title={tr("Transport")} state={wins.transport} onChange={(p) => setWin("transport", p)} onFocus={() => focusWin("transport")}>
 <div className="flex flex-col gap-3 p-3">
           <button
             data-tour="go"
@@ -1069,7 +1070,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         </div>
 </FloatingWindow>
 {loaded && !guest && <RemoteHost showId={showId} state={remoteState} onBackups={(n) => setFollowers((f) => (n > 0 || f !== null ? n : null))} onCmd={onRemote} getAudio={async (id) => { const c = flat.find((x) => x.id === id); return c?.type === "audio" && c.fileId ? getAudio(c.fileId) : undefined; }} renderPanel={(panel) => <FloatingWindow locked={locked} title={tr("Telefon & scenemonitors")} state={wins.remote} onChange={(p) => setWin("remote", p)} onFocus={() => focusWin("remote")}>{panel}</FloatingWindow>} />}
-<FloatingWindow docked={guided} dockedClassName="order-first min-h-96 lg:col-start-1 lg:row-span-2 lg:row-start-1" locked={locked} title={guided ? tr("Akter / Scener & Cues") : tr("Setliste & Cues")} state={workspaceState("list")} onChange={(p) => setWin("list", p)} onFocus={() => focusWin("list")}>
+<FloatingWindow docked={guided} dockedClassName={`order-first min-h-96 lg:col-start-1 lg:row-start-1 ${stackSimple ? "lg:row-span-2" : ""}`} locked={locked} title={guided ? tr("Akter / Scener & Cues") : tr("Setliste & Cues")} state={wins.list} onChange={(p) => setWin("list", p)} onFocus={() => focusWin("list")}>
 <div data-tour="list" className="flex h-full min-h-0 flex-col">
           {!locked && <div className="flex flex-wrap gap-1 border-b border-border p-2">
             {guided ? <Button variant="secondary" disabled={!show.songs.length} onClick={() => {
@@ -1184,7 +1185,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           </div>
         </div>
 </FloatingWindow>
-<FloatingWindow locked={locked} title={tr("Cue Inspector")} state={workspaceState("inspector")} onChange={(p) => setWin("inspector", p)} onFocus={() => focusWin("inspector")}>
+<FloatingWindow locked={locked} title={tr("Cue Inspector")} state={wins.inspector} onChange={(p) => setWin("inspector", p)} onFocus={() => focusWin("inspector")}>
 <div className="p-4">
           {locked ? (
             <div className="text-muted-foreground">{tr("🔒 Showet er låst til live. Tryk Ctrl+L eller \"Lås show\" for at redigere.")}</div>
