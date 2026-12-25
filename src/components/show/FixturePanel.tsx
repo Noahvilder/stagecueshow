@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useRef, useState } from "react";
 import { useTrApp } from "@/lib/show/appI18n";
 import { uid } from "@/lib/show/logic";
@@ -120,10 +121,10 @@ export function FixtureSettings({ show, setShow }: { show: Show; setShow: (s: Sh
             </select>
           </label>}
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">{tr("Startkanal")}
-            <input type="number" min={1} max={512} className={`${box} w-full sm:w-20`} value={start} onChange={(e) => setStart(Math.max(1, Math.min(512, Math.floor(Number(e.target.value)) || 1)))} />
+            <NumericInput type="number" min={1} max={512} className={`${box} w-full sm:w-20`} value={start} onChange={(e) => setStart(Math.max(1, Math.min(512, Math.floor(Number(e.target.value)) || 1)))} />
           </label>
           <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">{tr("Antal")}
-            <input type="number" min={1} max={64} className={`${box} w-full sm:w-16`} value={qty} onChange={(e) => setQty(Math.max(1, Math.min(64, Math.floor(Number(e.target.value)) || 1)))} />
+            <NumericInput type="number" min={1} max={64} className={`${box} w-full sm:w-16`} value={qty} onChange={(e) => setQty(Math.max(1, Math.min(64, Math.floor(Number(e.target.value)) || 1)))} />
           </label>
           <button type="button" className={`${btn} h-8`} disabled={start + profile.channels.length - 1 > 512} onClick={add}>{tr("+ Tilføj lampe")}</button>
         </div>
@@ -136,7 +137,7 @@ export function FixtureSettings({ show, setShow }: { show: Show; setShow: (s: Sh
               <div key={f.id} className="flex flex-wrap items-center gap-2 border-b border-border py-1.5 text-sm">
                 <input aria-label={tr("Navn på lampe")} className={`${box} min-w-0 flex-1 basis-32`} value={f.name} onChange={(e) => edit(f.id, { name: e.target.value })} />
                 <span className="w-36 min-w-0 truncate text-xs text-muted-foreground">{p ? `${p.name} (${p.channels.length})` : tr("Ukendt lampetype")}</span>
-                <input type="number" aria-label={tr("Startkanal")} min={1} max={512} className={`${box} w-20 font-mono`} value={a.ch} onChange={(e) => edit(f.id, { address: dmxAddr(a.u, Math.max(1, Math.min(512, Math.floor(Number(e.target.value)) || 1))) })} />
+                <NumericInput type="number" aria-label={tr("Startkanal")} min={1} max={512} className={`${box} w-20 font-mono`} value={a.ch} onChange={(e) => edit(f.id, { address: dmxAddr(a.u, Math.max(1, Math.min(512, Math.floor(Number(e.target.value)) || 1))) })} />
                 <span className="w-16 font-mono text-xs text-muted-foreground">{dmxLabel(f.address)}{p && p.channels.length > 1 ? `–${dmxSplit(f.address + p.channels.length - 1).ch}` : ""}</span>
                 {issue && <span className="rounded bg-destructive/15 px-2 py-0.5 text-xs font-semibold text-destructive">{issue === "overlap" ? tr("Overlapper en anden lampe") : tr("Går ud over universet")}</span>}
                 <button type="button" className="ml-auto text-xs text-muted-foreground hover:text-destructive" title={tr("Fjern lampe")} aria-label={`${tr("Fjern lampe")}: ${f.name}`} onClick={() => put({ fixtures: fixtures.filter((x) => x.id !== f.id) })}>✕</button>

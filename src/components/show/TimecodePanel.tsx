@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useEffect, useRef, useState } from "react";
 import { useTrApp } from "@/lib/show/appI18n";
 import type { Engine } from "@/lib/show/engine";
@@ -154,7 +155,7 @@ export function TimecodePanel({ engine, outputs, goId, targets, onTrigger, onClo
           <select className={sel} value={c.mtcPort} onChange={(e) => set({ mtcPort: e.target.value })} disabled={running || !c.mtcOn}><option value="">{tr("– MIDI-udgang –")}</option>{ports.outs.map((p) => <option key={p}>{p}</option>)}</select>
           <label className="flex items-center gap-1"><input type="checkbox" checked={c.ltcOn} onChange={(e) => set({ ltcOn: e.target.checked })} disabled={running} /> {tr("Send LTC (lyd)")}</label>
           <select className={sel} value={c.ltcOut} onChange={(e) => set({ ltcOut: e.target.value })} disabled={running || !c.ltcOn}><option value="">{tr("Standard lydudgang")}</option>{outputs.map((o) => <option key={o.deviceId} value={o.deviceId}>{o.label}</option>)}</select>
-          <label>{tr("LTC-kanal")}<input type="number" min={1} max={64} className={sel} value={c.ltcCh} onChange={(e) => set({ ltcCh: Math.max(1, Number(e.target.value) || 1) })} disabled={running || !c.ltcOn} /></label>
+          <label>{tr("LTC-kanal")}<NumericInput type="number" min={1} max={64} className={sel} value={c.ltcCh} onChange={(e) => set({ ltcCh: Math.max(1, Number(e.target.value) || 1) })} disabled={running || !c.ltcOn} /></label>
           <label>{tr("LTC-niveau")}<input type="range" min={0.05} max={1} step={0.05} className="w-full" value={c.ltcLevel} onChange={(e) => set({ ltcLevel: Number(e.target.value) })} disabled={running || !c.ltcOn} /></label>
           <label className="col-span-2 flex items-center gap-1"><input type="checkbox" checked={c.followGo} onChange={(e) => set({ followGo: e.target.checked })} /> {tr("Start automatisk ved næste GO")}</label>
         </div>

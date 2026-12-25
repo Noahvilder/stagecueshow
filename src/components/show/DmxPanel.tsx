@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useTrApp } from "@/lib/show/appI18n";
 import { captureDmx } from "@/lib/show/dmxWorkspace";
@@ -67,7 +68,7 @@ function Fader({ ch, v, label, raw, onChange, onRemove, onLabel }: { ch: number;
       <span className="w-14 shrink-0 font-mono text-xs text-muted-foreground">Ch {dmxLabel(ch)}</span>
       {onLabel ? <input className="w-32 shrink-0 rounded border border-input bg-background px-1.5 py-0.5 text-xs" placeholder={tr("Navn")} value={label ?? ""} onChange={(e) => onLabel(e.target.value)} /> : <span className="w-32 shrink-0 truncate text-xs">{label}</span>}
       <input type="range" min={0} max={255} value={Math.round(v)} onChange={(e) => onChange(Number(e.target.value))} onDoubleClick={() => onChange(0)} className="min-w-0 flex-1 accent-primary" aria-label={tr("Kanal {0}", dmxLabel(ch))} />
-      <input className="w-14 rounded border border-input bg-background px-1 py-0.5 text-right font-mono text-xs" value={show255(v, raw)}
+      <NumericInput type="number" min={0} max={raw ? 255 : 100} className="w-14 rounded border border-input bg-background px-1 py-0.5 text-right font-mono text-xs" value={show255(v, raw)}
         onChange={(e) => { const n = parseFloat(e.target.value); if (Number.isFinite(n)) onChange(Math.max(0, Math.min(255, Math.round(raw ? n : (n / 100) * 255)))); }} />
       {onRemove && <button type="button" onClick={onRemove} className="text-xs text-muted-foreground hover:text-destructive" title={tr("Fjern kanal")}>✕</button>}
     </div>
@@ -106,7 +107,7 @@ export function DmxCueEditor({ cue, show, set, onFire }: { cue: DmxCue; show: Sh
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-xs font-semibold text-muted-foreground">{tr("Fade-tid (s)")}
-          <input type="number" step={0.1} min={0} className={`${inp} w-24`} value={cue.fade} onChange={(e) => set({ fade: Math.max(0, Number(e.target.value) || 0) })} />
+          <NumericInput type="number" step={0.1} min={0} className={`${inp} w-24`} value={cue.fade} onChange={(e) => set({ fade: Math.max(0, Number(e.target.value) || 0) })} />
         </label>
         <label className="flex items-center gap-2 pb-1 text-sm" title={tr("Til: alle kanaler som ikke står i cuet går til 0. Fra: kun kanalerne i cuet ændres.")}>
           <input type="checkbox" checked={!!cue.full} onChange={(e) => set({ full: e.target.checked })} /> {tr("Hel scene (sluk resten)")}
@@ -197,7 +198,7 @@ export function DmxSettingsSection({ show, setShow }: { show: Show; setShow: (s:
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">{count > 1 ? tr("Første univers") : tr("Univers")}
-          <input type="number" min={1} max={32000} className={inp} value={s.universe} onChange={(e) => put({ universe: Math.max(1, Math.min(32000, Math.floor(Number(e.target.value)) || 1)) })} />
+          <NumericInput type="number" min={1} max={32000} className={inp} value={s.universe} onChange={(e) => put({ universe: Math.max(1, Math.min(32000, Math.floor(Number(e.target.value)) || 1)) })} />
         </label>
         <label className="flex flex-col gap-1 text-sm font-semibold">{tr("Opdatering")}
           <select className={inp} value={s.hz} onChange={(e) => put({ hz: Number(e.target.value) })}><option value={30}>30 Hz</option><option value={40}>40 Hz</option><option value={44}>44 Hz</option></select>
@@ -211,7 +212,7 @@ export function DmxSettingsSection({ show, setShow }: { show: Show; setShow: (s:
           {count > 1 && <select aria-label={tr("Univers")} className={`${inp} w-28`} value={Math.min(nameU, count)} onChange={(e) => setNameU(Number(e.target.value))}>
             {Array.from({ length: count }, (_, i) => i + 1).map((n) => <option key={n} value={n}>{tr("Univers")} {n}</option>)}
           </select>}
-          <input type="number" aria-label={tr("Kanal")} min={1} max={512} className={`${inp} w-20`} value={nameCh} onChange={(e) => setNameCh(Math.max(1, Math.min(512, Number(e.target.value) || 1)))} />
+          <NumericInput type="number" aria-label={tr("Kanal")} min={1} max={512} className={`${inp} w-20`} value={nameCh} onChange={(e) => setNameCh(Math.max(1, Math.min(512, Number(e.target.value) || 1)))} />
           <input className={inp} placeholder={tr("f.eks. Frontlys venstre")} value={names[nameAddr] ?? ""} onChange={(e) => { const n = { ...names }; if (e.target.value) n[nameAddr] = e.target.value; else delete n[nameAddr]; put({ names: n }); }} />
         </div>
         {Object.entries(names).map(([ch, n]) => <div key={ch} className="flex gap-2 text-xs"><span className="w-12 font-mono text-muted-foreground">{dmxLabel(Number(ch))}</span><button type="button" className="hover:underline" onClick={() => { const a = dmxSplit(Number(ch)); setNameU(a.u); setNameCh(a.ch); }}>{n}</button></div>)}

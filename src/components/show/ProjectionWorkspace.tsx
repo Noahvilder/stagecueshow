@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useEffect, useRef, useState } from "react";
 import { Grid3X3, Monitor, RotateCcw, X, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,7 @@ export function ProjectionWorkspace({ show, engine, locked, onChange, onGo, onSt
   };
   const editMask = (patch: Partial<ProjectionMask>) => save({ ...settings, masks: settings.masks.map((m) => m.id === selection ? { ...m, ...patch } : m) });
   const editStrip = (patch: Partial<PixelStrip>) => save({ ...settings, strips: settings.strips.map((p) => p.id === selection ? { ...p, ...patch } : p) });
-  const field = (label: string, value: number, change: (n: number) => void, min = 0, max = 100, step = 0.1) => <label className="block space-y-1 text-xs font-semibold">{label}<input aria-label={label} className={input} type="number" min={min} max={max} step={step} value={Math.round(value * 1000) / 1000} onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) change(Math.max(min, Math.min(max, n))); }} /></label>;
+  const field = (label: string, value: number, change: (n: number) => void, min = 0, max = 100, step = 0.1) => <label className="block space-y-1 text-xs font-semibold">{label}<NumericInput aria-label={label} className={input} type="number" min={min} max={max} step={step} value={Math.round(value * 1000) / 1000} onChange={(e) => { const n = Number(e.target.value); if (Number.isFinite(n)) change(Math.max(min, Math.min(max, n))); }} /></label>;
   const pointInput = (prefix: string, p: Point, change: (p: Point) => void) => <div className="grid grid-cols-2 gap-2">{field(`${prefix} X (%)`, p.x * 100, (x) => change({ ...p, x: x / 100 }))}{field(`${prefix} Y (%)`, p.y * 100, (y) => change({ ...p, y: y / 100 }))}</div>;
   const startDrag = (e: React.PointerEvent<SVGElement>, d: Drag) => { if (locked) return; e.stopPropagation(); drag.current = d; svg.current?.setPointerCapture(e.pointerId); };
   const handle = (p: Point, label: string, d: Drag, move: (p: Point) => void) => <circle key={label} role="button" tabIndex={locked ? -1 : 0} aria-label={label} aria-disabled={locked} cx={p.x * 960} cy={p.y * 540} r={8 / view.z} fill="var(--primary)" stroke="var(--primary-foreground)" strokeWidth={2 / view.z} className="cursor-move focus:outline-2 focus:outline-primary" onPointerDown={(e) => startDrag(e, d)} onKeyDown={(e) => {

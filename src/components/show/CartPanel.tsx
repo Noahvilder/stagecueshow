@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useEffect, useRef, useState } from "react";
 import { useTrApp } from "@/lib/show/appI18n";
 import type { CartPad, Show } from "@/lib/show/types";
@@ -106,10 +107,10 @@ export function CartPanel({ show, pads, setPads, locked, outputs, playing, onFir
               {outputs.filter((o) => o.id).map((o) => <option key={o.id} value={o.id}>{ioName(o.label, show.ioAliases?.audio?.[o.id])}</option>)}
             </select>
           </label>
-          <label>{tr("Kanal (start)")}<input type="number" min={1} max={64} className={inp} value={cur.channel ?? 1} onChange={(e) => set({ channel: Math.max(1, Number(e.target.value) || 1) })} /></label>
+          <label>{tr("Kanal (start)")}<NumericInput type="number" min={1} max={64} className={inp} value={cur.channel ?? 1} onChange={(e) => set({ channel: Math.max(1, Number(e.target.value) || 1) })} /></label>
           <label className="flex items-end gap-1 pb-1"><input type="checkbox" checked={!!cur.mono} onChange={(e) => set({ mono: e.target.checked })} /> {tr("Mono")}</label>
-          <label>{tr("Volumen (dB)")}<input type="number" step={0.5} min={-60} max={12} className={inp} value={cur.volume} onChange={(e) => set({ volume: Number(e.target.value) || 0 })} /></label>
-          <label>{tr("Fade ud (s)")}<input type="number" step={0.1} min={0} className={inp} value={cur.fadeOut} onChange={(e) => set({ fadeOut: Math.max(0, Number(e.target.value) || 0) })} /></label>
+          <label>{tr("Volumen (dB)")}<NumericInput type="number" step={0.5} min={-60} max={12} className={inp} value={cur.volume} onChange={(e) => set({ volume: Number(e.target.value) || 0 })} /></label>
+          <label>{tr("Fade ud (s)")}<NumericInput type="number" step={0.1} min={0} className={inp} value={cur.fadeOut} onChange={(e) => set({ fadeOut: Math.max(0, Number(e.target.value) || 0) })} /></label>
           <label>{tr("Tast")}<input maxLength={1} className={inp} value={cur.key ?? ""} placeholder={tr("fx Q")}
             onChange={(e) => { const k = e.target.value.slice(-1); if (!keyTaken(pads, k, cur.id)) set({ key: k || undefined } as Partial<CartPad>); }} /></label>
           <label className="flex items-end gap-1 pb-1"><input type="checkbox" checked={cur.loop} onChange={(e) => set({ loop: e.target.checked })} /> {tr("Loop")}</label>

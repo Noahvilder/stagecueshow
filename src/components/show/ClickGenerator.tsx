@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useEffect, useRef, useState } from "react";
 import { useTrApp } from "@/lib/show/appI18n";
 import { barsForSeconds, CLICK_SOUNDS, METERS, beatTimes, beatsPerBar, clickLength, renderClickWav, scheduleAll, type ClickSettings } from "@/lib/show/clicktrack";
@@ -82,14 +83,14 @@ export function ClickGenerator({ onClose, onCreate }: { onClose: () => void; onC
           </div>
         </div>
         <div className="grid grid-cols-3 gap-3 text-sm">
-          <label>{tr("Takter")}<input type="number" min={1} max={500} className={num} value={s.bars} onChange={(e) => set({ bars: Math.max(1, +e.target.value) })} /></label>
-          <label>{ramp ? tr("Start BPM") : "BPM"}<input type="number" min={20} max={400} className={num} value={s.startBpm} onChange={(e) => set({ startBpm: +e.target.value })} /></label>
-          {ramp && <label>{tr("Slut BPM")}<input type="number" min={20} max={400} className={num} value={s.endBpm} onChange={(e) => set({ endBpm: +e.target.value })} /></label>}
+          <label>{tr("Takter")}<NumericInput type="number" min={1} max={500} className={num} value={s.bars} onChange={(e) => set({ bars: Math.max(1, +e.target.value) })} /></label>
+          <label>{ramp ? tr("Start BPM") : "BPM"}<NumericInput type="number" min={20} max={400} className={num} value={s.startBpm} onChange={(e) => set({ startBpm: +e.target.value })} /></label>
+          {ramp && <label>{tr("Slut BPM")}<NumericInput type="number" min={20} max={400} className={num} value={s.endBpm} onChange={(e) => set({ endBpm: +e.target.value })} /></label>}
         </div>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={ramp} onChange={(e) => setRamp(e.target.checked)} /> {tr("Tempo stiger/falder jævnt over alle takterne")}</label>
         {ramp && (
           <div className="grid grid-cols-3 items-end gap-3 text-sm">
-            <label className="col-span-2">{tr("Bliv i slut-tempo bagefter")}<input type="number" min={0} max={999} className={num} value={hold} onChange={(e) => setHold(Math.max(0, +e.target.value))} /></label>
+            <label className="col-span-2">{tr("Bliv i slut-tempo bagefter")}<NumericInput type="number" min={0} max={999} className={num} value={hold} onChange={(e) => setHold(Math.max(0, +e.target.value))} /></label>
             <select className={num} value={holdUnit} onChange={(e) => setHoldUnit(e.target.value as "bars" | "sec")}><option value="bars">{tr("takter")}</option><option value="sec">{tr("sekunder")}</option></select>
             {holdUnit === "sec" && hold > 0 && <div className="col-span-3 text-xs text-muted-foreground">= {eff.holdBars} {tr("hele takter ved")} {s.endBpm} BPM</div>}
           </div>

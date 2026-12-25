@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useState, type ReactNode } from "react";
 import { useTrApp, loc } from "@/lib/show/appI18n";
 import { ArrowLeft, ArrowRight, Check, Plus } from "lucide-react";
@@ -44,7 +45,7 @@ export function CueWizard(props: {
     <DialogContent data-cue-guide="true" aria-describedby="cue-guide-progress" className="z-[100010] flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden bg-card">
       <DialogHeader className="border-b border-border pb-4 pr-6">
         <DialogTitle>{props.editing ? tr("Rediger cue") : tr("Opret cue")} · {STEPS[step]}</DialogTitle>
-        <DialogDescription id="cue-guide-progress">{tr("Simple · Trin")} {step + 1} {tr("af")} {STEPS.length}</DialogDescription>
+        <DialogDescription id="cue-guide-progress">Step {step + 1} {tr("af")} {STEPS.length}</DialogDescription>
       </DialogHeader>
       <ol aria-label={tr("Cue-trin")} className="grid grid-cols-5 gap-2">{STEPS.map((label, i) => <li key={label} aria-current={i === step ? "step" : undefined} title={label} className={`h-1.5 rounded ${i <= step ? "bg-standby" : "bg-muted"}`} />)}</ol>
       <div className="min-h-0 flex-1 overflow-y-auto py-2">
@@ -60,11 +61,11 @@ export function CueWizard(props: {
         </div>}
         {step === 2 && cue && props.renderSettings(cue, change, (f) => { setFile(f); change({ fileId: null, fileName: f.name } as Partial<Cue>); })}
         {step === 3 && cue && <div className="show-settings space-y-4">
-          <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Forsinkelse efter GO (sekunder)")}<input aria-label={tr("Forsinkelse efter GO")} type="number" min={0} step={0.1} className={INPUT} value={cue.preWait} onChange={(e) => change({ preWait: Math.max(0, Number(e.target.value)) })} /></label>
+          <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Forsinkelse efter GO (sekunder)")}<NumericInput aria-label={tr("Forsinkelse efter GO")} type="number" min={0} step={0.1} className={INPUT} value={cue.preWait} onChange={(e) => change({ preWait: Math.max(0, Number(e.target.value)) })} /></label>
           <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Næste cue")}<select aria-label={tr("Næste cue")} className={INPUT} value={cue.follow} onChange={(e) => change({ follow: e.target.value as Cue["follow"] })}>
             <option value="manual">{tr("Manuel – venter på GO")}</option><option value="withStart">{tr("Automatisk, når dette cue starter")}</option><option value="afterEnd">{tr("Automatisk, når dette cue slutter")}</option>
           </select></label>
-          {cue.follow !== "manual" && <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Ventetid før næste cue (sekunder)")}<input aria-label={tr("Ventetid før næste cue")} type="number" min={0} step={0.1} className={INPUT} value={cue.postWait} onChange={(e) => change({ postWait: Math.max(0, Number(e.target.value)) })} /></label>}
+          {cue.follow !== "manual" && <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Ventetid før næste cue (sekunder)")}<NumericInput aria-label={tr("Ventetid før næste cue")} type="number" min={0} step={0.1} className={INPUT} value={cue.postWait} onChange={(e) => change({ postWait: Math.max(0, Number(e.target.value)) })} /></label>}
           <details className="border-t border-border pt-3"><summary className="cursor-pointer text-sm font-semibold">{tr("Noter & monitor")}</summary><div className="pt-3">{props.renderNotes(cue, change)}</div></details>
         </div>}
         {step === 4 && cue && <dl className="divide-y divide-border text-sm">{[

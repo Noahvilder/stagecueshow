@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useEffect, useState } from "react";
 import { Monitor, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,7 +22,7 @@ export function VisualCueEditor({ cue, onChange, onFile, onOpen, outputs }: {
     }).catch(() => {});
     return () => { cancelled = true; if (url) URL.revokeObjectURL(url); };
   }, [cue.fileId]);
-  const number = (label: string, key: "fadeIn" | "fadeOut" | "duration" | "volume", min = 0, max?: number) => <label className="block space-y-1 text-sm font-semibold">{tr(label)}<input aria-label={tr(label)} type="number" min={min} max={max} step={0.1} className={INPUT} value={cue[key]} onChange={(e) => { const value = Number(e.target.value); if (Number.isFinite(value)) onChange({ [key]: Math.max(min, Math.min(max ?? Infinity, value)) }); }} /></label>;
+  const number = (label: string, key: "fadeIn" | "fadeOut" | "duration" | "volume", min = 0, max?: number) => <label className="block space-y-1 text-sm font-semibold">{tr(label)}<NumericInput aria-label={tr(label)} type="number" min={min} max={max} step={0.1} className={INPUT} value={cue[key]} onChange={(e) => { const value = Number(e.target.value); if (Number.isFinite(value)) onChange({ [key]: Math.max(min, Math.min(max ?? Infinity, value)) }); }} /></label>;
   return <div className="space-y-3">
     <label className="block space-y-2 text-sm font-semibold"><span className="flex items-center gap-2"><Upload size={16} />{tr(cue.type === "video" ? "Videofil" : "Billedfil")}</span><input aria-label={tr(cue.type === "video" ? "Videofil" : "Billedfil")} type="file" accept={cue.type === "video" ? "video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" : "image/png,image/jpeg,image/webp,image/gif,image/avif"} className="w-full min-w-0 text-sm" onChange={(e) => { const file = e.target.files?.[0]; if (file) onFile(file); }} /><span className="block break-all text-xs text-muted-foreground">{cue.fileName || tr("Ingen fil valgt")}</span></label>
     {preview && <div className="aspect-video overflow-hidden rounded border border-border bg-projection">{cue.type === "image" ? <img src={preview} alt={cue.name} className="h-full w-full object-contain" /> : <video src={preview} controls muted playsInline preload="metadata" className="h-full w-full object-contain" />}</div>}

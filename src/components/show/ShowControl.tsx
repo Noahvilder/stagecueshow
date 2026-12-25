@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useNavigate } from "@tanstack/react-router";
 import { loadShow, saveShow, saveShowToCloud, cloudSyncOn, setCloudSync } from "@/lib/show/localShows";
 import { loadGuestShow, saveGuestShow } from "@/lib/show/guestShow";
@@ -56,8 +57,7 @@ import { PEDAL_LABEL, matchPedal, midiInLabel, parseMidiIn, type MidiIn, type Pe
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { CueWizard } from "./CueWizard";
-import { readWorkspaceMode, saveGuidedCue, workspacePlayback, type WorkspaceMode } from "@/lib/show/workspace";
-import { BandPanel } from "./BandPanel";
+import { saveGuidedCue, workspacePlayback } from "@/lib/show/workspace";
 import { SpeakerTimer, type SpeakerRun } from "./SpeakerTimer";
 import { ProjectionWorkspace } from "./ProjectionWorkspace";
 import { DmxWorkspace } from "./DmxWorkspace";
@@ -73,7 +73,7 @@ const defaultWins = (): Record<WinKey, WinState> => ({
   stage: { x: 12, y: 12, w: 620, h: 430, z: 5, open: true, min: false },
   transport: { x: 12, y: 454, w: 360, h: 470, z: 4, open: true, min: false },
   list: { x: 644, y: 12, w: 620, h: 700, z: 3, open: true, min: false },
-  inspector: { x: 1276, y: 12, w: 400, h: 700, z: 2, open: true, min: false },
+  inspector: { x: 384, y: 454, w: 400, h: 700, z: 2, open: true, min: false },
   pedal: { x: 384, y: 454, w: 360, h: 330, z: 1, open: false, min: false },
   remote: { x: 756, y: 454, w: 320, h: 470, z: 1, open: false, min: false },
   midimon: { x: 1088, y: 454, w: 560, h: 360, z: 1, open: false, min: false },
@@ -81,12 +81,6 @@ const defaultWins = (): Record<WinKey, WinState> => ({
   dmx: { x: 420, y: 120, w: 720, h: 560, z: 1, open: false, min: false },
   monitors: { x: 644, y: 480, w: 720, h: 380, z: 1, open: false, min: false },
 });
-const simpleWins = (): Record<WinKey, WinState> => {
-  const d = defaultWins();
-  for (const k of Object.keys(d) as WinKey[]) d[k].open = k === "stage" || k === "transport" || k === "list";
-  d.list = { ...d.list, w: 760, h: 912 };
-  return d;
-};
 const WIN_TITLES: Record<WinKey, string> = loc({ stage: "Scene", transport: "Transport", list: "Setliste", inspector: "Inspector", pedal: "MIDI-controller", remote: "Telefon", midimon: "MIDI Monitor", cart: "Lydbræt (jingles)", dmx: "DMX Monitor", monitors: "Scenemonitors" });
 
 const TYPES: CueType[] = ["audio", "video", "image", "midi", "osc", "fade", "stop", "pause", "wait", "memo", "dmx", "group"];
@@ -126,20 +120,14 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [learning, setLearning] = useState<PedalAction | null>(null);
   const [lastMidi, setLastMidi] = useState<MidiIn | null>(null);
   const [locked, setLocked] = useState(false);
-  const [mode, setMode] = useState<WorkspaceMode>("pro");
   const [cartFull, setCartFull] = useState(false);
   const [dmxFull, setDmxFull] = useState(false);
   const [projectionFull, setProjectionFull] = useState(false);
-  const guided = mode === "theatre";
   const [autoStop, setAutoStop] = useState(true);
   useEffect(() => { setAutoStop(localStorage.getItem("stagecue.autostop") !== "0"); }, []);
   const [guide, setGuide] = useState<{ cue: Cue | null; editing: boolean; sceneId: string } | null>(null);
   const [sceneOpen, setSceneOpen] = useState(false);
   const [sceneName, setSceneName] = useState("");
-  useEffect(() => { setMode(guest ? "theatre" : readWorkspaceMode(localStorage.getItem("stagecue.workspace"))); }, []);
-  const changeMode = (m: WorkspaceMode) => { setMode(m); if (!guest) localStorage.setItem("stagecue.workspace", m); };
-  const splitSimple = wins.list.open && (wins.stage.open || wins.transport.open);
-  const stackSimple = wins.stage.open && wins.transport.open;
   const plan = usePlan(guest);
   const pro = guest || hasPro(plan.tier);
   useEffect(() => { if (!guest && !plan.loading && !pro) setCloudSync(false); }, [guest, plan.loading, pro]);
@@ -171,7 +159,9 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const focusWin = (k: WinKey) =>
     setWins((w) => {
       const top = Math.max(...Object.values(w).map((x) => x.z));
-      return w[k].z === top ? w : { ...w, [k]: { ...w[k], z: top + 1 } };
+      const x = Math.max(0, Math.min(w[k].x, window.innerWidth - Math.min(w[k].w, window.innerWidth)));
+      const y = Math.max(0, Math.min(w[k].y, window.innerHeight - 160));
+      return { ...w, [k]: { ...w[k], x, y, z: top + 1 } };
     });
   const applyLayout = (sh: Show) => {
     const l = sh.layout;
@@ -231,7 +221,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
 
   const withLayout = (): Show => ({ ...show, layout: { wins: Object.fromEntries(Object.entries(wins).map(([k, v]) => [k, { ...v, popped: false }])), snap, goGuard, timeMode, timeFmt, noteSize, pedals } });
   const flat = useMemo(() => flatten(show), [show]);
-  const playFlat = useMemo(() => workspacePlayback(show, mode, autoStop), [show, mode, autoStop]);
+  const playFlat = useMemo(() => workspacePlayback(show, "band", autoStop), [show, autoStop]);
   useEffect(() => { dmx.configure(show.dmx); engineRef.current?.visuals.forEach((v) => v.enablePixels(false)); }, [show.dmx]);
   useEffect(() => { engine().configureProjection(show.projection); }, [show.projection]);
   const standbyIdx = flat.findIndex((c) => c.id === standbyId);
@@ -538,11 +528,6 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const addCue = (type: CueType) => {
     if (locked) return;
     if (type === "group" && !needPro("group")) return;
-    if (guided) {
-      const sceneId = selectedSongId ?? show.songs.find((s) => s.cues.some((c) => c.id === selectedId))?.id ?? show.songs[0]?.id;
-      if (!sceneId) { setSceneName(tr("Akt/Scene {0}", show.songs.length + 1)); setSceneOpen(true); return; }
-      setGuide({ cue: newCue(type, show.cueDefaults), editing: false, sceneId }); return;
-    }
     const c = newCue(type, show.cueDefaults);
     trackFeature(`cue.${type}`);
     setShow((s) => insertCue(s, c, selectedId, selectedSongId));
@@ -613,7 +598,6 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   };
   const addSong = () => {
     if (locked) return;
-    if (guided) { setSceneName(tr("Akt/Scene {0}", show.songs.length + 1)); setSceneOpen(true); return; }
     setShow((s) => ({ ...s, songs: [...s.songs, { id: uid(), name: tr("Sang {0}", s.songs.length + 1), cues: [] }] }));
   };
   const renameSong = (id: string, name: string) => setShow((s) => ({ ...s, songs: s.songs.map((sg) => (sg.id === id ? { ...sg, name } : sg)) }));
@@ -870,8 +854,6 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: tr("👋 Velkomst-guide"), onClick: () => setTour(true) },
         ] },
         { label: tr("Visning"), items: [
-          { label: tr("🟢 Simpel visning"), onClick: () => setWins(simpleWins()), disabled: locked },
-          { label: tr("⚙️ Avanceret visning"), onClick: () => setWins(() => { const d = defaultWins(); d.midimon.open = true; d.pedal.open = true; return d; }), disabled: locked },
           { label: tr("Nulstil layout"), onClick: () => setWins(defaultWins()), disabled: locked },
           { label: "📱 Stage monitor overview", checked: wins.monitors.open, disabled: locked, onClick: () => (wins.monitors.open ? setWin("monitors", { open: false }) : (setWin("monitors", { open: true, min: false }), focusWin("monitors"))) },
           "sep",
@@ -905,7 +887,6 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       {/* top bar */}
       <header className="flex flex-wrap items-center gap-3 border-b border-border bg-card px-4 py-2">
         <span className="font-mono text-sm font-bold tracking-widest text-go">STAGECUESHOW</span>
-        <label className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">{tr("Arbejdstilstand")}<select aria-label={tr("Arbejdstilstand")} disabled={locked || !!guide} value={mode} onChange={(e) => changeMode(readWorkspaceMode(e.target.value))} className="max-w-full rounded border border-input bg-background px-2 py-1.5 text-sm text-foreground"><option value="theatre">{tr("Simple")}</option><option value="band">{tr("Classic")}</option><option value="pro">{tr("Advanced")}</option></select></label>
         {!locked && <button onClick={renameShow} title="Rename show" aria-label="Rename show" className="shrink-0 rounded bg-secondary px-2 py-1.5 text-sm">✏️</button>}
         <input
           ref={nameRef}
@@ -1018,18 +999,13 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       </div>
       <input ref={relinkInput} type="file" hidden multiple {...({ webkitdirectory: "" } as any)} onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ""; void relinkFiles(fs.map((f) => ({ name: f.name, get: async () => f }))); }} />
 
-<div className={guided ? `relative grid min-h-0 flex-1 gap-px overflow-auto bg-border ${splitSimple ? "lg:grid-cols-[minmax(0,3fr)_minmax(20rem,2fr)]" : "lg:grid-cols-1"} ${stackSimple ? "lg:grid-rows-[minmax(15rem,1fr)_minmax(20rem,1fr)]" : "lg:grid-rows-[minmax(20rem,1fr)]"}` : "relative min-h-0 flex-1 overflow-hidden"}>
-<FloatingWindow docked={guided} dockedClassName={`min-h-64 ${splitSimple ? "lg:col-start-2" : "lg:col-start-1"} lg:row-start-1`} locked={locked} title={tr("Scene · Nu & Næste")} state={wins.stage} onChange={(p) => setWin("stage", p)} onFocus={() => focusWin("stage")} accent>
-{mode === "band" && (() => {
-  const si = Math.max(0, show.songs.findIndex((s) => s.cues.some((c) => c.id === (standbyId ?? liveId))));
-  const song = show.songs[si];
-  const jump = (d: -1 | 1) => { const t = show.songs[si + d]; if (t?.cues[0]) { setStandbyId(t.cues[0].id); setSelectedSongId(t.id); } };
-  return <div className="border-b border-border"><BandPanel song={song} nextSong={show.songs[si + 1]} elapsed={mainRun?.elapsed ?? 0} running={!!mainRun} click={song?.cues.find((c) => c.click)?.click} autoStop={autoStop} onAutoStop={(v) => { setAutoStop(v); localStorage.setItem("stagecue.autostop", v ? "1" : "0"); }} onSong={jump} previous={si > 0} next={si < show.songs.length - 1} locked={locked} /></div>;
-})()}
+<div className="relative min-h-0 flex-1 overflow-hidden">
+<FloatingWindow locked={locked} title={tr("Scene · Nu & Næste")} state={wins.stage} onChange={(p) => setWin("stage", p)} onFocus={() => focusWin("stage")} accent>
+<label className="flex items-center gap-2 px-3 py-2 text-xs"><input type="checkbox" checked={autoStop} disabled={locked} onChange={(e) => { setAutoStop(e.target.checked); localStorage.setItem("stagecue.autostop", e.target.checked ? "1" : "0"); }} />Auto-stop between scenes</label>
 <SpeakerTimer locked={locked} onStopAll={hardStop} onRun={setSpeakerRun} />
-<StageView show={show} flat={flat} standby={standby ?? null} standbyIdx={standbyIdx} warn={!!mainRun && mainRun.duration! - mainRun.elapsed <= 10} size={noteSize} setSize={setNoteSize} onNotes={(v) => standby && updateCue(standby.id, { notes: v })} />
+<StageView show={show} flat={playFlat} standby={standby ?? null} standbyIdx={standbyIdx} warn={!!mainRun && mainRun.duration! - mainRun.elapsed <= 10} size={noteSize} setSize={setNoteSize} onNotes={(v) => standby && updateCue(standby.id, { notes: v })} />
 </FloatingWindow>
-<FloatingWindow docked={guided} dockedClassName={`min-h-96 ${splitSimple ? "lg:col-start-2" : "lg:col-start-1"} ${stackSimple ? "lg:row-start-2" : "lg:row-start-1"}`} locked={locked} title={tr("Transport")} state={wins.transport} onChange={(p) => setWin("transport", p)} onFocus={() => focusWin("transport")}>
+<FloatingWindow locked={locked} title={tr("Transport")} state={wins.transport} onChange={(p) => setWin("transport", p)} onFocus={() => focusWin("transport")}>
 <div className="flex flex-col gap-3 p-3">
           <button
             data-tour="go"
@@ -1070,13 +1046,14 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         </div>
 </FloatingWindow>
 {loaded && !guest && <RemoteHost showId={showId} state={remoteState} onBackups={(n) => setFollowers((f) => (n > 0 || f !== null ? n : null))} onCmd={onRemote} getAudio={async (id) => { const c = flat.find((x) => x.id === id); return c?.type === "audio" && c.fileId ? getAudio(c.fileId) : undefined; }} renderPanel={(panel) => <FloatingWindow locked={locked} title={tr("Telefon & scenemonitors")} state={wins.remote} onChange={(p) => setWin("remote", p)} onFocus={() => focusWin("remote")}>{panel}</FloatingWindow>} />}
-<FloatingWindow docked={guided} dockedClassName={`order-first min-h-96 lg:col-start-1 lg:row-start-1 ${stackSimple ? "lg:row-span-2" : ""}`} locked={locked} title={guided ? tr("Akter / Scener & Cues") : tr("Setliste & Cues")} state={wins.list} onChange={(p) => setWin("list", p)} onFocus={() => focusWin("list")}>
+<FloatingWindow locked={locked} title={tr("Setliste & Cues")} state={wins.list} onChange={(p) => setWin("list", p)} onFocus={() => focusWin("list")}>
 <div data-tour="list" className="flex h-full min-h-0 flex-col">
           {!locked && <div className="flex flex-wrap gap-1 border-b border-border p-2">
-            {guided ? <Button variant="secondary" disabled={!show.songs.length} onClick={() => {
+            {<Button variant="secondary" disabled={!show.songs.length} onClick={() => {
               const sceneId = selectedSongId ?? show.songs.find((s) => s.cues.some((c) => c.id === selectedId))?.id ?? show.songs[0]?.id;
               if (sceneId) setGuide({ cue: null, editing: false, sceneId });
-            }}>{tr("+ Opret cue")}</Button> : TYPES.map((t) => (
+            }}>✨ Step-by-step</Button>}
+            {TYPES.map((t) => (
               <button
                 key={t}
                 onClick={() => addCue(t)}
@@ -1087,9 +1064,9 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                 + {tr(TYPE_LABEL[t])}
               </button>
             ))}
-            <Button variant="secondary" onClick={addSong} className="ml-auto">{guided ? tr("+ Opret Akt/Scene") : tr("+ Sang")}</Button>
+            <Button variant="secondary" onClick={addSong} className="ml-auto">{tr("+ Sang")}</Button>
           </div>}
-          <div className="border-b border-border p-2"><input value={songQuery} onChange={(e) => setSongQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setSongQuery(""); }} placeholder={guided ? tr("Søg i akter/scener og cues…") : tr("🔍 Søg i sange, cues, numre, stikord og noter…")} aria-label={tr("Søg i cues")} className="w-full rounded border border-input bg-input px-2 py-1 text-sm" /></div>
+          <div className="border-b border-border p-2"><input value={songQuery} onChange={(e) => setSongQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setSongQuery(""); }} placeholder={tr("🔍 Søg i sange, cues, numre, stikord og noter…")} aria-label={tr("Søg i cues")} className="w-full rounded border border-input bg-input px-2 py-1 text-sm" /></div>
           <div
             className={`relative min-h-0 flex-1 overflow-y-auto p-2 ${fileDrop !== null ? "outline outline-2 -outline-offset-2 outline-standby" : ""}`}
             onDragOverCapture={(e) => { if (!isFileDrag(e)) return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = "copy"; const sid = (e.target as HTMLElement).closest("[data-song-id]")?.getAttribute("data-song-id") ?? ""; if (sid !== fileDrop) setFileDrop(sid); }}
@@ -1114,7 +1091,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                 >
                   <span className="font-mono text-sm text-muted-foreground">{si + 1}</span>
                   <input
-                    value={guided ? song.name.replace(/^Sang (\d+)$/, "Akt/Scene $1") : song.name}
+                    value={song.name}
                     readOnly={locked}
                     onChange={(e) => renameSong(song.id, e.target.value)}
                     className="min-w-0 flex-1 bg-transparent text-lg font-bold outline-none focus:bg-input"
@@ -1147,7 +1124,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                         if (drag.current?.kind === "cue" && drag.current.id !== c.id) onDropCue(song.id, c.id); else { drag.current = null; setDropKey(null); }
                       }}
                       onClick={() => { setSelectedId(c.id); setSelectedSongId(song.id); setStandbyId(c.id); }}
-                      onDoubleClick={() => { if (guided && !locked) setGuide({ cue: c, editing: true, sceneId: song.id }); else setStandbyId(c.id); }}
+                      onDoubleClick={() => { setStandbyId(c.id); }}
                       data-cue-id={c.id}
                       style={{ borderLeftColor: cueColor(show, c), gridTemplateColumns: gridCols(view).replaceAll("_", " ") }}
                       className={`grid cursor-pointer select-none items-center gap-2 border-b border-l-4 border-border px-2 py-0.5 text-sm leading-tight ${
@@ -1165,7 +1142,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                       </div>
                       {view.type && <TypeTag show={show} cue={c} />}
                       {view.follow && <span className="w-24 text-right font-mono text-xs text-muted-foreground">{followLabel(c)}</span>}
-                      {guided && !locked && selectedId === c.id && <Button variant="secondary" size="sm" className="col-span-full justify-self-start" onClick={(e) => { e.stopPropagation(); setGuide({ cue: c, editing: true, sceneId: song.id }); }}>{tr("Rediger cue")}</Button>}
+                      {!locked && selectedId === c.id && <Button variant="secondary" size="sm" className="col-span-full justify-self-start" onClick={(e) => { e.stopPropagation(); setGuide({ cue: c, editing: true, sceneId: song.id }); }}>{tr("Rediger cue")}</Button>}
                       {view.move && !locked && selectedId === c.id && <span className="col-span-full flex gap-1 pb-0.5"><button onClick={(e) => { e.stopPropagation(); setShow((s) => shiftCue(s, c.id, -1)); }} className="rounded bg-secondary px-2 text-xs hover:bg-accent" aria-label={tr("Flyt cue op")} title={tr("Flyt cue op (Alt+↑)")}>{tr("▲ Op")}</button><button onClick={(e) => { e.stopPropagation(); setShow((s) => shiftCue(s, c.id, 1)); }} className="rounded bg-secondary px-2 text-xs hover:bg-accent" aria-label={tr("Flyt cue ned")} title={tr("Flyt cue ned (Alt+↓)")}>{tr("▼ Ned")}</button><span className="text-xs text-muted-foreground">{tr("Alt+↑/↓")}</span></span>}
                     </div>
                   );
@@ -1181,7 +1158,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                 />
               </section>
             ); })}
-            {!show.songs.length && <div className="p-8 text-center text-muted-foreground">{guided ? tr("Opret en Akt/Scene") : tr("Tilføj en sang for at komme i gang")}</div>}
+            {!show.songs.length && <div className="p-8 text-center text-muted-foreground">{tr("Tilføj en sang for at komme i gang")}</div>}
           </div>
         </div>
 </FloatingWindow>
@@ -1190,6 +1167,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           {locked ? (
             <div className="text-muted-foreground">{tr("🔒 Showet er låst til live. Tryk Ctrl+L eller \"Lås show\" for at redigere.")}</div>
           ) : selected ? (
+            <>
+            <Button variant="secondary" className="mb-3" onClick={() => { const scene = show.songs.find((s) => s.cues.some((c) => c.id === selected.id)); if (scene) setGuide({ cue: selected, editing: true, sceneId: scene.id }); }}>✨ Edit step-by-step</Button>
             <Inspector onAddPatch={addPatch}
               onOpenVisual={openScreen}
               loadAudio={(fid, out) => engine().decoded(fid, out)}
@@ -1218,6 +1197,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
               onSaveDefault={(c) => setShow((s) => ({ ...s, cueDefaults: { ...s.cueDefaults, [c.type]: cueAsDefault(c) } }))}
               onResetDefault={(t) => setShow((s) => { const d = { ...s.cueDefaults }; delete d[t]; return { ...s, cueDefaults: d }; })}
             />
+            </>
           ) : (
             <div className="text-muted-foreground">{tr("Vælg et cue for at redigere. Dobbeltklik for at sætte det som standby.")}</div>
           )}
@@ -1478,7 +1458,7 @@ function CueNumberField({ value, onCommit }: { value: string; onCommit: (n: stri
 }
 
 function Num({ value, onChange, step = 0.1, min, max }: { value: number; onChange: (n: number) => void; step?: number; min?: number; max?: number }) {
-  return <input type="number" className={inputCls} value={value} step={step} min={min} max={max} onChange={(e) => onChange(parseFloat(e.target.value) || 0)} />;
+  return <NumericInput type="number" className={inputCls} value={value} step={step} min={min} max={max} onChange={(e) => onChange(parseFloat(e.target.value) || 0)} />;
 }
 
 function TargetSelect({ value, flat, onChange }: { value: string; flat: Cue[]; onChange: (v: string) => void }) {
@@ -1657,7 +1637,7 @@ function Inspector(props: {
           </select>
           <div className="grid grid-cols-3 gap-1">
             <input className={inputCls + " col-span-2"} title="IP" value={cue.host} onChange={(e) => set({ host: e.target.value })} />
-            <input className={inputCls} type="number" min={1} max={65535} title={tr("Port")} value={cue.port} onChange={(e) => set({ port: +e.target.value })} />
+            <NumericInput className={inputCls} type="number" min={1} max={65535} title={tr("Port")} value={cue.port} onChange={(e) => set({ port: +e.target.value })} />
           </div>
           <input className={inputCls + " font-mono"} placeholder="/adresse" value={cue.address} onChange={(e) => set({ address: e.target.value })} />
           <input className={inputCls + " font-mono"} placeholder={tr("Værdier, fx 1 0.5 \"tekst\"")} value={cue.args} onChange={(e) => set({ args: e.target.value })} />
@@ -1691,9 +1671,9 @@ function Inspector(props: {
                   <select className={inputCls + " col-span-4"} value={m.kind} onChange={(e) => { const nk = midiKindInfo(e.target.value as MidiMsg["kind"]); upd({ kind: nk.kind, ...(nk.def1 != null ? { data1: nk.def1 } : {}) }); }}>
                     {MIDI_KINDS.map((x) => <option key={x.kind} value={x.kind}>{x.label}</option>)}
                   </select>
-                  {k.channel && <input title={tr("Kanal")} type="number" min={1} max={16} className={inputCls} value={m.channel} onChange={(e) => upd({ channel: +e.target.value })} />}
-                  {k.d1 && <input title={k.d1.label} type="number" min={0} max={k.d1.max} className={inputCls + (k.d1.max > 127 ? " col-span-2" : "")} value={m.data1} onChange={(e) => upd({ data1: +e.target.value })} />}
-                  {k.d2 && <input title={k.d2.label} type="number" min={0} max={k.d2.max} className={inputCls} value={m.data2} onChange={(e) => upd({ data2: +e.target.value })} />}
+                  {k.channel && <NumericInput title={tr("Kanal")} type="number" min={1} max={16} className={inputCls} value={m.channel} onChange={(e) => upd({ channel: +e.target.value })} />}
+                  {k.d1 && <NumericInput title={k.d1.label} type="number" min={0} max={k.d1.max} className={inputCls + (k.d1.max > 127 ? " col-span-2" : "")} value={m.data1} onChange={(e) => upd({ data1: +e.target.value })} />}
+                  {k.d2 && <NumericInput title={k.d2.label} type="number" min={0} max={k.d2.max} className={inputCls} value={m.data2} onChange={(e) => upd({ data2: +e.target.value })} />}
                 </div>
                 <div className="mt-1 grid grid-cols-4 gap-1 text-[10px] text-muted-foreground">
                   {k.channel && <span>{tr("Kanal")}</span>}{k.d1 && <span className={k.d1.max > 127 ? "col-span-2" : ""}>{k.d1.label}{k.d1.note ? ` (${noteName(m.data1)})` : ""}</span>}{k.d2 && <span>{k.d2.label}</span>}
@@ -1845,7 +1825,7 @@ function BusSection({ show, setShow, outputs }: { show: Show; setShow: (s: Show)
         {slots(show, "audio").length > 0 && <optgroup label={tr("Nummererede udgange")}>{slots(show, "audio").map((sl, i) => <option key={i} value={slotRef(i + 1)}>{slotLabel(i + 1, sl, "audio")}</option>)}</optgroup>}
         {outputs.map((o) => <option key={o.id} value={o.id}>{ioName(o.label, show.ioAliases?.audio?.[o.id])}</option>)}
       </select>
-      {withCh && <label className="flex items-center gap-1 text-sm">Ch <input type="number" min={1} max={32} className="w-16 rounded border border-border bg-background px-2 py-1 text-sm" value={show[chKey] ?? 1} onChange={(e) => setShow({ ...show, [chKey]: Math.max(1, Math.min(32, Number(e.target.value) || 1)) })} /></label>}
+      {withCh && <label className="flex items-center gap-1 text-sm">Ch <NumericInput type="number" min={1} max={32} className="w-16 rounded border border-border bg-background px-2 py-1 text-sm" value={show[chKey] ?? 1} onChange={(e) => setShow({ ...show, [chKey]: Math.max(1, Math.min(32, Number(e.target.value) || 1)) })} /></label>}
     </div>
   );
   return (
@@ -1998,7 +1978,7 @@ function Settings(props: {
         {tab === "general" && <>
         <Section title={tr("Gem automatisk til fil")}>
           <label className="flex items-center gap-2 text-sm">{tr("Gem hvert")}
-            <input type="number" min={0} max={999} className="w-20 rounded border border-border bg-background px-2 py-1 text-sm" value={props.autoSaveMin} onChange={(e) => props.setAutoSaveMin(Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))))} />
+            <NumericInput type="number" min={0} max={999} className="w-20 rounded border border-border bg-background px-2 py-1 text-sm" value={props.autoSaveMin} onChange={(e) => props.setAutoSaveMin(Math.max(0, Math.min(999, Math.floor(Number(e.target.value) || 0))))} />
             {tr("minut (0 = fra)")}</label>
           <p className="mt-1 text-xs text-muted-foreground">{tr('Gemmer til den fil, du har valgt med "Gem som…".')}</p>
         </Section>
@@ -2188,8 +2168,8 @@ function PedalPanel(props: {
           {props.map[a] && <button onClick={() => props.onClear(a)} className="px-1 text-muted-foreground hover:text-destructive" aria-label={tr("Fjern")}>✕</button>}
           {typing === a && <div className="flex w-full flex-wrap items-center gap-2 pt-1">
             <select aria-label="MIDI message type" className={small} value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as MidiIn["kind"] })}><option value="cc">CC</option><option value="note">Note</option><option value="pc">Program change</option></select>
-            <label className="flex items-center gap-1 text-xs">Number<input aria-label="MIDI number" type="number" min={0} max={127} className={`${small} w-16`} value={draft.data1} onChange={(e) => setDraft({ ...draft, data1: clamp(e.target.value, 0, 127) })} /></label>
-            <label className="flex items-center gap-1 text-xs">Channel<input aria-label="MIDI channel" type="number" min={1} max={16} className={`${small} w-14`} value={draft.channel} onChange={(e) => setDraft({ ...draft, channel: clamp(e.target.value, 1, 16) })} /></label>
+            <label className="flex items-center gap-1 text-xs">Number<NumericInput aria-label="MIDI number" type="number" min={0} max={127} className={`${small} w-16`} value={draft.data1} onChange={(e) => setDraft({ ...draft, data1: clamp(e.target.value, 0, 127) })} /></label>
+            <label className="flex items-center gap-1 text-xs">Channel<NumericInput aria-label="MIDI channel" type="number" min={1} max={16} className={`${small} w-14`} value={draft.channel} onChange={(e) => setDraft({ ...draft, channel: clamp(e.target.value, 1, 16) })} /></label>
             <button onClick={() => { props.onSet(a, draft); setTyping(null); }} className="rounded bg-go px-2 py-1 text-xs font-bold text-go-foreground">Set</button>
           </div>}
         </div>

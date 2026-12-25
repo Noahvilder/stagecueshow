@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useTrApp, loc } from "@/lib/show/appI18n";
 import { loadShow, saveShow } from "@/lib/show/localShows";
@@ -111,7 +112,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
         </>)}
         {(c.type === "wait" || c.type === "fade" || c.type === "stop") && (<>
           <label className="text-xs font-bold text-muted-foreground">{tr("Varighed (s)")}</label>
-          <input type="number" inputMode="decimal" step="0.1" value={c.duration} onChange={(e) => updCue(c.id, { duration: Math.max(0, Number(e.target.value) || 0) } as Partial<Cue>)} className={inp} />
+          <NumericInput type="number" inputMode="decimal" step="0.1" value={c.duration} onChange={(e) => updCue(c.id, { duration: Math.max(0, Number(e.target.value) || 0) } as Partial<Cue>)} className={inp} />
         </>)}
         {c.type === "midi" && (
           <div className="flex flex-col gap-2">
@@ -144,11 +145,11 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
                   </select>
                   <div className="grid grid-cols-3 gap-2">
                     {k.channel && <div><label className="text-xs text-muted-foreground">{tr("Kanal")}</label>
-                      <input type="number" inputMode="numeric" min={1} max={16} value={m.channel} onChange={(e) => upd({ channel: Math.min(16, Math.max(1, Math.round(Number(e.target.value) || 1))) })} className={inp} /></div>}
+                      <NumericInput type="number" inputMode="numeric" min={1} max={16} value={m.channel} onChange={(e) => upd({ channel: Math.min(16, Math.max(1, Math.round(Number(e.target.value) || 1))) })} className={inp} /></div>}
                     {k.d1 && <div className={k.d1.max > 127 ? "col-span-2" : ""}><label className="text-xs text-muted-foreground">{k.d1.label}{k.d1.note ? ` · ${noteName(m.data1)}` : ""}</label>
-                      <input type="number" inputMode="numeric" min={0} max={k.d1.max} value={m.data1} onChange={(e) => upd({ data1: num(e.target.value, k.d1!.max) })} className={inp} /></div>}
+                      <NumericInput type="number" inputMode="numeric" min={0} max={k.d1.max} value={m.data1} onChange={(e) => upd({ data1: num(e.target.value, k.d1!.max) })} className={inp} /></div>}
                     {k.d2 && <div><label className="text-xs text-muted-foreground">{k.d2.label}</label>
-                      <input type="number" inputMode="numeric" min={0} max={k.d2.max} value={m.data2} onChange={(e) => upd({ data2: num(e.target.value, k.d2!.max) })} className={inp} /></div>}
+                      <NumericInput type="number" inputMode="numeric" min={0} max={k.d2.max} value={m.data2} onChange={(e) => upd({ data2: num(e.target.value, k.d2!.max) })} className={inp} /></div>}
                   </div>
                   {!k.channel && <div className="text-xs text-muted-foreground">{tr("Systembesked – ingen kanal eller værdier.")}</div>}
                 </div>
@@ -174,7 +175,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
                   </div>
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
                     {TYPE_LABEL[k.type]} {tr("· Pre-wait (s)")}
-                    <input type="number" inputMode="decimal" step="0.1" value={k.preWait} onChange={(e) => updK({ preWait: Math.max(0, Number(e.target.value) || 0) })} className={inp + " w-24"} />
+                    <NumericInput type="number" inputMode="decimal" step="0.1" value={k.preWait} onChange={(e) => updK({ preWait: Math.max(0, Number(e.target.value) || 0) })} className={inp + " w-24"} />
                   </div>
                   {k.type === "midi" && k.messages.map((m) => (
                     <div key={m.id} className="flex items-center gap-1 text-xs">
@@ -198,11 +199,11 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
           <div className="rounded-lg border border-border bg-secondary p-2 text-sm text-muted-foreground">🎵 {c.fileName || tr("Ingen fil")} {tr("– lydfiler vælges på PC'en.")}</div>
           <div className="grid grid-cols-3 gap-2">
             <div><label className={lbl} htmlFor="mb-vol">{tr("Volumen (dB)")}</label>
-              <input id="mb-vol" type="number" inputMode="decimal" step="1" value={c.volume} onChange={(e) => updCue(c.id, { volume: Number(e.target.value) || 0 } as Partial<Cue>)} className={inp} /></div>
+              <NumericInput id="mb-vol" type="number" inputMode="decimal" step="1" value={c.volume} onChange={(e) => updCue(c.id, { volume: Number(e.target.value) || 0 } as Partial<Cue>)} className={inp} /></div>
             <div><label className={lbl} htmlFor="mb-fi">{tr("Fade ind (s)")}</label>
-              <input id="mb-fi" type="number" inputMode="decimal" step="0.1" value={c.fadeIn} onChange={(e) => updCue(c.id, { fadeIn: nonNeg(e.target.value) } as Partial<Cue>)} className={inp} /></div>
+              <NumericInput id="mb-fi" type="number" inputMode="decimal" step="0.1" value={c.fadeIn} onChange={(e) => updCue(c.id, { fadeIn: nonNeg(e.target.value) } as Partial<Cue>)} className={inp} /></div>
             <div><label className={lbl} htmlFor="mb-fo">{tr("Fade ud (s)")}</label>
-              <input id="mb-fo" type="number" inputMode="decimal" step="0.1" value={c.fadeOut} onChange={(e) => updCue(c.id, { fadeOut: nonNeg(e.target.value) } as Partial<Cue>)} className={inp} /></div>
+              <NumericInput id="mb-fo" type="number" inputMode="decimal" step="0.1" value={c.fadeOut} onChange={(e) => updCue(c.id, { fadeOut: nonNeg(e.target.value) } as Partial<Cue>)} className={inp} /></div>
           </div>
           <label className="flex h-12 items-center gap-3 rounded-lg border border-border px-3 text-base"><input type="checkbox" className="h-5 w-5" checked={c.loop} onChange={(e) => updCue(c.id, { loop: e.target.checked } as Partial<Cue>)} />{tr("Gentag (loop)")}</label>
         </>)}
@@ -214,9 +215,9 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div><label className={lbl} htmlFor="mb-pre">{tr("Pre-wait (s)")}</label>
-            <input id="mb-pre" type="number" inputMode="decimal" step="0.1" value={c.preWait} onChange={(e) => updCue(c.id, { preWait: nonNeg(e.target.value) })} className={inp} /></div>
+            <NumericInput id="mb-pre" type="number" inputMode="decimal" step="0.1" value={c.preWait} onChange={(e) => updCue(c.id, { preWait: nonNeg(e.target.value) })} className={inp} /></div>
           <div><label className={lbl} htmlFor="mb-post">{tr("Post-wait (s)")}</label>
-            <input id="mb-post" type="number" inputMode="decimal" step="0.1" value={c.postWait} onChange={(e) => updCue(c.id, { postWait: nonNeg(e.target.value) })} className={inp} /></div>
+            <NumericInput id="mb-post" type="number" inputMode="decimal" step="0.1" value={c.postWait} onChange={(e) => updCue(c.id, { postWait: nonNeg(e.target.value) })} className={inp} /></div>
         </div>
         <label className={lbl} htmlFor="mb-color">{tr("Farve")}</label>
         <div className="flex items-center gap-2">

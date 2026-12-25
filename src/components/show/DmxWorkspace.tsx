@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useEffect, useState } from "react";
 import { Camera, ChevronLeft, ChevronRight, Grid3X3, Lamp, Lightbulb, List, Play, Plus, SlidersHorizontal, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -91,7 +92,7 @@ export function DmxWorkspace({ show, selectedId, locked, onSelect, onEdit, onAdd
         </div>
         {source === "cue" && cue && <fieldset disabled={locked} className="flex flex-wrap items-center gap-3 border-b border-border p-3">
           <label className="flex min-w-0 flex-1 items-center gap-2 text-xs">{tr("Navn")}<input aria-label={tr("Lys-cue navn")} className={`${input} w-full`} value={cue.name} onChange={(e) => onEdit(cue.id, { name: e.target.value })} /></label>
-          <label className="flex items-center gap-2 text-xs">{tr("Fade (s)")}<input aria-label={tr("Fade (s)")} className={`${input} w-20`} type="number" min={0} step={0.1} value={cue.fade} onChange={(e) => onEdit(cue.id, { fade: Math.max(0, Number(e.target.value) || 0) })} /></label>
+          <label className="flex items-center gap-2 text-xs">{tr("Fade (s)")}<NumericInput aria-label={tr("Fade (s)")} className={`${input} w-20`} type="number" min={0} step={0.1} value={cue.fade} onChange={(e) => onEdit(cue.id, { fade: Math.max(0, Number(e.target.value) || 0) })} /></label>
           <label className="flex items-center gap-2 text-xs"><input type="checkbox" checked={!!cue.full} onChange={(e) => onEdit(cue.id, { full: e.target.checked })} />{tr("Hel scene")}</label>
           <Button size="sm" variant="outline" onClick={() => onEdit(cue.id, { values: captureDmx(dmx.levels, !!cue.full, count, cue.values) })}><Camera />{tr("Fang aktuelt lys")}</Button>
         </fieldset>}
@@ -114,7 +115,7 @@ export function DmxWorkspace({ show, selectedId, locked, onSelect, onEdit, onAdd
                 {view === "faders" && <div className="flex flex-col items-center gap-2 px-1 pb-3">
                   <span title={names[ch] || ""} className="h-8 w-full truncate text-center text-[10px] text-muted-foreground">{names[ch] || "—"}</span>
                   <input type="range" min={0} max={255} step={1} disabled={!editable} value={get(ch)} onChange={(e) => setChannels([ch], Number(e.target.value))} aria-label={`${tr("Kanal")} ${dmxLabel(ch)}`} className="h-48 w-5 accent-primary [direction:rtl] [writing-mode:vertical-lr]" />
-                  <input type="number" min={0} max={raw ? 255 : 100} aria-label={`${tr("Værdi kanal")} ${dmxLabel(ch)}`} disabled={!editable} value={raw ? get(ch) : pct(get(ch))} onChange={(e) => setChannels([ch], Number(e.target.value) * (raw ? 1 : 255 / 100))} className="w-full min-w-0 rounded border border-input bg-background px-1 py-1 text-center font-mono text-xs" />
+                  <NumericInput type="number" min={0} max={raw ? 255 : 100} aria-label={`${tr("Værdi kanal")} ${dmxLabel(ch)}`} disabled={!editable} value={raw ? get(ch) : pct(get(ch))} onChange={(e) => setChannels([ch], Number(e.target.value) * (raw ? 1 : 255 / 100))} className="w-full min-w-0 rounded border border-input bg-background px-1 py-1 text-center font-mono text-xs" />
                   <span className="font-mono text-[10px] text-muted-foreground">{tr("Ud")}: {display(Math.round(dmx.levels[ch] ?? 0))}</span>
                 </div>}
               </div>)}

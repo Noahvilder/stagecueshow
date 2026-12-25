@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useEffect, useState } from "react";
 import { useTrApp } from "@/lib/show/appI18n";
 import { speakerClock, speakerPhase } from "@/lib/show/workspace";
@@ -26,7 +27,7 @@ export function SpeakerTimer({ onStopAll, locked, onRun }: { onStopAll: () => vo
       <div className="flex items-center justify-between"><span className="text-xs font-semibold text-muted-foreground">{tr("⏱️ Talertimer")}</span><button className="text-xs text-muted-foreground hover:text-foreground" onClick={() => setOpen(false)}>{tr("Skjul ▾")}</button></div>
       <div data-testid="speaker-clock" className={`rounded-md py-3 text-center font-mono text-4xl font-bold text-white ${COLORS[phase]}`}>{speakerClock(remaining)}</div>
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1 text-xs">{tr("Minutter")}<input aria-label={tr("Minutter")} type="number" min={1} max={240} value={minutes} onChange={(e) => setMinutes(Math.max(1, Math.min(240, Number(e.target.value) || 1)))} className="w-16 rounded border border-input bg-background px-2 py-1 text-sm" /></label>
+        <label className="flex items-center gap-1 text-xs">{tr("Minutter")}<NumericInput aria-label={tr("Minutter")} type="number" min={1} max={240} value={minutes} onChange={(e) => setMinutes(Math.max(1, Math.min(240, Number(e.target.value) || 1)))} className="w-16 rounded border border-input bg-background px-2 py-1 text-sm" /></label>
         {startedAt === null
           ? <button className={btn} onClick={() => setStartedAt(Date.now())}>{tr("▶ Start")}</button>
           : <button className={btn} onClick={() => { setUsed(elapsed); setStartedAt(null); }}>{tr("⏸ Pause")}</button>}

@@ -1,3 +1,4 @@
+import { NumericInput } from "./NumericInput";
 import { useMemo, useState } from "react";
 import type { Show } from "@/lib/show/types";
 import { findReplace, type FrMode } from "@/lib/show/findReplace";
@@ -38,7 +39,7 @@ export function FindReplace({ show, outputs, midiPorts, onApply, onGo, onClose }
   const same = from === to;
   const apply = () => { const r = findReplace(show, q); onApply(r.show); setDone(`✓ ${total} ${tr("ændringer gemt")}`); };
   const pick = (v: string, set: (s: string) => void) => mode === "midiCh"
-    ? <input type="number" min={1} max={16} value={v} onChange={(e) => { set(e.target.value); setDone(null); }} className="w-full rounded border border-input bg-input px-2 py-1" />
+    ? <NumericInput type="number" min={1} max={16} value={v} onChange={(e) => { set(e.target.value); setDone(null); }} className="w-full rounded border border-input bg-input px-2 py-1" />
     : mode === "text"
     ? <input value={v} onChange={(e) => { set(e.target.value); setDone(null); }} className="w-full rounded border border-input bg-input px-2 py-1" />
     : <select value={v} onChange={(e) => { set(e.target.value); setDone(null); }} className="w-full rounded border border-input bg-input px-2 py-1">{opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>;

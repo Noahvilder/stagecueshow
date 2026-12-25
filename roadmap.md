@@ -87,3 +87,5 @@
 - [x] Højreklik-menuen med "Undersøg" er fjernet i Windows-appen; afprøvet i test.
 - [x] v0.1.10: Version sat til 0.1.10 i alle tre versionsfiler.
 - [ ] v0.1.10: Tag v0.1.10 eller ny Windows-kørsel fra main på GitHub, og installationstest (kræver GitHub og Windows-PC).
+
+- [x] Pult: talfelter kan tømmes under indtastning, menulinjer uden dobbelte streger, én visning med frie vinduer og trinvis cue-guide. Opret/rediger med guide, tomt talfelt, nyt tal og Windows-menuen afprøvet i browserdemoen; Windows-appen kræver ny udgivelse.

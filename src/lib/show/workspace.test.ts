@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyShow, newCue, parseShow } from "./logic";
+import { emptyShow, newCue, nextStandbyIndex, parseShow } from "./logic";
 import { guidedCueError, readWorkspaceMode, saveGuidedCue, workspacePlayback } from "./workspace";
 import type { Cue, Show } from "./types";
 
@@ -56,6 +56,12 @@ describe("Classic auto-stop", () => {
   const show = { songs: [{ id: "a", name: "A", cues: [mk("1", "auto"), mk("2", "auto")] }, { id: "b", name: "B", cues: [mk("3", "auto")] }] } as unknown as Show;
   it("stops at the last cue of each song in Classic", () => {
     expect(workspacePlayback(show, "band", true).map((c) => c.follow)).toEqual(["auto", "manual", "manual"]);
+  });
+  it("predicts the first GO of the next scene at an automatic-stop boundary without changing saved follows", () => {
+    const playback = workspacePlayback(show, "band", true);
+    expect(playback[nextStandbyIndex(playback, 1)]?.id).toBe("3");
+    expect(show.songs[0]?.cues[1]?.follow).toBe("auto");
+    expect(show.songs[1]?.cues[0]?.follow).toBe("auto");
   });
   it("keeps saved follows when auto-stop is off or in Advanced", () => {
     expect(workspacePlayback(show, "band", false).map((c) => c.follow)).toEqual(["auto", "auto", "auto"]);
