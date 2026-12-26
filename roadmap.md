@@ -80,8 +80,6 @@
 - [x] Kontosiden følger valutavalget (USD/EUR/DKK) og admin-panelet er på engelsk; set i browseren som indlogget.
 - [ ] Bekræft at beløbet ved kassen står i samme valuta som den viste pris (købet sender ikke valutavalget med).
 - [x] Scenemonitor-oversigt med fliser, fuld visning og noteredigering; afprøvet i browserdemoen.
-- [x] Meta Pixel 1205745368801930 bag samtykke; afprøvet i browseren. Modtagelse i Meta Events Manager skal ses hos Meta.
-- [ ] Google-måling: venter på tag-ID (AW-… eller G-…); kundenummeret er ikke tag-ID'et.
 - [x] "Only show patch" (afprøvet i et lyd-cue) og automatisk hentning af lydkortnavne (ikke afprøvet med fysisk udstyr).
 - [ ] Egne skærmlayouts gemt i showfilen, som tilpasser sig skærmstørrelsen (foreslået, afventer ejerens ja).
 - [x] Højreklik-menuen med "Undersøg" er fjernet i Windows-appen; afprøvet i test.
@@ -89,3 +87,5 @@
 - [ ] v0.1.10: Tag v0.1.10 eller ny Windows-kørsel fra main på GitHub, og installationstest (kræver GitHub og Windows-PC).
 
 - [x] Pult: talfelter kan tømmes under indtastning, menulinjer uden dobbelte streger, én visning med frie vinduer og trinvis cue-guide. Opret/rediger med guide, tomt talfelt, nyt tal og Windows-menuen afprøvet i browserdemoen; Windows-appen kræver ny udgivelse.
+
+- [x] Hjemmesiden er cookie-fri: Meta-pixel, Google-måling og cookie-banner er fjernet; privatlivspolitikken er opdateret.

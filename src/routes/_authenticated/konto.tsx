@@ -13,7 +13,6 @@ import { DeviceList } from "@/components/account/DeviceList";
 import { AdminPanel } from "@/components/account/AdminPanel";
 import { MAX_PULT_DEVICES } from "@/lib/show/device";
 import { isOffline, setForceOffline } from "@/lib/desktop";
-import { rememberPurchase } from "@/lib/site/ads";
 import { deleteMyAccount } from "@/lib/account/delete.functions";
 
 export const Route = createFileRoute("/_authenticated/konto")({
@@ -62,7 +61,7 @@ function Konto() {
                 <div className="mt-1 text-2xl font-black">{PRICES[cur][p.key]}</div>
                 <div className="text-xs text-muted-foreground">{p.per}</div>
                 <div className="mt-2 flex-1 text-xs">{p.key === "yearly" ? `Save ${yearlySavingPercent(cur)}% compared with 12 monthly payments` : p.note}</div>
-                <button onClick={() => { rememberPurchase(p.id, p.value); setBuy(p.id); }} className="mt-3 rounded bg-go px-3 py-2 font-bold text-go-foreground">{tr("Køb")}</button>
+                <button onClick={() => setBuy(p.id)} className="mt-3 rounded bg-go px-3 py-2 font-bold text-go-foreground">{tr("Køb")}</button>
               </div>
             ))}
           </div>

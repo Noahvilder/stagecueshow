@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { ShowControl } from "@/components/show/ShowControl";
 import { meta } from "@/components/site/SiteShell";
-import { trackConversion } from "@/lib/site/ads";
 import { GUEST_SHOW_ID, prepareGuestShow } from "@/lib/show/guestShow";
 
 export const Route = createFileRoute("/demo")({
@@ -15,7 +14,7 @@ function DemoPage() {
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     let cancelled = false;
-    prepareGuestShow("en").then(() => { if (!cancelled) { setReady(true); trackConversion("demo"); } }, () => { if (!cancelled) setFailed(true); });
+    prepareGuestShow("en").then(() => { if (!cancelled) setReady(true); }, () => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
   }, []);
   if (ready) return <ShowControl showId={GUEST_SHOW_ID} guest />;

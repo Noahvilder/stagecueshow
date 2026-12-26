@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
 import { Moon, Sun } from "lucide-react";
-import { ConsentBanner, CookieSettingsLink } from "@/components/site/ConsentBanner";
 import { LANDING, SITE_URL, TOPICS } from "@/lib/site/landing";
 
 const NAV = [
@@ -49,11 +48,10 @@ function Shell({ children }: { children: ReactNode }) {
       <footer className="border-t border-border">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-4 py-8 text-sm text-muted-foreground">
           <span>© 2026 StageCueShow · Show control for Windows · 🇩🇰 Crafted in Denmark for live performers worldwide</span>
-          <span className="flex flex-wrap justify-center gap-x-4 gap-y-2">{NAV.slice(1).map((n) => <Link key={n.to} to={n.to}>{n.l}</Link>)}<Link to="/privacy">Privacy</Link><Link to="/support" hash="ticket">Contact us</Link>{TOPICS.map((k) => <Link key={k} to="/$slug" params={{ slug: LANDING[k].en.slug }}>{LANDING[k].en.label}</Link>)}<Link to="/midi-pedal-guide">MIDI pedal guide</Link><CookieSettingsLink /><Link to="/terms">Terms</Link></span>
+          <span className="flex flex-wrap justify-center gap-x-4 gap-y-2">{NAV.slice(1).map((n) => <Link key={n.to} to={n.to}>{n.l}</Link>)}<Link to="/privacy">Privacy</Link><Link to="/support" hash="ticket">Contact us</Link>{TOPICS.map((k) => <Link key={k} to="/$slug" params={{ slug: LANDING[k].en.slug }}>{LANDING[k].en.label}</Link>)}<Link to="/midi-pedal-guide">MIDI pedal guide</Link><Link to="/terms">Terms</Link></span>
         </div>
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 pb-6 text-xs text-muted-foreground"><img src="/asio-compatible.svg" alt="ASIO compatible" className="h-6 w-auto" /><span>ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries.</span></div>
       </footer>
-      <ConsentBanner />
     </div>
   );
 }

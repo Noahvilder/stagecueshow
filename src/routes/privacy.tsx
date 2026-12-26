@@ -15,7 +15,7 @@ function Page() {
     <SiteShell>
       <article className="mx-auto max-w-3xl space-y-4 px-4 py-12 leading-relaxed">
         <h1 className="text-3xl font-black">{tr("Privatlivspolitik")}</h1>
-        <p className="text-sm text-muted-foreground">{tr("Senest opdateret: 3. december 2026")}</p>
+        <p className="text-sm text-muted-foreground">{tr("Senest opdateret: 26. december 2026")}</p>
 
         <H>{tr("1. Konto og login")}</H>
         <ul className="list-disc space-y-1 pl-6">
@@ -49,24 +49,21 @@ function Page() {
         <H>{tr("6. Besøgsstatistik")}</H>
         <p>{tr("Vi bruger Lovables besøgsstatistik på hjemmesiden. Den bruger ingen cookies, gemmer intet på din enhed, beholder ikke IP-adresser og identificerer ikke besøgende. Den registrerer hvilke sider der besøges, hvor besøgende kom fra, land, browser, styresystem og enhedstype, hvor længe man bliver, hvor hurtigt siderne indlæses, fejl samt hvilke knapper og links der klikkes på. Det registreres for alle besøgende. Detaljerede data gemmes i 90 dage og daglige opsummeringer i et år. Lovable indsamler disse data for os.")} <a className="underline" href="https://lovable.dev/privacy" target="_blank" rel="noreferrer">{tr("Lovables privatlivspolitik")}</a> {tr("forklarer, hvordan de håndteres.")}</p>
 
-        <H>{tr("7. Annoncemåling (kun med dit samtykke)")}</H>
-        <p>{tr("Siger du ja i cookie-banneret, indlæser hjemmesiden måleværktøjer fra Google (Google Analytics/Google Ads) og Meta (Meta Pixel). De sætter cookies på din enhed og registrerer sidevisninger samt om du opretter en konto, åbner demoen, henter Windows-appen eller køber en licens (plan og beløb), så vi kan se, om vores annoncer virker. Google og Meta modtager også din IP-adresse og oplysninger om din browser, og data kan blive behandlet uden for EU. Siger du nej, indlæses ingen af delene, og siden fungerer som normalt. Du kan altid ændre dit valg under \"Cookie-indstillinger\" nederst på siden. Windows-appen indeholder ingen annoncemåling.")}</p>
-
-        <H>{tr("8. Hvem modtager data")}</H>
+        <H>{tr("7. Hvem modtager data")}</H>
         <ul className="list-disc space-y-1 pl-6">
           <li>{tr("Vores hosting- og databaseudbyder (Lovable Cloud), som opbevarer konto-, show- og supportdata.")}</li>
           <li>{tr("Google, hvis du vælger at logge ind med Google.")}</li>
-          <li>{tr("Google og Meta, hvis du har sagt ja til annoncemåling.")}</li>
+          <li>{tr("Stripe, som behandler betalingen, når du køber en licens.")}</li>
           <li>{tr("Forbindelsen mellem pult og telefoner etableres via en formidlingstjeneste (PeerJS); selve showdata og lyd sendes direkte mellem enhederne.")}</li>
         </ul>
 
-        <H>{tr("9. Hvad vi ikke gør")}</H>
-        <p>{tr("Vi sælger ikke data, viser ingen reklamer på siden og bruger ikke reklame-cookies uden dit samtykke.")}</p>
+        <H>{tr("8. Hvad vi ikke gør")}</H>
+        <p>{tr("Vi sælger ikke data, viser ingen reklamer og bruger ingen annoncemåling fra Google eller Meta. Hjemmesiden sætter ingen cookies. Kun når du køber en licens, indlæses betalingsvinduet fra Stripe, som kan bruge cookies og oplysninger om din enhed til at gennemføre betalingen og forhindre svindel.")}</p>
 
-        <H>{tr("10. Dine rettigheder (GDPR)")}</H>
+        <H>{tr("9. Dine rettigheder (GDPR)")}</H>
         <p>{tr("Du kan til enhver tid se, rette, eksportere og slette dine data. Under \"Konto\" findes knappen \"Slet min konto\", som permanent fjerner konto, shows, invitationer og licensdata. Spørgsmål kan sendes via supportsiden.")}</p>
 
-        <H>{tr("11. Opbevaring")}</H>
+        <H>{tr("10. Opbevaring")}</H>
         <p>{tr("Data gemmes, så længe du har en konto, og slettes, når kontoen slettes. Supportsager kan gemmes op til 2 år af hensyn til fejlrettelse.")}</p>
       </article>
     </SiteShell>

@@ -1,6 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteShell, meta } from "@/components/site/SiteShell";
-import { trackConversion } from "@/lib/site/ads";
 import { getLatestRelease } from "@/lib/site/release.functions";
 import { FALLBACK_RELEASE } from "@/lib/site/release";
 
@@ -21,7 +20,7 @@ function Download() {
         <div className="text-sm font-bold uppercase tracking-wider text-muted-foreground">Windows 10/11 · 64-bit</div>
         <div className="mt-1 text-xs text-muted-foreground">🇩🇰 Crafted in Denmark for live performers worldwide</div>
         <div className="mt-1 text-2xl font-black">StageCueShow v{file.version}</div>
-        <a href={file.url} download={file.name} onClick={() => trackConversion("download")} className="mt-6 hidden rounded-lg bg-go px-6 py-3 text-lg font-black text-go-foreground md:inline-block">⬇ Download for Windows</a>
+        <a href={file.url} download={file.name} className="mt-6 hidden rounded-lg bg-go px-6 py-3 text-lg font-black text-go-foreground md:inline-block">⬇ Download for Windows</a>
         <div className="mt-6 md:hidden">
           <p className="text-sm text-muted-foreground">The console app runs on a Windows PC. On your phone you can join a stage monitor:</p>
           <Link to="/show" className="mt-3 inline-block rounded-lg bg-go px-6 py-3 font-black text-go-foreground">Open show</Link>
