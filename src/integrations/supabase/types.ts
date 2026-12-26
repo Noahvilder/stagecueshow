@@ -364,6 +364,7 @@ export type Database = {
         Args: { _device_id: string; _device_name: string }
         Returns: Json
       }
+      has_pro_access: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
