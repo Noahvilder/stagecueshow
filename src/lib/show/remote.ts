@@ -1,4 +1,4 @@
-import type { ClickInfo, CueType, MidiMsg, Show, MonitorProfile } from "./types";
+import type { ClickInfo, CueType, MidiMsg, MonitorViewSet, Show, MonitorProfile } from "./types";
 import type { TxLog } from "./failover";
 
 /** Snapshot the main computer sends to phones. */
@@ -19,7 +19,7 @@ export interface RemoteState {
   locked?: boolean;
   /** Speaker timer: seconds left when sent, and whether it is counting. */
   speaker?: { remaining: number; running: boolean } | null;
-   songs: { id: string; name: string; cues: { id: string; name: string; type: CueType; color: string; notes: string; monitorNotes?: Record<string, string>; text?: string; stikord?: string; hasAudio?: boolean; click?: ClickInfo }[] }[];
+   songs: { id: string; name: string; cues: { id: string; name: string; type: CueType; color: string; notes: string; monitorNotes?: Record<string, string>; monitorView?: Record<string, MonitorViewSet>; text?: string; stikord?: string; hasAudio?: boolean; click?: ClickInfo }[] }[];
 }
 export type RemoteCmd =
   | { t: "go" }

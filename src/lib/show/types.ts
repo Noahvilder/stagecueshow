@@ -1,7 +1,10 @@
 import type { ProjectionSettings } from "./projection";
 /** What happens to the NEXT cue after this one fires. */
 export type Follow = "manual" | "withStart" | "afterEnd";
-export type MidiKind = "noteon" | "noteoff" | "cc" | "pc" | "polyat" | "chanat" | "pitchbend" | "start" | "stop" | "continue" | "clock";
+export type MidiKind = "noteon" | "noteoff" | "cc" | "pc" | "polyat" | "chanat" | "pitchbend" | "start" | "stop" | "continue" | "clock" | "lfo";
+export type LfoShape = "sine" | "triangle" | "sawUp" | "sawDown" | "square" | "random";
+/** A CC that keeps moving between `min` and `max`: `period` is seconds per cycle, `duration` seconds to run (0 = until stopped). */
+export interface MidiLfo { shape: LfoShape; min: number; max: number; period: number; duration: number }
 
 export interface MidiMsg {
   id: string;
@@ -10,6 +13,8 @@ export interface MidiMsg {
   channel: number;
   data1: number;
   data2: number;
+  /** Only for kind "lfo"; `data1` is the CC number. */
+  lfo?: MidiLfo;
 }
 
 interface Base {
@@ -29,6 +34,8 @@ interface Base {
   /** Script/manuscript reference. */
   ref?: string;
   monitorNotes?: Record<string, string>;
+  /** What each stage monitor shows from this cue on ("" = every monitor without its own entry); absent = keep the earlier choice. */
+  monitorView?: Record<string, MonitorViewSet>;
   /** Fire this cue when incoming timecode reaches HH:MM:SS:FF. */
   tc?: string;
   /** Tempo map of a generated click track (shown live on the drummer monitor). */
@@ -169,10 +176,14 @@ export interface Show {
   patchOnly?: boolean;
 }
 
+/** Parts of a stage monitor screen; a missing key means shown, `blank` means a black screen. */
+export interface MonitorViewSet { text?: boolean; go?: boolean; next?: boolean; header?: boolean; blank?: boolean }
+
 export interface MonitorProfile {
   id: string;
   name: string;
-  mode: "lyrics" | "hud";
+  /** Old shows only: the fixed layouts were replaced by the per-cue monitorView and are ignored. */
+  mode?: "lyrics" | "hud";
 }
 
 export function ioName(hw: string, alias?: string): string {

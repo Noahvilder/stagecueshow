@@ -14,7 +14,7 @@ export const TYPE_LABEL: Record<CueType, string> = loc({
   stop: "Stop",
   pause: "Pause",
   wait: "Vent",
-  memo: "Memo",
+  memo: "Monitor",
   dmx: "Lys",
   group: "Gruppe",
 });
@@ -86,6 +86,7 @@ export function midiBytes(m: MidiMsg): number[] {
     case "noteoff":
       return [0x80 | ch, d1, d2];
     case "cc":
+    case "lfo": // one value of the sweep; the engine sends the moving values
       return [0xb0 | ch, d1, d2];
     case "pc":
       return [0xc0 | ch, d1];
@@ -114,6 +115,7 @@ export const MIDI_KINDS: { kind: MidiKind; label: string; channel: boolean; d1?:
   { kind: "noteon", label: "Note On", channel: true, d1: { label: "Note", max: 127, note: true }, d2: { label: "Velocity", max: 127 } },
   { kind: "noteoff", label: "Note Off", channel: true, d1: { label: "Note", max: 127, note: true }, d2: { label: "Velocity", max: 127 } },
   { kind: "cc", label: "Control Change (CC)", channel: true, d1: { label: "CC#", max: 127 }, d2: { label: "Værdi", max: 127 } },
+  { kind: "lfo", label: "CC LFO / Sweep", channel: true, d1: { label: "CC#", max: 127 } },
   { kind: "pc", label: "Program Change", channel: true, d1: { label: "Program", max: 127 } },
   { kind: "polyat", label: "Poly Aftertouch", channel: true, d1: { label: "Note", max: 127, note: true }, d2: { label: "Tryk", max: 127 } },
   { kind: "chanat", label: "Channel Aftertouch", channel: true, d1: { label: "Tryk", max: 127 } },
@@ -162,7 +164,7 @@ export function newCue(type: CueType, defaults?: Show["cueDefaults"]): Cue {
 
 /** Strip per-instance fields so a cue can serve as the default for its type. */
 export function cueAsDefault(c: Cue): Record<string, unknown> {
-  const { id: _i, monitorNotes: _m, number: _n, ref: _r, orderOk: _o, ...rest } = c as unknown as Record<string, unknown>;
+  const { id: _i, monitorNotes: _m, monitorView: _v, number: _n, ref: _r, orderOk: _o, ...rest } = c as unknown as Record<string, unknown>;
   for (const k of ["fileId", "fileName", "startTime", "endTime", "markers", "children"]) delete rest[k];
   return rest;
 }

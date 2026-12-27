@@ -8,6 +8,7 @@ import { dbToGain, deepCues, groupDuration, isPlaylist, midiBytes, playlistOrder
 import { asioBridge, isAsio, listAsio, openAsio, savedAsioLatency, setAsioLatency, type AsioBridge } from "./asio";
 import type { TxEvent } from "./failover";
 import type { AudioCue, Cue, GroupCue, MidiMsg } from "./types";
+import { LFO_HZ, lfoOf, lfoValue } from "./lfo";
 
 interface MixNodes { trim: GainNode; hpf: BiquadFilterNode; low: BiquadFilterNode; mid: BiquadFilterNode; high: BiquadFilterNode }
 
@@ -90,6 +91,8 @@ export class Engine {
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private pending = new Map<string, { cueId: string; name: string; type: string; start: number; dur: number }>();
   private waits = new Map<string, { name: string; start: number; dur: number }>();
+  /** Running CC LFOs, keyed by cue and message. */
+  private lfos = new Map<string, { cueId: string; name: string; start: number; dur: number; timer: ReturnType<typeof setInterval> }>();
   /** Running playlists: group id → run token (a new GO or a stop invalidates the old run). */
   private groups = new Map<string, number>();
   private groupSeq = 0;
@@ -202,13 +205,49 @@ export class Engine {
   midiOutputs(): string[] {
     return this.midi ? Array.from(this.midi.outputs.values()).filter((o) => o.state !== "disconnected").map((o) => o.name ?? o.id) : [];
   }
-  sendMidi(m: MidiMsg) {
+  private midiOut(m: MidiMsg) {
     const port = this.resolveMidi(m.port);
     const out = this.midi && Array.from(this.midi.outputs.values()).find((o) => (o.name ?? o.id) === port);
-    if (!out) return this.onError(tn("MIDI-port ikke fundet: {0}{1}", m.port !== port ? `${m.port} → ` : "", port || "(ingen valgt)"));
+    if (!out) { this.onError(tn("MIDI-port ikke fundet: {0}{1}", m.port !== port ? `${m.port} → ` : "", port || "(ingen valgt)")); return null; }
+    return { out, port };
+  }
+  /** Send one message now; an LFO message starts its sweep (shown in the active list until it ends or is stopped). */
+  sendMidi(m: MidiMsg, cueId = "test", name = "CC LFO") {
+    if (m.kind === "lfo") return this.startLfo(cueId, name, m);
+    const to = this.midiOut(m);
+    if (!to) return;
     const b = midiBytes(m);
-    out.send(b);
-    this.onMidiLog("out", port, b);
+    to.out.send(b);
+    this.onMidiLog("out", to.port, b);
+  }
+  private startLfo(cueId: string, name: string, m: MidiMsg) {
+    const key = `${cueId}:${m.id}`;
+    this.stopLfo(key);
+    const to = this.midiOut(m);
+    if (!to) return;
+    const l = lfoOf(m);
+    const start = performance.now();
+    let last = -1;
+    const tick = () => {
+      const t = (performance.now() - start) / 1000;
+      const done = l.duration > 0 && t >= l.duration;
+      const v = lfoValue(l, done ? l.duration : t);
+      // Only changed values go out, so a slow sweep never floods the MIDI line.
+      if (v !== last) { last = v; const b = midiBytes({ ...m, kind: "cc", data2: v }); to.out.send(b); this.onMidiLog("out", to.port, b); }
+      if (done) this.stopLfo(key);
+    };
+    this.lfos.set(key, { cueId, name, start, dur: l.duration, timer: setInterval(tick, 1000 / LFO_HZ) });
+    tick();
+  }
+  private stopLfo(key: string) {
+    const l = this.lfos.get(key);
+    if (!l) return;
+    clearInterval(l.timer);
+    this.lfos.delete(key);
+  }
+  /** Stop the LFOs of these cues ("all" = every one); the last value sent stays on the receiver. */
+  private stopLfos(ids: string[] | "all") {
+    this.lfos.forEach((l, key) => { if (ids === "all" || ids.includes(l.cueId)) this.stopLfo(key); });
   }
 
   private async ctx(rawId: string): Promise<AudioContext> {
@@ -375,6 +414,8 @@ export class Engine {
         return cue.duration;
       case "group":
         return groupDuration(cue.children, (c) => this.durationOf(c), cue);
+      case "midi":
+        return cue.messages.reduce((d, m) => (m.kind === "lfo" ? Math.max(d, lfoOf(m).duration || Infinity) : d), 0);
       default:
         return 0;
     }
@@ -391,7 +432,7 @@ export class Engine {
           await this.playAudio(cue);
           break;
         case "midi":
-          if (!this.shadow) cue.messages.forEach((m) => this.sendMidi(m));
+          if (!this.shadow) cue.messages.forEach((m) => this.sendMidi(m, cue.id, cue.name));
           break;
         case "dmx":
           dmx.run(cue);
@@ -409,6 +450,7 @@ export class Engine {
           this.targets(cue.target).forEach((p) =>
             cue.duration > 0 ? this.fade(p, 0, cue.duration, true) : this.removePlayer(p.cue.id),
           );
+          this.stopLfos(cue.target === "all" ? "all" : [cue.target, ...deepCues(this.playlists.get(cue.target)?.children ?? []).map((c) => c.id)]);
           if (cue.target === "all") { this.groups.forEach((_, id) => this.endPlaylist(id)); } else this.endPlaylist(cue.target);
           break;
         case "pause":
@@ -528,6 +570,7 @@ export class Engine {
     this.timers.clear();
     this.pending.clear();
     this.waits.clear();
+    this.stopLfos("all");
     for (const p of [...this.players.values()]) {
       if (fadeSec > 0 && !p.paused) this.fade(p, 0, fadeSec, true);
       else this.removePlayer(p.cue.id);
@@ -543,6 +586,7 @@ export class Engine {
     if (this.endPlaylist(id)) this.playlists.get(id)?.children.forEach((ch) => this.halt(ch.id));
     this.visuals.forEach((v) => v.stop(id));
     this.pending.forEach((p, k) => { if (p.cueId === id) this.pending.delete(k); });
+    this.stopLfos([id]);
     this.removePlayer(id);
   }
 
@@ -560,6 +604,9 @@ export class Engine {
     });
     this.waits.forEach((w, k) =>
       rows.push({ key: "w" + k, cueId: k, name: w.name, type: "wait", state: "run", elapsed: (now - w.start) / 1000, duration: w.dur }),
+    );
+    this.lfos.forEach((l, k) =>
+      rows.push({ key: "lfo" + k, cueId: l.cueId, name: l.name, type: "midi", state: "run", elapsed: (now - l.start) / 1000, duration: l.dur || null }),
     );
     return rows;
   }

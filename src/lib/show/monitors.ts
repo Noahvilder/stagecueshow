@@ -1,13 +1,13 @@
-import type { Cue, MonitorProfile, Show } from "./types";
+import type { Cue, MonitorProfile, MonitorViewSet, Show } from "./types";
 import { tn } from "@/lib/show/appI18n";
 
 export const defaultMonitors = (): MonitorProfile[] => [
-  { id: "singer", name: tn("Forsanger"), mode: "lyrics" },
-  { id: "guitar", name: tn("Guitar"), mode: "lyrics" },
-  { id: "bass", name: tn("Bas"), mode: "lyrics" },
-  { id: "keys", name: tn("Keys"), mode: "lyrics" },
-  { id: "drums", name: tn("Trommer"), mode: "hud" },
-  { id: "tech", name: tn("Lys / Teknik"), mode: "hud" },
+  { id: "singer", name: tn("Forsanger") },
+  { id: "guitar", name: tn("Guitar") },
+  { id: "bass", name: tn("Bas") },
+  { id: "keys", name: tn("Keys") },
+  { id: "drums", name: tn("Trommer") },
+  { id: "tech", name: tn("Lys / Teknik") },
 ];
 
 export function monitorBody(cue: { notes?: string; text?: string; monitorNotes?: Record<string, string> } | undefined, id?: string): string {
@@ -19,23 +19,55 @@ export function removeMonitor(show: Show, id: string): Show {
   const clean = (cue: Cue): Cue => {
     const monitorNotes = { ...cue.monitorNotes };
     delete monitorNotes[id];
-    return cue.type === "group" ? { ...cue, monitorNotes, children: cue.children.map(clean) } : { ...cue, monitorNotes };
+    const monitorView = { ...cue.monitorView };
+    delete monitorView[id];
+    const next = { ...cue, monitorNotes, ...(cue.monitorView ? { monitorView } : {}) };
+    return next.type === "group" ? { ...next, children: next.children.map(clean) } : next;
   };
   return { ...show, monitors: (show.monitors ?? []).filter((m) => m.id !== id), songs: show.songs.map((song) => ({ ...song, cues: song.cues.map(clean) })) };
 }
 /** Monitor-visible fields for a cue. Groups show only children that have started by `elapsed`
  * seconds after group-GO (default 0 = not started yet); the latest started memo/note wins. */
-export function monitorFields(c: Cue, elapsed = 0): { text: string; notes: string; monitorNotes: Record<string, string> } {
-  if (c.type !== "group") return { text: c.type === "memo" ? c.text : "", notes: c.notes ?? "", monitorNotes: c.monitorNotes ?? {} };
+export function monitorFields(c: Cue, elapsed = 0): { text: string; notes: string; monitorNotes: Record<string, string>; monitorView: ViewMap } {
+  if (c.type !== "group") return { text: c.type === "memo" ? c.text : "", notes: c.notes ?? "", monitorNotes: c.monitorNotes ?? {}, monitorView: c.monitorView ?? {} };
   const kids = c.children.filter((k) => (k.preWait ?? 0) <= elapsed).map((k) => monitorFields(k, elapsed - (k.preWait ?? 0)));
   let text = ""; let notes = "";
   const monitorNotes: Record<string, string> = { ...(c.monitorNotes ?? {}) };
+  const monitorView: ViewMap = { ...(c.monitorView ?? {}) };
   for (const k of kids) {
+    Object.assign(monitorView, k.monitorView);
     if (k.text.trim()) text = k.text;
     if (k.notes.trim()) notes = k.notes;
     for (const [id, t] of Object.entries(k.monitorNotes)) if (t.trim()) monitorNotes[id] = t;
   }
-  return { text, notes: [c.notes ?? "", notes].filter((x) => x.trim()).join("\n\n"), monitorNotes };
+  return { text, notes: [c.notes ?? "", notes].filter((x) => x.trim()).join("\n\n"), monitorNotes, monitorView };
+}
+
+type ViewMap = Record<string, MonitorViewSet>;
+export interface MonitorView { text: boolean; go: boolean; next: boolean; header: boolean; blank: boolean }
+export const DEFAULT_VIEW: MonitorView = { text: true, go: true, next: true, header: true, blank: false };
+export const VIEW_PARTS: { key: keyof MonitorView; label: string }[] = [
+  { key: "text", label: "Text & chords" },
+  { key: "go", label: "Next GO / cue word" },
+  { key: "next", label: "Next scene / cue" },
+  { key: "header", label: "Current scene bar" },
+  { key: "blank", label: "Blank screen" },
+];
+/** What monitor `id` shows at cue `idx`: the latest choice made at or before it – the monitor's own entry on a cue wins over that cue's shared one – else everything on. */
+export function monitorViewAt(flat: { monitorView?: ViewMap }[], idx: number, id?: string): MonitorView {
+  for (let i = Math.min(idx, flat.length - 1); i >= 0; i--) {
+    const m = flat[i]?.monitorView;
+    const v = (id ? m?.[id] : undefined) ?? m?.[""];
+    if (v) return { ...DEFAULT_VIEW, ...v };
+  }
+  return DEFAULT_VIEW;
+}
+/** For the editor of one cue: what monitor `id` shows just before it (the choice and the text it keeps when this cue leaves them alone). */
+export function monitorBefore(show: Show, cueId: string, id?: string): { view: MonitorView; text: string } {
+  const rows = show.songs.flatMap((s) => s.cues.map((c) => ({ id: c.id, ...monitorFields(c, Infinity) })));
+  const at = rows.findIndex((r) => r.id === cueId);
+  if (at <= 0) return { view: DEFAULT_VIEW, text: "" };
+  return { view: monitorViewAt(rows, at - 1, id), text: monitorBody(rows[stickyIndex(rows, at - 1, id)], id) };
 }
 
 /** How many seconds of a live group have "revealed" children – snapped to the last child start so state only changes at child starts. */

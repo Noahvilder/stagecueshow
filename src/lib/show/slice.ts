@@ -51,7 +51,7 @@ export function sliceCue(cue: AudioCue, dur: number, makeId: () => string = uid)
       // Each piece waits for its own GO; only the last one follows on as the original did.
       follow: last ? cue.follow : "manual",
     };
-    if (!first) { delete piece.number; delete piece.tc; delete piece.click; delete piece.stikord; delete piece.notes; delete piece.monitorNotes; }
+    if (!first) { delete piece.number; delete piece.tc; delete piece.click; delete piece.stikord; delete piece.notes; delete piece.monitorNotes; delete piece.monitorView; }
     return piece;
   });
 }
