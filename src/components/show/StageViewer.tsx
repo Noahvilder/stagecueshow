@@ -4,10 +4,10 @@ import type { Peer as PeerT } from "peerjs";
 import { speakerClock, speakerPhase } from "@/lib/show/workspace";
 import { PEER_PREFIX, isValidCode, normCode, type HostMsg, type RemoteCmd, type RemoteState } from "@/lib/show/remote";
 import { parseChordPro } from "@/lib/show/chordpro";
-import { monitorBody, stickyIndex } from "@/lib/show/monitors";
+import { monitorIndex } from "@/lib/show/monitors";
 import { isTabLine, transposeSource } from "@/lib/show/tabs";
 
-import { ClickHud } from "./ClickHud";
+import { MonitorScreen, DISPLAY_DEFAULT, readDisplay, type DisplayPrefs } from "./MonitorScreen";
 import { readHist, rememberShow, forgetShow, type Hist } from "@/lib/show/showHistory";
 import { Button } from "@/components/ui/button";
 import { trackFeature } from "@/lib/track";
@@ -16,37 +16,7 @@ type Mode = "lyrics" | "hud";
 const VIEW_KEY = "stagecue.viewer";
 const SIZES = ["text-2xl", "text-4xl", "text-6xl", "text-8xl"];
 
-export function ChordText({ src, size, transpose = 0 }: { src: string; size: string; transpose?: number }) {
-  const blocks = useMemo(() => {
-    const out: { tab: boolean; text: string }[] = [];
-    for (const l of transposeSource(src, transpose).split("\n")) {
-      const tab = isTabLine(l); const last = out[out.length - 1];
-      if (last && last.tab === tab) last.text += "\n" + l; else out.push({ tab, text: l });
-    }
-    return out;
-  }, [src, transpose]);
-  return <div className={size}>{blocks.map((b, i) => b.tab
-    ? <pre key={i} className="my-[0.4em] overflow-x-auto rounded bg-card p-[0.3em] font-mono text-[0.6em] font-bold leading-snug text-foreground">{b.text}</pre>
-    : <ChordLines key={i} src={b.text} />)}</div>;
-}
-
-function ChordLines({ src }: { src: string }) {
-  const lines = useMemo(() => parseChordPro(src), [src]);
-  return (
-    <div className="font-semibold leading-tight">
-      {lines.map((l, i) => !l.segs.length || (l.segs.length === 1 && !l.segs[0]?.text && !l.segs[0]?.chord) ? <div key={i} className="h-[1em]" /> : (
-        <div key={i} className="flex flex-wrap items-end">
-          {l.segs.map((s, j) => (
-            <span key={j} className={`inline-flex flex-col ${l.chordsOnly ? "mr-[1em]" : ""}`}>
-              {l.hasChords && <span className="min-h-[1em] whitespace-pre pr-[0.3em] text-[0.75em] font-black text-standby">{s.chord || "\u00a0"}</span>}
-              {!l.chordsOnly && <span className="whitespace-pre text-foreground">{s.text || "\u00a0"}</span>}
-            </span>
-          ))}
-        </div>
-      ))}
-    </div>
-  );
-}
+export { ChordText } from "./ChordText";
 
 export function StageViewer({ initialCode, initialMonitor }: { initialCode?: string | undefined; initialMonitor?: string }) {
   const tr = useTrApp();
@@ -60,7 +30,10 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
   const [tick, setTick] = useState(0);
   useEffect(() => { const t = setInterval(() => setTick(Date.now()), 1000); return () => clearInterval(t); }, []);
   const stale = online && lastSeen > 0 && tick - lastSeen > 3000;
-  const [ui, setUi] = useState(true);
+  const [ui, setUi] = useState(false);
+  const [display, setDisplay] = useState<DisplayPrefs>(DISPLAY_DEFAULT);
+  useEffect(() => { setDisplay(readDisplay(localStorage.getItem("stagecue.monitor.display"))); }, []);
+  const changeDisplay = (patch: Partial<DisplayPrefs>) => setDisplay(p => { const next = readDisplay(JSON.stringify({ ...p, ...patch })); localStorage.setItem("stagecue.monitor.display", JSON.stringify(next)); return next; });
   const [monitorId, setMonitorId] = useState(initialMonitor ?? "");
   const [editId, setEditId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -75,7 +48,8 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
   useEffect(() => { if (connRef.current?.open) connRef.current.send({ t: "viewerRole", monitor: monitorId }); }, [monitorId]);
   useEffect(() => {
     const raw = localStorage.getItem(VIEW_KEY);
-    const saved = raw ? JSON.parse(raw) as { code?: string; monitor?: string } : {};
+    let saved: { code?: string; monitor?: string } = {};
+    try { saved = raw ? JSON.parse(raw) : {}; } catch { /* damaged preference */ }
     if (!initialCode && saved.code && isValidCode(saved.code)) { setCode(saved.code); setTarget(saved.code); }
     if (!initialMonitor && !initialCode && saved.monitor) setMonitorId(saved.monitor);
   }, [initialCode, initialMonitor]);
@@ -86,7 +60,7 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
     setHist(rememberShow(target, state?.showName, monitorId));
   }, [target, state?.showName, monitorId]);
   const profile = state?.monitors?.find((m) => m.id === monitorId);
-  const viewMode = profile?.mode ?? mode;
+  const viewMode = profile ? "lyrics" : mode;
 
   // Offline cache: show the last known setlist instantly, even before / without a connection.
   useEffect(() => {
@@ -121,36 +95,10 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
     return () => { dead = true; clearTimeout(retry); clearInterval(hb); document.removeEventListener("visibilitychange", wake); window.removeEventListener("online", wake); peer?.destroy(); };
   }, [target]);
 
-  useEffect(() => {
-    if (!viewMode) return;
-    let t: ReturnType<typeof setTimeout>;
-    const show = () => { setUi(true); clearTimeout(t); t = setTimeout(() => setUi(false), 3000); };
-    show();
-    window.addEventListener("pointermove", show); window.addEventListener("pointerdown", show);
-    return () => { clearTimeout(t); window.removeEventListener("pointermove", show); window.removeEventListener("pointerdown", show); };
-  }, [viewMode]);
-
-  const flat = useMemo(() => (state?.songs ?? []).flatMap((s) => s.cues.map((c) => ({ ...c, song: s.name }))), [state]);
-  const sIdx = flat.findIndex((c) => c.id === state?.standbyId);
-  const liveIdx = state?.currentId ? flat.findIndex((c) => c.id === state.currentId) : -1;
-  // Top = what is playing now (last GO); before any GO, the cue before standby (or standby itself at show start).
-  const idx = liveIdx >= 0 ? liveIdx : sIdx > 0 ? sIdx - 1 : sIdx;
-  const cur = idx >= 0 ? flat[idx] : undefined;
-  const next = sIdx >= 0 && sIdx !== idx ? flat[sIdx] : undefined;
-  const body = (c?: typeof cur) => monitorBody(c, profile?.id);
-  const stickyCue = idx >= 0 ? flat[stickyIndex(flat, idx, profile?.id)] : undefined;
-  useEffect(() => { mainRef.current?.scrollTo({ top: 0 }); }, [cur?.id]);
-  useEffect(() => {
-    if (!scroll) return;
-    let raf = 0; let last = performance.now(); let acc = 0;
-    const tick = (t: number) => {
-      acc += ((t - last) / 1000) * scroll * 12; last = t;
-      if (acc >= 1 && mainRef.current) { mainRef.current.scrollTop += Math.floor(acc); acc -= Math.floor(acc); }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [scroll]);
+  const flat = useMemo(() => (state?.songs ?? []).flatMap(s => s.cues.map(c => ({ ...c, song: s.name }))), [state]);
+  const idx = monitorIndex(flat.map(c => c.id), state?.currentId ?? null, state?.standbyId ?? null);
+  const cur = flat[idx];
+  useEffect(() => { setUi(false); }, [cur?.id]);
 
   if (!target) return (
     <div className="relative flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-foreground">
@@ -184,58 +132,23 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
     </div>
   );
 
-  const editCue = editId ? flat.find((c) => c.id === editId) : undefined;
-  const standard = (c?: typeof cur) => [c?.text, c?.notes].filter(Boolean).join("\n\n");
-  const openEdit = (id?: string) => { const c = flat.find((x) => x.id === id); if (!c) return; setEditId(c.id); setDraft(c.monitorNotes?.[monitorId] || standard(c)); };
-  const save = () => { if (!editCue || !profile) return; connRef.current?.send({ t: "setMonitorNote", cueId: editCue.id, monitor: profile.id, text: draft }); setEditId(null); };
-  if (editCue && profile) return (
-    <div className="flex h-screen flex-col gap-2 bg-background p-3 text-foreground">
-      <div className="flex items-center gap-2">
-        <b className="text-standby">✏️ {profile.name}</b>
-        <select aria-label={tr("Vælg cue")} value={editCue.id} onChange={(e) => openEdit(e.target.value)} className="min-w-0 flex-1 rounded border border-input bg-input p-2">
-          {flat.map((c) => <option key={c.id} value={c.id}>{c.song} · {c.name}{c.monitorNotes?.[monitorId] ? " •" : ""}</option>)}
-        </select>
-      </div>
-      <textarea aria-label={tr("Mine noter")} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="[Eb]Lights go out and I [Bbm]can't be saved" className="min-h-40 flex-1 rounded border border-input bg-input p-3 font-mono text-lg" />
-      <div className="max-h-[30vh] overflow-auto rounded border border-border p-2"><ChordText src={draft} size="text-xl" /></div>
-      <div className="flex flex-wrap gap-2">
-        <Button onClick={save} disabled={!online} className="flex-1 bg-go text-go-foreground">{tr("Gem mine noter")}</Button>
-        <Button variant="secondary" onClick={() => setDraft(standard(editCue))}>{tr("Hent standard")}</Button>
-        <Button variant="secondary" onClick={() => setEditId(null)}>{tr("Annullér")}</Button>
-      </div>
-      {!online && <div className="text-destructive">{tr("Ingen forbindelse til pulten – kan ikke gemme.")}</div>}
-    </div>
-  );
-
   const full = () => document.documentElement.requestFullscreen?.().catch(() => {});
-
-  return (
-    <div className="relative flex h-screen flex-col overflow-hidden bg-background text-foreground">
-      <header className="flex items-baseline justify-between gap-4 border-b border-border px-6 py-3">
-        <div className="truncate text-3xl font-black text-standby">{cur?.song ?? "—"}</div>
-        <div className="flex min-w-0 items-baseline gap-3"><div className="truncate text-2xl font-bold" style={{ color: cur?.color }}>{cur?.name ?? ""}</div><button onClick={() => { setMonitorId(""); setMode(null); }} className="shrink-0 rounded bg-secondary px-3 py-1 text-sm font-bold">{profile?.name ?? tr("Fælles")} {tr("· Skift rolle")}</button><button onClick={() => { localStorage.removeItem(VIEW_KEY); setHist(readHist()); setTarget(""); setState(null); }} className="shrink-0 rounded bg-secondary px-3 py-1 text-sm font-bold">{tr("⇄ Skift show")}</button></div>
-      </header>
-      <main ref={mainRef} className="min-h-0 flex-1 overflow-auto px-6 py-4">
-        {!online && <div className="mb-2 text-destructive">{tr("○ Forbindelse tabt – viser sidst kendte show, prøver igen…")}</div>}
-        {stale && <div className="mb-2 animate-pulse text-standby">{tr("◐ Venter på signal fra pulten…")}</div>}
-        {state?.speaker && (() => { const r = state.speaker.remaining - (state.speaker.running && lastSeen ? (tick - lastSeen) / 1000 : 0); const ph = speakerPhase(r); return <div data-testid="monitor-speaker-clock" className={`mb-3 rounded-md py-4 text-center font-mono text-7xl font-black text-white ${{ green: "bg-emerald-600", yellow: "bg-amber-500", red: "bg-red-600", over: "bg-red-700 animate-pulse" }[ph]}`}>{speakerClock(r)}</div>; })()}
-        {cur?.click && state?.goId && state.running.includes(cur.id) && <ClickHud click={cur.click} goId={state.goId} goAgoMs={state.goAgoMs ?? 0} />}
-        {viewMode === "lyrics"
-          ? (body(stickyCue) ? <ChordText src={body(stickyCue)} transpose={transpose} size={SIZES[size] ?? "text-4xl"} /> : <div className="text-3xl text-muted-foreground">{tr("Ingen tekst på dette cue")}</div>)
-          : <div className="flex min-h-full flex-col justify-center gap-4"><div className="break-words text-6xl font-black leading-none" style={{ color: cur?.color }}>{cur?.name ?? "—"}</div><div className="text-4xl text-muted-foreground">{cur?.song}</div>{body(stickyCue) && <ChordText src={body(stickyCue)} transpose={transpose} size={SIZES[size] ?? "text-4xl"} />}</div>}
-      </main>
-      {next?.stikord && <div className="border-t-4 border-standby bg-standby/15 px-6 py-3 text-4xl font-black text-standby">⏱ GO: {next.stikord}</div>}
-      {next && <footer className="border-t border-border bg-card px-6 py-3 text-2xl"><span className="text-muted-foreground">{tr("Næste:")} </span><b>{next.song !== cur?.song ? `${next.song} · ` : ""}{next.name}</b></footer>}
-      <div className={`absolute bottom-16 right-3 flex max-w-[calc(100%-1.5rem)] flex-wrap justify-end gap-2 rounded bg-background p-2 transition-opacity duration-500 ${ui ? "opacity-100" : "pointer-events-none opacity-0"}`}>
-        {SIZES.map((_, i) => <Button variant="secondary" key={i} onClick={() => setSize(i)} className={size === i ? "bg-standby text-standby-foreground" : ""}>{"A" + "+".repeat(i)}</Button>)}
-        <Button variant="secondary" title={tr("Transponér ned")} onClick={() => setTranspose((t) => t - 1)}>♭</Button>
-        <Button variant="secondary" title={tr("Nulstil transponering")} onClick={() => setTranspose(0)} className={transpose ? "bg-standby text-standby-foreground" : ""}>{transpose > 0 ? `+${transpose}` : transpose}</Button>
-        <Button variant="secondary" title={tr("Transponér op")} onClick={() => setTranspose((t) => t + 1)}>♯</Button>
-        {profile && cur && <Button variant="secondary" onClick={() => openEdit(cur.id)}>{tr("✏️ Redigér mine noter")}</Button>}
-        <Button variant="secondary" title={tr("Rul teksten automatisk – tryk igen for hurtigere")} onClick={() => setScroll((v) => (v >= 4 ? 0 : v + 1))} className={scroll ? "bg-standby text-standby-foreground" : ""}>{scroll ? tr("⇣ Rul {0}x", scroll) : tr("⇣ Auto-rul")}</Button>
-        <Button variant="secondary" title={tr("Fuld skærm")} onClick={full}>⛶</Button>
-        <Button variant="secondary" onClick={() => { setMonitorId(""); setMode(null); }}>{tr("Skift")}</Button>
-      </div>
-    </div>
-  );
+  return <div className="relative h-dvh overflow-hidden bg-background text-foreground">
+    <MonitorScreen rows={flat} idx={idx} monitor={profile?.id} nextLabel={state?.monitorNextLabel ?? "Scene"} prefs={display} onManualScroll={() => { if (display.speed) changeDisplay({ speed: 0 }); }} />
+    {(!online || stale) && <div role="status" className="absolute left-3 top-2 rounded bg-background/90 px-2 text-xs text-destructive">{stale ? "Waiting for signal…" : "Connection lost – showing last known stage text; reconnecting…"}</div>}
+    <button type="button" aria-label="Monitor menu" onClick={() => setUi(true)} className="absolute bottom-2 right-2 rounded bg-background/50 px-2 py-1 text-sm text-muted-foreground">☰</button>
+    {ui && <section role="dialog" aria-label="Monitor display settings" className="absolute bottom-2 right-2 flex max-h-[90dvh] w-[min(24rem,calc(100%-1rem))] flex-col gap-3 overflow-auto rounded border border-border bg-card p-4 text-sm">
+      <div className="flex items-center justify-between"><b>{profile?.name ?? "Shared"} · Display</b><button aria-label="Close monitor menu" onClick={() => setUi(false)}>✕</button></div>
+      <label className="flex flex-col gap-1">Text size<input aria-label="Text size" type="range" min="16" max="120" value={display.size} onChange={e => changeDisplay({ size: +e.target.value })} /></label>
+      <label className="flex flex-col gap-1">Line spacing<input aria-label="Line spacing" type="range" min="1" max="2.5" step="0.05" value={display.line} onChange={e => changeDisplay({ line: +e.target.value })} /></label>
+      <div className="flex flex-wrap gap-3">{([['bg', 'Background color'], ['text', 'Text color'], ['chord', 'Chord color']] as const).map(([key, name]) => <label key={key} className="flex flex-col gap-1">{name}<input type="color" aria-label={name} value={display[key]} onChange={e => changeDisplay({ [key]: e.target.value })} /></label>)}</div>
+      <button className="rounded bg-secondary p-2" onClick={() => changeDisplay(DISPLAY_DEFAULT)}>Reset display</button>
+      <label className="flex items-center gap-2"><input type="checkbox" checked={display.speed > 0} onChange={e => changeDisplay({ speed: e.target.checked ? 20 : 0 })} />Autoscroll</label>
+      <label className="flex flex-col gap-1">Scroll speed (pixels/second)<input aria-label="Scroll speed" type="range" min="0" max="100" value={display.speed} onChange={e => changeDisplay({ speed: +e.target.value })} /></label>
+      <p className="text-xs text-muted-foreground">Manual scrolling pauses autoscroll. Each new cue returns to the top. Display settings stay on this device.</p>
+      <Button variant="secondary" onClick={full}>Full screen</Button>
+      <Button variant="secondary" onClick={() => { if (confirm("Change stage monitor role?")) { setMonitorId(""); setMode(null); setUi(false); } }}>Change role</Button>
+      <Button variant="secondary" onClick={() => { if (confirm("Disconnect and change show?")) { localStorage.removeItem(VIEW_KEY); setTarget(""); setState(null); setUi(false); } }}>Change show</Button>
+    </section>}
+  </div>;
 }

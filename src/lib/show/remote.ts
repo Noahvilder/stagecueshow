@@ -4,6 +4,7 @@ import type { TxLog } from "./failover";
 /** Snapshot the main computer sends to phones. */
 export interface RemoteState {
   showName: string;
+  monitorNextLabel?: string;
   monitors?: MonitorProfile[];
   midiPorts?: string[];
   standbyId: string | null;

@@ -19,6 +19,8 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
   const [qr, setQr] = useState("");
   const [enabled, setEnabled] = useState(true);
   const [monitor, setMonitor] = useState("");
+  const [connectionMode, setConnectionMode] = useState<"online" | "local">("online");
+  useEffect(() => { if (localStorage.getItem("stagecue.monitor.connection") === "local") setConnectionMode("local"); }, []);
   const [monitorQr, setMonitorQr] = useState("");
   const conns = useRef(new Set<DataConnection>());
   const roles = useRef(new Map<DataConnection, string>());
@@ -78,7 +80,7 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
         conn.on("data", async (d) => {
           const c = d as RemoteCmd;
           if (c.t === "viewerRole") { if (viewer) { roles.current.set(conn, c.monitor); recount(); } return; }
-          if (viewer && c.t !== "setMonitorNote") return;
+          if (viewer) return;
           if (!viewer && !(await authed)) return;
           if (c.t === "getAudio") {
             const b = await audioRef.current(c.id).catch(() => undefined);
@@ -138,7 +140,7 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
   useEffect(() => {
     let dead = false;
     setMonitorQr("");
-    if (code && monitor) QRCode.toDataURL(`${location.origin}/view?code=${code}&monitor=${encodeURIComponent(monitor)}`, { margin: 1, width: 220 }).then((url) => { if (!dead) setMonitorQr(url); }).catch(() => {});
+    if (code) QRCode.toDataURL(`${location.origin}/view?code=${code}&monitor=${encodeURIComponent(monitor)}`, { margin: 1, width: 220 }).then((url) => { if (!dead) setMonitorQr(url); }).catch(() => {});
     return () => { dead = true; };
   }, [code, monitor]);
 
@@ -159,16 +161,16 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
         <button onClick={newCode} className="rounded bg-secondary px-3 py-1 text-xs font-semibold">{tr("Ny kode")}</button>
         <button onClick={() => setEnabled((e) => !e)} className="rounded bg-secondary px-3 py-1 text-xs font-semibold">{enabled ? tr("Slå fra") : tr("Slå til")}</button>
       </div>
-      <a href={`/view?code=${code}`} target="_blank" rel="noreferrer" className="text-sm font-bold text-standby underline">{tr("🎤 Scenemonitor (lyrics): /view?code=")}{code}</a>
-      <select aria-label={tr("Personlig monitor")} value={monitor} onChange={(e) => setMonitor(e.target.value)} className="w-full rounded border border-input bg-input p-2"><option value="">{tr("Vælg scenemonitor…")}</option>{state.monitors?.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
-      {enabled && monitor && <><a className="text-sm font-bold text-standby underline" href={`/view?code=${code}&monitor=${encodeURIComponent(monitor)}`} target="_blank" rel="noreferrer">{tr("Åbn")} {state.monitors?.find((m) => m.id === monitor)?.name}</a>{monitorQr && <img src={monitorQr} width={200} height={200} alt={tr("QR-kode til personlig monitor")} />}<Button variant="secondary" onClick={() => navigator.clipboard.writeText(`${location.origin}/view?code=${code}&monitor=${encodeURIComponent(monitor)}`).catch(() => {})}>{tr("Kopiér monitorlink")}</Button></>}
-      <div className="text-xs text-muted-foreground">{tr("Koden ovenfor kræver internet på både computer og telefon.")}</div>
-      {local && <div className="w-full rounded border border-border p-2 text-sm">
-        <div className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Uden internet – samme Wi-Fi")}</div>
-        {localQr && <img src={localQr} alt={tr("QR-kode til lokal scenemonitor")} className="mx-auto rounded bg-foreground p-1" width={180} height={180} />}
-        <div className="font-mono font-bold text-standby">{localUrl}</div>
-        <div className={local.n ? "font-bold text-go" : "text-xs text-muted-foreground"}>{local.n ? (local.n > 1 ? tr("● {0} lokale monitors", local.n) : tr("● 1 lokal monitor")) : tr("Scan med en telefon på samme Wi-Fi som computeren.")}</div>
-      </div>}
+      <section className="flex w-full flex-col gap-3 border-t border-border pt-3">
+        <h3 className="font-bold">Stage monitor connection</h3>
+        <div role="group" aria-label="Stage monitor connection" className="flex gap-2">{([['online', 'Online · Internet'], ['local', 'Offline · Local Wi-Fi']] as const).map(([value, label]) => <button key={value} aria-pressed={connectionMode === value} className={`flex-1 rounded px-3 py-2 text-sm font-bold ${connectionMode === value ? 'bg-standby text-standby-foreground' : 'bg-secondary'}`} onClick={() => { setConnectionMode(value); localStorage.setItem('stagecue.monitor.connection', value); }}>{label}</button>)}</div>
+        <select aria-label="Stage monitor role" value={monitor} onChange={e => setMonitor(e.target.value)} className="rounded border border-input bg-input p-2"><option value="">Shared</option>{state.monitors?.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
+        {connectionMode === 'local' && !local ? <p role="status" className="text-sm text-muted-foreground">Local Wi-Fi hosting requires the Windows app. On another device, use the PC's network address, not localhost.</p> : (() => {
+          const href = connectionMode === 'local' ? localUrl : code ? `/view?code=${code}${monitor ? `&monitor=${encodeURIComponent(monitor)}` : ''}` : '';
+          const image = connectionMode === 'local' ? localQr : monitorQr;
+          return <><p role="status" className="text-sm">{connectionMode === 'local' ? `${local?.n ?? 0} monitors connected on local Wi-Fi` : `${Object.values(roleCount).reduce((n, value) => n + value, 0)} stage monitors connected online · ${status}`}</p>{href && <a href={href} target="_blank" rel="noreferrer" className="break-all text-sm font-bold text-standby underline">Open stage monitor</a>}{image && <img src={image} width={200} height={200} alt="Stage monitor QR code" className="mx-auto" />}<Button variant="secondary" disabled={!href || (connectionMode === 'online' && !enabled)} onClick={() => navigator.clipboard.writeText(connectionMode === 'local' ? href : new URL(href, location.origin).href).catch(() => {})}>Copy monitor link</Button><p className="text-xs text-muted-foreground">{connectionMode === 'local' ? 'PC and monitors must use the same network. No internet required. Existing internet and backup connections are not disconnected.' : 'Internet is required on both PC and monitor. Changing this selection changes the link you share; existing connections stay connected.'}</p></>;
+        })()}
+      </section>
     </div>
   );
   return renderPanel ? renderPanel(panel) : panel;

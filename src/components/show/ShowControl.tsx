@@ -19,6 +19,8 @@ import { ioName } from "@/lib/show/types";
 import { showHardware, addPatchSlot, isSlot, numberExisting, resolveOut, slotLabel, slotNum, slotRef, slots, type PatchKind, type PatchSlot } from "@/lib/show/patch";
 import { RemoteHost } from "./RemoteHost";
 import { FindReplace } from "./FindReplace";
+import { LfoEditor } from "./LfoEditor";
+import { MonitorEditor } from "./MonitorEditor";
 import { MonitorNotes } from "./MonitorNotes";
 import { MonitorProfiles } from "./MonitorProfiles";
 import type { RemoteCmd, RemoteState } from "@/lib/show/remote";
@@ -107,6 +109,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [midiPorts, setMidiPorts] = useState<string[]>([]);
   const [outputs, setOutputs] = useState<Output[]>([{ id: "", label: tr("Standard udgang") }]);
   const [settings, setSettings] = useState(false);
+  const [monitorManager, setMonitorManager] = useState(false);
   const [clock, setClock] = useState("");
   const [lastGo, setLastGo] = useState<number | null>(null);
   const [liveId, setLiveId] = useState<string | null>(null);
@@ -781,6 +784,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const remoteState = useMemo<RemoteState>(() => ({
     speaker: speakerRun ? { remaining: speakerRun.limit - speakerRun.used - (speakerRun.startedAt !== null ? (Date.now() - speakerRun.startedAt) / 1000 : 0), running: speakerRun.startedAt !== null } : null,
     showName: show.name,
+    monitorNextLabel: show.monitorNextLabel ?? "Scene",
     currentId: liveId,
     goId: lastGo,
     goAgoMs: lastGo ? performance.now() - lastGo : 0,
@@ -805,10 +809,10 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     else if (c.t === "mute") toggleMute(c.on);
     else if (c.t === "testMidi") engine().sendMidi(c.msg);
     else if (c.t === "setMonitorNote") {
-      if (!show.monitors?.some((m) => m.id === c.monitor) || typeof c.text !== "string") return;
+      if (locked || !show.monitors?.some((m) => m.id === c.monitor) || typeof c.text !== "string") return;
       const text = c.text.slice(0, 20000);
       const upd = (x: Cue): Cue => {
-        const y = x.id === c.cueId ? { ...x, monitorNotes: { ...(x.monitorNotes ?? {}), [c.monitor]: text } } : x;
+        const y = x.id === c.cueId && x.type === "memo" ? { ...x, monitorNotes: { ...(x.monitorNotes ?? {}), [c.monitor]: text } } : x;
         return y.type === "group" ? { ...y, children: y.children.map(upd) } : y;
       };
       setShow({ ...show, songs: show.songs.map((s) => ({ ...s, cues: s.cues.map(upd) })) });
@@ -852,6 +856,11 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: tr("📋 Importér setliste…"), onClick: () => setImportOpen(true), disabled: locked },
           { label: tr("⌨️ Genveje…"), keys: "?", onClick: () => setKeysOpen(true) },
           { label: tr("👋 Velkomst-guide"), onClick: () => setTour(true) },
+        ] },
+        { label: "Monitor Manager", items: [
+          { label: "Manage monitor roles…", disabled: locked, onClick: () => setMonitorManager(true) },
+          { label: "Monitor overview", onClick: () => { setWin("monitors", { open: true, min: false }); focusWin("monitors"); } },
+          { label: "Connections · Online / Offline…", disabled: guest, onClick: () => { setWin("remote", { open: true, min: false }); focusWin("remote"); } },
         ] },
         { label: tr("Visning"), items: [
           { label: tr("Nulstil layout"), onClick: () => setWins(defaultWins()), disabled: locked },
@@ -976,6 +985,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         </div>
       )}
       <HelpTips />
+      {monitorManager && <Modal title="Monitor Manager" onClose={() => setMonitorManager(false)}><MonitorProfiles show={show} onChange={setShow} /></Modal>}
       {tour && <WelcomeGuide onClose={closeTour} />}
       {backup && <HotStandby showId={showId} showName={show.name} cloud={!guest && !isOffline()} onState={onMaster} onAudible={setBackupAudible} onTakeOver={(auto) => { setBackup(false); if (auto) setError(tr("Master-pulten svarer ikke – denne PC har overtaget showet")); }} />}
       <div data-testid="console-notifications" className="pointer-events-none fixed bottom-4 right-4 z-[100004] flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-sm flex-col gap-3 overflow-y-auto">
@@ -1266,7 +1276,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           setShow((s) => saveGuidedCue(withGuidePatches(s), cue, guide.editing, selectedId, sceneId));
           setSelectedId(cue.id); setSelectedSongId(sceneId); if (!guide.editing) { setStandbyId(cue.id); trackFeature(`cue.${cue.type}`); }
         }}
-        renderNotes={(cue, change) => <MonitorNotes cue={cue} monitors={show.monitors ?? []} onChange={change} />}
+        renderNotes={(cue, change) => cue.type === "memo" ? <MonitorEditor cue={cue} show={show} onChange={change} /> : <MonitorNotes cue={cue} onChange={change} />}
         renderSettings={(cue, change, onFile) => <Inspector onOpenVisual={openScreen} onAddPatch={addGuidePatch} cue={cue} show={withGuidePatches(show)} flat={flat} midiPorts={midiPorts} outputs={outputs} guidedSection="type" onChange={change} onFile={onFile}
           onDelete={() => {}} onStandby={() => {}} onFire={() => engine().execute(cue)} onTestMidi={(m) => engine().sendMidi(m)} needPro={needPro}
           loadAudio={(fid, out) => engine().decoded(fid, out)} channelCount={(out) => engine().channelCount(out)}
@@ -1517,9 +1527,9 @@ function Inspector(props: {
   const { cue, show, flat, midiPorts, outputs, onChange } = props;
   const set = (p: Record<string, unknown>) => onChange(p as Partial<Cue>);
   const tr = useTrApp();
-  const typeTab: Record<string, string> = { video: tr("Video"), image: tr("Billede"), audio: tr("🔊 Lyd"), midi: "🎹 MIDI", osc: "🌐 OSC", fade: tr("📉 Fade"), stop: tr("⏹ Stop"), pause: tr("⏸ Pause"), wait: tr("⏱ Vent"), memo: tr("📝 Tekst"), dmx: tr("💡 Lys"), group: tr("🗂 Gruppe") };
+  const typeTab: Record<string, string> = { video: tr("Video"), image: tr("Billede"), audio: tr("🔊 Lyd"), midi: "🎹 MIDI", osc: "🌐 OSC", fade: tr("📉 Fade"), stop: tr("⏹ Stop"), pause: tr("⏸ Pause"), wait: tr("⏱ Vent"), memo: "📱 Monitor", dmx: tr("💡 Lys"), group: tr("🗂 Gruppe") };
   const [tab, setTab] = useState<"type" | "general" | "notes">("type");
-  const tabs: [typeof tab, string][] = [["type", typeTab[cue.type] ?? "Cue"], ["general", tr("⚙️ Generelt")], ["notes", tr("📋 Noter & monitor")]];
+  const tabs: [typeof tab, string][] = [["type", typeTab[cue.type] ?? "Cue"], ["general", tr("⚙️ Generelt")], ["notes", "Operator notes"]];
   return (
     <div className="cue-inspector flex flex-col gap-3">
       {!props.guidedSection && <>
@@ -1678,6 +1688,7 @@ function Inspector(props: {
                 <div className="mt-1 grid grid-cols-4 gap-1 text-[10px] text-muted-foreground">
                   {k.channel && <span>{tr("Kanal")}</span>}{k.d1 && <span className={k.d1.max > 127 ? "col-span-2" : ""}>{k.d1.label}{k.d1.note ? ` (${noteName(m.data1)})` : ""}</span>}{k.d2 && <span>{k.d2.label}</span>}
                 </div>
+                <LfoEditor message={m} onChange={upd} />
                 </>); })()}
                             </div>
             );
@@ -1709,13 +1720,7 @@ function Inspector(props: {
       {(cue.type === "video" || cue.type === "image") && <VisualCueEditor cue={cue} onChange={(patch) => onChange(patch as Partial<Cue>)} onFile={props.onFile} onOpen={props.onOpenVisual} outputs={outputs} />}
       {cue.type === "dmx" && <DmxCueEditor cue={cue} show={show} set={(p) => set(p)} onFire={props.onFire} />}
       {cue.type === "memo" && (
-        <Field label={tr("Tekst (vises stort i standby)")}>
-          <textarea rows={6} className={`${inputCls} font-mono`} value={cue.text} onChange={(e) => set({ text: e.target.value })} />
-          <div className="mt-1 flex flex-wrap gap-1">
-            <span className="text-xs text-muted-foreground">{tr("Indsæt tab:")}</span>
-            {Object.entries(TAB_TUNINGS).map(([k, strs]) => <button key={k} type="button" onClick={() => set({ text: (cue.text ? cue.text + "\n\n" : "") + tabTemplate(strs) })} className="rounded bg-secondary px-2 py-0.5 text-xs font-semibold hover:bg-accent">{k}</button>)}
-          </div>
-        </Field>
+        <MonitorEditor cue={cue} show={show} onChange={onChange} />
       )}
       {cue.type === "group" && <GroupEditor {...props} cue={cue} />}
       </>}
@@ -1909,6 +1914,7 @@ function MidiPref({ msgs, onChange }: { msgs: MidiMsg[]; onChange: (m: MidiMsg[]
         {info.channel && <Field label={tr("Kanal")}><Num value={m.channel} onChange={(n) => set(i, { channel: Math.max(1, Math.min(16, n)) })} /></Field>}
         {info.d1 && <Field label={`${tr(info.d1.label)}${info.d1.note ? ` (${noteName(m.data1)})` : ""}`}><Num value={m.data1} onChange={(n) => set(i, { data1: Math.max(0, Math.min(info.d1!.max, n)) })} /></Field>}
         {info.d2 && <Field label={tr(info.d2.label)}><Num value={m.data2} onChange={(n) => set(i, { data2: Math.max(0, Math.min(info.d2!.max, n)) })} /></Field>}
+        <LfoEditor message={m} onChange={p => set(i, p)} />
         {msgs.length > 1 && <Btn onClick={() => onChange(msgs.filter((_, j) => j !== i))}>✕</Btn>}
       </div>); })}
     <Btn onClick={() => onChange([...msgs, newMidiMsg()])}>+ {tr("Tilføj besked")}</Btn>
@@ -2182,7 +2188,7 @@ function PedalPanel(props: {
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const tr = useTrApp();
   return (
-    <div className="fixed inset-0 z-[100000] flex backdrop-blur-sm items-center justify-center bg-background/70 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[100000] flex backdrop-blur-sm items-center justify-center bg-background/70 p-4" >
       <div className="w-full max-w-lg rounded-xl border border-border bg-card p-5 shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center justify-between"><h2 className="text-lg font-bold">{title}</h2><button onClick={onClose} aria-label={tr("Luk")}>✕</button></div>
         {children}

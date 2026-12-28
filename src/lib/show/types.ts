@@ -151,6 +151,8 @@ export interface Show {
   /** Soundboard (cart) pads for jingles and effects. */
   cart?: CartPad[];
   monitors?: MonitorProfile[];
+  /** Shared label in the stage monitor footer, e.g. Scene, Song or Act. */
+  monitorNextLabel?: string;
   /** DMX (Art-Net/sACN) output and channel names. */
   /** `fixtures` are the lamps patched in this show and `profiles` its own lamp types; both only name and group channels, cues still store plain levels. */
   dmx?: DmxSettings & { names?: Record<number, string>; profiles?: FixtureProfile[]; fixtures?: Fixture[] };

@@ -4,6 +4,8 @@ import { useTrApp, loc } from "@/lib/show/appI18n";
 import { loadShow, saveShow } from "@/lib/show/localShows";
 import { DEFAULT_TYPE_COLORS, TYPE_LABEL, cueColor, emptyShow, ensureNumbers, newCue, newMidiMsg, parseShow, uid, MIDI_KINDS, midiKindInfo, noteName } from "@/lib/show/logic";
 import type { Cue, CueType, Follow, MidiMsg, Show } from "@/lib/show/types";
+import { LfoEditor } from "./LfoEditor";
+import { MonitorEditor } from "./MonitorEditor";
 import { MonitorNotes } from "./MonitorNotes";
 
 const TYPES: CueType[] = ["audio", "midi", "fade", "stop", "pause", "wait", "memo", "group"];
@@ -105,7 +107,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
         <input id="mb-stikord" value={c.stikord ?? ""} onChange={(e) => updCue(c.id, { stikord: e.target.value })} className={inp} />
         <label className={lbl} htmlFor="mb-notes">{tr("Noter")}</label>
         <textarea id="mb-notes" value={c.notes ?? ""} onChange={(e) => updCue(c.id, { notes: e.target.value })} rows={2} className="w-full rounded-lg border border-border bg-input p-3 text-base outline-hidden" />
-        <MonitorNotes cue={c} monitors={show.monitors ?? []} onChange={(p) => updCue(c.id, p)} />
+        {c.type === "memo" ? <MonitorEditor cue={c} show={show} onChange={p => updCue(c.id, p)} /> : <MonitorNotes cue={c} onChange={p => updCue(c.id, p)} />}
         {c.type === "memo" && (<>
           <label className="text-xs font-bold text-muted-foreground">{tr("Memo-tekst")}</label>
           <textarea value={c.text} onChange={(e) => updCue(c.id, { text: e.target.value } as Partial<Cue>)} rows={3} className="w-full rounded-lg bg-input p-3 text-base outline-none" />
@@ -151,6 +153,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
                     {k.d2 && <div><label className="text-xs text-muted-foreground">{k.d2.label}</label>
                       <NumericInput type="number" inputMode="numeric" min={0} max={k.d2.max} value={m.data2} onChange={(e) => upd({ data2: num(e.target.value, k.d2!.max) })} className={inp} /></div>}
                   </div>
+                  <LfoEditor message={m} onChange={upd} />
                   {!k.channel && <div className="text-xs text-muted-foreground">{tr("Systembesked – ingen kanal eller værdier.")}</div>}
                 </div>
               );

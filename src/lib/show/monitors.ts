@@ -29,27 +29,26 @@ export function removeMonitor(show: Show, id: string): Show {
 /** Monitor-visible fields for a cue. Groups show only children that have started by `elapsed`
  * seconds after group-GO (default 0 = not started yet); the latest started memo/note wins. */
 export function monitorFields(c: Cue, elapsed = 0): { text: string; notes: string; monitorNotes: Record<string, string>; monitorView: ViewMap } {
-  if (c.type !== "group") return { text: c.type === "memo" ? c.text : "", notes: c.notes ?? "", monitorNotes: c.monitorNotes ?? {}, monitorView: c.monitorView ?? {} };
+  if (c.type !== "group") return { text: c.type === "memo" ? c.text : "", notes: "", monitorNotes: c.type === "memo" ? c.monitorNotes ?? {} : {}, monitorView: c.type === "memo" ? c.monitorView ?? {} : {} };
   const kids = c.children.filter((k) => (k.preWait ?? 0) <= elapsed).map((k) => monitorFields(k, elapsed - (k.preWait ?? 0)));
   let text = ""; let notes = "";
-  const monitorNotes: Record<string, string> = { ...(c.monitorNotes ?? {}) };
-  const monitorView: ViewMap = { ...(c.monitorView ?? {}) };
+  const monitorNotes: Record<string, string> = {};
+  const monitorView: ViewMap = {};
   for (const k of kids) {
     Object.assign(monitorView, k.monitorView);
     if (k.text.trim()) text = k.text;
     if (k.notes.trim()) notes = k.notes;
     for (const [id, t] of Object.entries(k.monitorNotes)) if (t.trim()) monitorNotes[id] = t;
   }
-  return { text, notes: [c.notes ?? "", notes].filter((x) => x.trim()).join("\n\n"), monitorNotes, monitorView };
+  return { text, notes, monitorNotes, monitorView };
 }
 
 type ViewMap = Record<string, MonitorViewSet>;
 export interface MonitorView { text: boolean; go: boolean; next: boolean; header: boolean; blank: boolean }
-export const DEFAULT_VIEW: MonitorView = { text: true, go: true, next: true, header: true, blank: false };
+export const DEFAULT_VIEW: MonitorView = { text: true, go: false, next: false, header: true, blank: false };
 export const VIEW_PARTS: { key: keyof MonitorView; label: string }[] = [
   { key: "text", label: "Text & chords" },
-  { key: "go", label: "Next GO / cue word" },
-  { key: "next", label: "Next scene / cue" },
+  { key: "next", label: "Next scene (show label)" },
   { key: "header", label: "Current scene bar" },
   { key: "blank", label: "Blank screen" },
 ];
@@ -58,7 +57,7 @@ export function monitorViewAt(flat: { monitorView?: ViewMap }[], idx: number, id
   for (let i = Math.min(idx, flat.length - 1); i >= 0; i--) {
     const m = flat[i]?.monitorView;
     const v = (id ? m?.[id] : undefined) ?? m?.[""];
-    if (v) return { ...DEFAULT_VIEW, ...v };
+    if (v) return { ...DEFAULT_VIEW, ...v, go: false };
   }
   return DEFAULT_VIEW;
 }
@@ -106,4 +105,13 @@ export function readWallPrefs(raw: string | null): WallPrefs {
   let j: Partial<WallPrefs> = {};
   try { j = JSON.parse(raw || "{}") as Partial<WallPrefs>; } catch { /* keep defaults */ }
   return { follow: j?.follow === "live" ? "live" : "selected", size: j?.size === "l" ? "l" : "s" };
+}
+
+export type MonitorRow = { id: string; name: string; song: string; text?: string; notes?: string; monitorNotes?: Record<string, string>; monitorView?: ViewMap };
+/** Same frame selection for console, internet and local monitor. Never exposes the operator's GO phrase. */
+export function monitorFrame(rows: MonitorRow[], idx: number, id?: string) {
+  const current = rows[idx];
+  const source = rows[stickyIndex(rows, idx, id)];
+  const next = rows.slice(Math.max(0, idx + 1)).find((r) => r.song !== current?.song);
+  return { current, body: monitorBody(source, id), view: monitorViewAt(rows, idx, id), next };
 }

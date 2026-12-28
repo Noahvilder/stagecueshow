@@ -223,6 +223,7 @@ export class Engine {
   private startLfo(cueId: string, name: string, m: MidiMsg) {
     const key = `${cueId}:${m.id}`;
     this.stopLfo(key);
+    if (this.shadow) return;
     const to = this.midiOut(m);
     if (!to) return;
     const l = lfoOf(m);
@@ -233,7 +234,13 @@ export class Engine {
       const done = l.duration > 0 && t >= l.duration;
       const v = lfoValue(l, done ? l.duration : t);
       // Only changed values go out, so a slow sweep never floods the MIDI line.
-      if (v !== last) { last = v; const b = midiBytes({ ...m, kind: "cc", data2: v }); to.out.send(b); this.onMidiLog("out", to.port, b); }
+      if (v !== last) {
+        try {
+          if (to.out.state === "disconnected") throw new Error(`MIDI port disconnected: ${to.port}`);
+          const b = midiBytes({ ...m, kind: "cc", data2: v });
+          to.out.send(b); last = v; this.onMidiLog("out", to.port, b);
+        } catch (e) { this.stopLfo(key); this.onError(`${name}: ${(e as Error).message}`); return; }
+      }
       if (done) this.stopLfo(key);
     };
     this.lfos.set(key, { cueId, name, start, dur: l.duration, timer: setInterval(tick, 1000 / LFO_HZ) });

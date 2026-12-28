@@ -90,3 +90,10 @@
 - [x] Pult: talfelter kan tømmes under indtastning, menulinjer uden dobbelte streger, én visning med frie vinduer og trinvis cue-guide. Opret/rediger med guide, tomt talfelt, nyt tal og Windows-menuen afprøvet i browserdemoen; Windows-appen kræver ny udgivelse.
 
 - [x] Hjemmesiden er cookie-fri: Meta-pixel, Google-måling og cookie-banner er fjernet; privatlivspolitikken er opdateret.
+
+## Concert: LFO and monitors
+- [ ] Finish CC LFO controls, stopping and regression tests.
+- [ ] Finish Monitor cue role editor, visibility choices and shared screen rendering.
+- [ ] Finish Monitor Manager, internet/local links and local viewer parity.
+- [ ] Check browser flows and automated tests.
+- [ ] Verify real Windows MIDI and local Wi-Fi on owner's equipment (requires Windows release and equipment).
