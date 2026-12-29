@@ -10,7 +10,7 @@ export function MonitorEditor({ cue, show, onChange, readOnly = false }: { cue: 
   const id = roles.some(r => r.id === role) ? role : '';
   const previous = monitorBefore(show, cue.id, id || undefined);
   const value = id ? cue.monitorNotes?.[id] ?? '' : cue.text;
-  const view = { ...previous.view, ...cue.monitorView?.[id] };
+  const view = { ...previous.view, ...(cue.monitorView?.[id] ?? cue.monitorView?.['']) };
   const write = (text: string) => onChange(id ? { monitorNotes: { ...cue.monitorNotes, [id]: text } } : { text });
   const cls = 'rounded border border-input bg-input p-2';
   return <section className="flex min-w-0 flex-col gap-3">

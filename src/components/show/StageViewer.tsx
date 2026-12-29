@@ -1,20 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTrApp } from "@/lib/show/appI18n";
 import type { Peer as PeerT } from "peerjs";
-import { speakerClock, speakerPhase } from "@/lib/show/workspace";
 import { PEER_PREFIX, isValidCode, normCode, type HostMsg, type RemoteCmd, type RemoteState } from "@/lib/show/remote";
-import { parseChordPro } from "@/lib/show/chordpro";
 import { monitorIndex } from "@/lib/show/monitors";
-import { isTabLine, transposeSource } from "@/lib/show/tabs";
 
 import { MonitorScreen, DISPLAY_DEFAULT, readDisplay, type DisplayPrefs } from "./MonitorScreen";
 import { readHist, rememberShow, forgetShow, type Hist } from "@/lib/show/showHistory";
 import { Button } from "@/components/ui/button";
 import { trackFeature } from "@/lib/track";
 
-type Mode = "lyrics" | "hud";
+type Mode = "lyrics";
 const VIEW_KEY = "stagecue.viewer";
-const SIZES = ["text-2xl", "text-4xl", "text-6xl", "text-8xl"];
 
 export { ChordText } from "./ChordText";
 
@@ -23,7 +19,6 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
   const [code, setCode] = useState(initialCode ?? "");
   const [target, setTarget] = useState(initialCode && isValidCode(initialCode) ? initialCode : "");
   const [mode, setMode] = useState<Mode | null>(null);
-  const [size, setSize] = useState(1);
   const [state, setState] = useState<RemoteState | null>(null);
   const [online, setOnline] = useState(false);
   const [lastSeen, setLastSeen] = useState(0);
@@ -35,13 +30,8 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
   useEffect(() => { setDisplay(readDisplay(localStorage.getItem("stagecue.monitor.display"))); }, []);
   const changeDisplay = (patch: Partial<DisplayPrefs>) => setDisplay(p => { const next = readDisplay(JSON.stringify({ ...p, ...patch })); localStorage.setItem("stagecue.monitor.display", JSON.stringify(next)); return next; });
   const [monitorId, setMonitorId] = useState(initialMonitor ?? "");
-  const [editId, setEditId] = useState<string | null>(null);
-  const [draft, setDraft] = useState("");
-  const [scroll, setScroll] = useState(0);
-  const [transpose, setTranspose] = useState(0);
   const [hist, setHist] = useState<Hist[]>([]);
   useEffect(() => setHist(readHist()), []);
-  const mainRef = useRef<HTMLElement | null>(null);
   const monitorRef = useRef(monitorId);
   monitorRef.current = monitorId;
   const connRef = useRef<{ open: boolean; send: (d: RemoteCmd) => void } | null>(null);

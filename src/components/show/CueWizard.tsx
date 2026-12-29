@@ -66,7 +66,7 @@ export function CueWizard(props: {
             <option value="manual">{tr("Manuel – venter på GO")}</option><option value="withStart">{tr("Automatisk, når dette cue starter")}</option><option value="afterEnd">{tr("Automatisk, når dette cue slutter")}</option>
           </select></label>
           {cue.follow !== "manual" && <label className="setting-field block space-y-1 text-sm font-semibold">{tr("Ventetid før næste cue (sekunder)")}<NumericInput aria-label={tr("Ventetid før næste cue")} type="number" min={0} step={0.1} className={INPUT} value={cue.postWait} onChange={(e) => change({ postWait: Math.max(0, Number(e.target.value)) })} /></label>}
-          <details className="border-t border-border pt-3"><summary className="cursor-pointer text-sm font-semibold">{tr("Noter & monitor")}</summary><div className="pt-3">{props.renderNotes(cue, change)}</div></details>
+          <details className="border-t border-border pt-3"><summary className="cursor-pointer text-sm font-semibold">{cue.type === "memo" ? "Stage monitors" : "Operator notes"}</summary><div className="pt-3">{props.renderNotes(cue, change)}</div></details>
         </div>}
         {step === 4 && cue && <dl className="divide-y divide-border text-sm">{[
           [tr("Akt/Scene"), props.show.songs.find((s) => s.id === sceneId)?.name.replace(/^Sang (\d+)$/, "Akt/Scene $1") ?? ""],

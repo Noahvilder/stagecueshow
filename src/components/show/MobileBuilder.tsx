@@ -105,13 +105,8 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
         <input id="mb-name" value={c.name} onChange={(e) => updCue(c.id, { name: e.target.value })} className={inp} />
         <label className={lbl} htmlFor="mb-stikord">{tr("Stikord (hvornår trykkes GO)")}</label>
         <input id="mb-stikord" value={c.stikord ?? ""} onChange={(e) => updCue(c.id, { stikord: e.target.value })} className={inp} />
-        <label className={lbl} htmlFor="mb-notes">{tr("Noter")}</label>
-        <textarea id="mb-notes" value={c.notes ?? ""} onChange={(e) => updCue(c.id, { notes: e.target.value })} rows={2} className="w-full rounded-lg border border-border bg-input p-3 text-base outline-hidden" />
-        {c.type === "memo" ? <MonitorEditor cue={c} show={show} onChange={p => updCue(c.id, p)} /> : <MonitorNotes cue={c} onChange={p => updCue(c.id, p)} />}
-        {c.type === "memo" && (<>
-          <label className="text-xs font-bold text-muted-foreground">{tr("Memo-tekst")}</label>
-          <textarea value={c.text} onChange={(e) => updCue(c.id, { text: e.target.value } as Partial<Cue>)} rows={3} className="w-full rounded-lg bg-input p-3 text-base outline-none" />
-        </>)}
+        <MonitorNotes cue={c} onChange={p => updCue(c.id, p)} />
+        {c.type === "memo" && <MonitorEditor cue={c} show={show} onChange={p => updCue(c.id, p)} />}
         {(c.type === "wait" || c.type === "fade" || c.type === "stop") && (<>
           <label className="text-xs font-bold text-muted-foreground">{tr("Varighed (s)")}</label>
           <NumericInput type="number" inputMode="decimal" step="0.1" value={c.duration} onChange={(e) => updCue(c.id, { duration: Math.max(0, Number(e.target.value) || 0) } as Partial<Cue>)} className={inp} />
@@ -186,7 +181,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
                       <button disabled={!connected} onClick={() => testMidi(m)} className="text-go disabled:opacity-30">{tr("▶ Test")}</button>
                     </div>
                   ))}
-                  {k.type === "memo" && <textarea value={k.text} onChange={(e) => updK({ text: e.target.value } as Partial<Cue>)} rows={2} className="w-full rounded-lg bg-input p-2 text-base outline-none" />}
+                  {k.type === "memo" && <MonitorEditor cue={k} show={show} onChange={updK} />}
                 </div>
               );
             })}

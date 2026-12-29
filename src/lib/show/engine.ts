@@ -233,10 +233,13 @@ export class Engine {
       const t = (performance.now() - start) / 1000;
       const done = l.duration > 0 && t >= l.duration;
       const v = lfoValue(l, done ? l.duration : t);
+      // Check the connection even while the CC value is held constant.
+      if (to.out.state === "disconnected") {
+        this.stopLfo(key); this.onError(`${name}: MIDI port disconnected: ${to.port}`); return;
+      }
       // Only changed values go out, so a slow sweep never floods the MIDI line.
       if (v !== last) {
         try {
-          if (to.out.state === "disconnected") throw new Error(`MIDI port disconnected: ${to.port}`);
           const b = midiBytes({ ...m, kind: "cc", data2: v });
           to.out.send(b); last = v; this.onMidiLog("out", to.port, b);
         } catch (e) { this.stopLfo(key); this.onError(`${name}: ${(e as Error).message}`); return; }
