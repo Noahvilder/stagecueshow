@@ -3,8 +3,8 @@ import type { ProjectionSettings } from "./projection";
 export type Follow = "manual" | "withStart" | "afterEnd";
 export type MidiKind = "noteon" | "noteoff" | "cc" | "pc" | "polyat" | "chanat" | "pitchbend" | "start" | "stop" | "continue" | "clock" | "lfo";
 export type LfoShape = "sine" | "triangle" | "sawUp" | "sawDown" | "square" | "random";
-/** A CC that keeps moving between `min` and `max`: `period` is seconds per cycle, `duration` seconds to run (0 = until stopped). */
-export interface MidiLfo { shape: LfoShape; min: number; max: number; period: number; duration: number }
+/** A CC that keeps moving between `min` and `max`: `period` is seconds per cycle, `duration` seconds to run (0 = until stopped), optional `endValue` (0–127) sent when it ends or stops. */
+export interface MidiLfo { shape: LfoShape; min: number; max: number; period: number; duration: number; endValue?: number }
 
 export interface MidiMsg {
   id: string;

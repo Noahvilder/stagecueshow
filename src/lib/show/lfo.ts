@@ -15,7 +15,15 @@ export const defaultLfo = (): MidiLfo => ({ shape: "sine", min: 0, max: 127, per
 /** The message's LFO with every value inside what MIDI and the timer can do. */
 export function lfoOf(m: Pick<MidiMsg, "lfo">): MidiLfo {
   const l = { ...defaultLfo(), ...m.lfo };
-  return { shape: LFO_SHAPES.some((s) => s.shape === l.shape) ? l.shape : "sine", min: Math.round(clamp(l.min, 0, 127)), max: Math.round(clamp(l.max, 0, 127)), period: clamp(l.period, 0.05, 3600), duration: clamp(l.duration, 0, 86400) };
+  const out: MidiLfo = {
+    shape: LFO_SHAPES.some((s) => s.shape === l.shape) ? l.shape : "sine",
+    min: Math.round(clamp(l.min, 0, 127)),
+    max: Math.round(clamp(l.max, 0, 127)),
+    period: clamp(l.period, 0.05, 3600),
+    duration: clamp(l.duration, 0, 86400),
+  };
+  if (typeof l.endValue === "number" && Number.isFinite(l.endValue)) out.endValue = Math.round(clamp(l.endValue, 0, 127));
+  return out;
 }
 /** Same "random" step for the same cycle on every PC, so a backup console would send what the master sends. */
 const hold = (n: number) => { const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };

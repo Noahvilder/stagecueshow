@@ -92,7 +92,7 @@ export class Engine {
   private pending = new Map<string, { cueId: string; name: string; type: string; start: number; dur: number }>();
   private waits = new Map<string, { name: string; start: number; dur: number }>();
   /** Running CC LFOs, keyed by cue and message. */
-  private lfos = new Map<string, { cueId: string; name: string; start: number; dur: number; timer: ReturnType<typeof setInterval> }>();
+  private lfos = new Map<string, { cueId: string; name: string; start: number; dur: number; timer: ReturnType<typeof setInterval>; finish?: () => void }>();
   /** Running playlists: group id → run token (a new GO or a stop invalidates the old run). */
   private groups = new Map<string, number>();
   private groupSeq = 0;
@@ -229,14 +229,22 @@ export class Engine {
     const l = lfoOf(m);
     const start = performance.now();
     let last = -1;
+    const finish = () => {
+      if (l.endValue === undefined || this.shadow || to.out.state === "disconnected") return;
+      try {
+        const b = midiBytes({ ...m, kind: "cc", data2: l.endValue });
+        to.out.send(b); last = l.endValue; this.onMidiLog("out", to.port, b);
+      } catch { /* port closed while stopping */ }
+    };
     const tick = () => {
       const t = (performance.now() - start) / 1000;
       const done = l.duration > 0 && t >= l.duration;
-      const v = lfoValue(l, done ? l.duration : t);
       // Check the connection even while the CC value is held constant.
       if (to.out.state === "disconnected") {
         this.stopLfo(key); this.onError(`${name}: MIDI port disconnected: ${to.port}`); return;
       }
+      if (done && l.endValue !== undefined) { this.stopLfo(key, true); return; }
+      const v = lfoValue(l, done ? l.duration : t);
       // Only changed values go out, so a slow sweep never floods the MIDI line.
       if (v !== last) {
         try {
@@ -246,18 +254,19 @@ export class Engine {
       }
       if (done) this.stopLfo(key);
     };
-    this.lfos.set(key, { cueId, name, start, dur: l.duration, timer: setInterval(tick, 1000 / LFO_HZ) });
+    this.lfos.set(key, { cueId, name, start, dur: l.duration, timer: setInterval(tick, 1000 / LFO_HZ), finish });
     tick();
   }
-  private stopLfo(key: string) {
+  private stopLfo(key: string, sendEnd = false) {
     const l = this.lfos.get(key);
     if (!l) return;
     clearInterval(l.timer);
     this.lfos.delete(key);
+    if (sendEnd) l.finish?.();
   }
-  /** Stop the LFOs of these cues ("all" = every one); the last value sent stays on the receiver. */
+  /** Stop the LFOs of these cues ("all" = every one), sending each LFO's optional end value. */
   private stopLfos(ids: string[] | "all") {
-    this.lfos.forEach((l, key) => { if (ids === "all" || ids.includes(l.cueId)) this.stopLfo(key); });
+    this.lfos.forEach((l, key) => { if (ids === "all" || ids.includes(l.cueId)) this.stopLfo(key, true); });
   }
 
   private async ctx(rawId: string): Promise<AudioContext> {
