@@ -124,7 +124,7 @@ export function MobileBuilder({ showId, connected, push, ports, testMidi, transp
                   <div className="flex items-center justify-between text-xs font-bold text-muted-foreground">
                     {tr("Besked")} {mi + 1}
                     <span className="flex gap-3">
-                      <button disabled={!connected} onClick={() => testMidi(m)} className="text-go disabled:opacity-30">{tr("▶ Send test")}</button>
+                      <button disabled={!connected} onClick={() => testMidi(m)} className="text-go disabled:opacity-30">{m.kind === "lfo" ? "▶ Start LFO" : tr("▶ Send test")}</button>
                       <button onClick={() => setMsgs(c.messages.filter((x) => x.id !== m.id))} className="text-destructive">{tr("Fjern")}</button>
                     </span>
                   </div>

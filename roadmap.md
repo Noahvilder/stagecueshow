@@ -92,8 +92,8 @@
 - [x] Hjemmesiden er cookie-fri: Meta-pixel, Google-måling og cookie-banner er fjernet; privatlivspolitikken er opdateret.
 
 ## Concert: LFO and monitors
-- [ ] Finish CC LFO controls, stopping and regression tests.
-- [ ] Finish Monitor cue role editor, visibility choices and shared screen rendering.
-- [ ] Finish Monitor Manager, internet/local links and local viewer parity.
-- [ ] Check browser flows and automated tests.
+- [x] CC LFO controls and existing stopping paths implemented; live start and indefinite-duration behaviour explained in the editor.
+- [x] Monitor cue role editor, visibility choices and shared screen rendering implemented.
+- [x] Monitor Manager, internet/local links and local viewer rendering implemented; connection cleanup and QR freshness corrected.
+- [ ] Run deferred browser checks and automated tests only when the owner requests them; the existing internet-viewer test remains unverified after the scroll compatibility correction.
 - [ ] Verify real Windows MIDI and local Wi-Fi on owner's equipment (requires Windows release and equipment).

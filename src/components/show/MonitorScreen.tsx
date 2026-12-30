@@ -14,7 +14,7 @@ export function readDisplay(raw: string | null): DisplayPrefs {
 export function MonitorScreen({ rows, idx, monitor, nextLabel = 'Scene', prefs = DISPLAY_DEFAULT, onManualScroll }: { rows: MonitorRow[]; idx: number; monitor?: string | undefined; nextLabel?: string; prefs?: DisplayPrefs; onManualScroll?: () => void }) {
   const frame = monitorFrame(rows, idx, monitor);
   const main = useRef<HTMLDivElement>(null);
-  useEffect(() => { main.current?.scrollTo({ top: 0 }); }, [frame.current?.id, monitor]);
+  useEffect(() => { if (main.current) main.current.scrollTop = 0; }, [frame.current?.id, monitor]);
   useEffect(() => {
     if (!prefs.speed || frame.view.blank) return;
     let raf = 0, last = performance.now(), fraction = 0;

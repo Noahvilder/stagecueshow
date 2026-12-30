@@ -9,7 +9,6 @@ import { readHist, rememberShow, forgetShow, type Hist } from "@/lib/show/showHi
 import { Button } from "@/components/ui/button";
 import { trackFeature } from "@/lib/track";
 
-type Mode = "lyrics";
 const VIEW_KEY = "stagecue.viewer";
 
 export { ChordText } from "./ChordText";
@@ -18,7 +17,7 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
   const tr = useTrApp();
   const [code, setCode] = useState(initialCode ?? "");
   const [target, setTarget] = useState(initialCode && isValidCode(initialCode) ? initialCode : "");
-  const [mode, setMode] = useState<Mode | null>(null);
+  const [shared, setShared] = useState(false);
   const [state, setState] = useState<RemoteState | null>(null);
   const [online, setOnline] = useState(false);
   const [lastSeen, setLastSeen] = useState(0);
@@ -39,9 +38,9 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
   useEffect(() => {
     const raw = localStorage.getItem(VIEW_KEY);
     let saved: { code?: string; monitor?: string } = {};
-    try { saved = raw ? JSON.parse(raw) : {}; } catch { /* damaged preference */ }
-    if (!initialCode && saved.code && isValidCode(saved.code)) { setCode(saved.code); setTarget(saved.code); }
-    if (!initialMonitor && !initialCode && saved.monitor) setMonitorId(saved.monitor);
+    try { const parsed: unknown = raw ? JSON.parse(raw) : {}; if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) saved = parsed; } catch { /* damaged preference */ }
+    if (!initialCode && typeof saved.code === 'string' && isValidCode(saved.code)) { setCode(saved.code); setTarget(saved.code); }
+    if (!initialMonitor && !initialCode && typeof saved.monitor === 'string') { setMonitorId(saved.monitor); setShared(saved.monitor === ''); }
   }, [initialCode, initialMonitor]);
   useEffect(() => { if (target) localStorage.setItem(VIEW_KEY, JSON.stringify({ code: target, monitor: monitorId })); }, [target, monitorId]);
   useEffect(() => {
@@ -50,7 +49,7 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
     setHist(rememberShow(target, state?.showName, monitorId));
   }, [target, state?.showName, monitorId]);
   const profile = state?.monitors?.find((m) => m.id === monitorId);
-  const viewMode = profile ? "lyrics" : mode;
+  const viewReady = !!profile || shared;
 
   // Offline cache: show the last known setlist instantly, even before / without a connection.
   useEffect(() => {
@@ -60,29 +59,32 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
   useEffect(() => {
     if (!target) return;
     let peer: PeerT | null = null; let dead = false; let retry: ReturnType<typeof setTimeout>;
+    setOnline(false); setLastSeen(0);
     const connect = () => {
       clearTimeout(retry);
       if (dead || !peer) return;
+      if (cur) return;
       if (peer.disconnected) { peer.reconnect(); return; }
       const c = peer.connect(PEER_PREFIX + target, { reliable: true, metadata: { role: "viewer" } });
-      c.on("open", () => { setOnline(true); c.send({ t: "viewerRole", monitor: monitorRef.current }); });
-      c.on("data", (d) => { const m = d as HostMsg; if (m.t === "state") { setState(m.s); setLastSeen(Date.now()); try { localStorage.setItem("stagecue.viewer.cache." + target, JSON.stringify(m.s)); } catch {} } });
-      c.on("close", () => { setOnline(false); clearTimeout(retry); retry = setTimeout(connect, 1500); });
+      c.on("open", () => { if (dead || cur !== c) { c.close(); return; } setOnline(true); c.send({ t: "viewerRole", monitor: monitorRef.current }); });
+      c.on("data", (d) => { if (dead || cur !== c) return; const m = d as HostMsg; if (m.t === "state") { setState(m.s); setLastSeen(Date.now()); try { localStorage.setItem("stagecue.viewer.cache." + target, JSON.stringify(m.s)); } catch {} } });
+      const lost = () => { if (dead || cur !== c) return; cur = null; connRef.current = null; setOnline(false); c.close(); clearTimeout(retry); retry = setTimeout(connect, 1500); };
+      c.on("close", lost); c.on("error", lost);
       cur = c; connRef.current = c as unknown as { open: boolean; send: (d: RemoteCmd) => void };
     };
-    let cur: { open: boolean } | null = null;
+    let cur: { open: boolean; close: () => void } | null = null;
     (async () => {
       const { Peer } = await import("peerjs");
       if (dead) return;
       peer = new Peer();
       peer.on("open", connect);
-      peer.on("error", () => { setOnline(false); clearTimeout(retry); retry = setTimeout(connect, 2000); });
+      peer.on("error", () => { if (dead) return; const old = cur; cur = null; connRef.current = null; old?.close(); setOnline(false); clearTimeout(retry); retry = setTimeout(connect, 2000); });
       peer.on("disconnected", () => { if (!dead) setTimeout(() => { if (!dead && peer && !peer.destroyed && peer.disconnected) peer.reconnect(); }, 1000); });
     })();
     const wake = () => { if (!document.hidden && !cur?.open) connect(); };
     document.addEventListener("visibilitychange", wake); window.addEventListener("online", wake);
     const hb = setInterval(wake, 5000);
-    return () => { dead = true; clearTimeout(retry); clearInterval(hb); document.removeEventListener("visibilitychange", wake); window.removeEventListener("online", wake); peer?.destroy(); };
+    return () => { dead = true; clearTimeout(retry); clearInterval(hb); document.removeEventListener("visibilitychange", wake); window.removeEventListener("online", wake); connRef.current = null; cur?.close(); peer?.destroy(); };
   }, [target]);
 
   const flat = useMemo(() => (state?.songs ?? []).flatMap(s => s.cues.map(c => ({ ...c, song: s.name }))), [state]);
@@ -108,15 +110,15 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
     </div>
   );
 
-  if (!viewMode) return (
+  if (!viewReady) return (
     <div className="relative flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-foreground">
       <a href="/show" className="web-only absolute left-4 top-4 rounded bg-secondary px-3 py-1.5 text-sm font-semibold">{tr("← Tilbage")}</a>
       <div className={`text-sm font-bold ${online ? "text-go" : "text-destructive"}`}>{stale ? tr("◐ Venter på signal…") : online ? tr("● Forbundet · {0}", state?.showName ?? "") : tr("○ Forbinder…")}</div>
       <h1 className="text-3xl font-black">{tr("Vælg din rolle på scenen")}</h1>
       <button onClick={() => { localStorage.removeItem(VIEW_KEY); setHist(readHist()); setTarget(""); setState(null); }} className="text-sm text-muted-foreground underline">{tr("⇄ Skift show (seneste shows)")}</button>
-      {state?.monitors?.map((m) => <Button key={m.id} variant="secondary" className="h-auto min-h-16 w-full max-w-sm whitespace-normal p-4 text-xl font-bold" onClick={() => { setMonitorId(m.id); setMode(null); }}>{m.name}</Button>)}
+      {state?.monitors?.map((m) => <Button key={m.id} variant="secondary" className="h-auto min-h-16 w-full max-w-sm whitespace-normal p-4 text-xl font-bold" onClick={() => { setMonitorId(m.id); setShared(false); }}>{m.name}</Button>)}
       {!state?.monitors?.length && <p className="text-muted-foreground">{online ? tr("Pulten har ingen roller endnu – teknikeren opretter dem under Indstillinger.") : tr("Venter på pulten…")}</p>}
-      <button onClick={() => { setMonitorId(""); setMode("lyrics"); }} className="text-sm text-muted-foreground underline">{tr("Ingen rolle – vis fælles tekst")}</button>
+      <button onClick={() => { setMonitorId(""); setShared(true); }} className="text-sm text-muted-foreground underline">{tr("Ingen rolle – vis fælles tekst")}</button>
 
       <a href={`/remote?code=${target ?? ""}`} className="mt-8 text-xs text-muted-foreground/60 hover:text-muted-foreground">{tr("Afvikler? Styr showet herfra →")}</a>
     </div>
@@ -137,7 +139,7 @@ export function StageViewer({ initialCode, initialMonitor }: { initialCode?: str
       <label className="flex flex-col gap-1">Scroll speed (pixels/second)<input aria-label="Scroll speed" type="range" min="0" max="100" value={display.speed} onChange={e => changeDisplay({ speed: +e.target.value })} /></label>
       <p className="text-xs text-muted-foreground">Manual scrolling pauses autoscroll. Each new cue returns to the top. Display settings stay on this device.</p>
       <Button variant="secondary" onClick={full}>Full screen</Button>
-      <Button variant="secondary" onClick={() => { if (confirm("Change stage monitor role?")) { setMonitorId(""); setMode(null); setUi(false); } }}>Change role</Button>
+      <Button variant="secondary" onClick={() => { if (confirm("Change stage monitor role?")) { setMonitorId(""); setShared(false); setUi(false); } }}>Change role</Button>
       <Button variant="secondary" onClick={() => { if (confirm("Disconnect and change show?")) { localStorage.removeItem(VIEW_KEY); setTarget(""); setState(null); setUi(false); } }}>Change show</Button>
     </section>}
   </div>;

@@ -124,7 +124,8 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
       const i = r as { ip: string; port: number };
       if (dead || !i.ip) return;
       base = `http://${i.ip}:${i.port}/`;
-      setLocal({ url: base, qr: await QRCode.toDataURL(base, { margin: 1, width: 220 }), n: 0 });
+      const qr = await QRCode.toDataURL(base, { margin: 1, width: 220 });
+      if (!dead) setLocal({ url: base, qr, n: 0 });
     }).catch(() => {});
     const push = () => t.invoke("local_state", { json: JSON.stringify(stateRef.current) }).then((n) => { if (!dead && base) setLocal((l) => (l && l.n !== n ? { ...l, n: n as number } : l)); }).catch(() => {});
     push();
@@ -133,16 +134,16 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
   }, []);
   const localUrl = local ? local.url + (monitor ? `?monitor=${encodeURIComponent(monitor)}` : "") : "";
   const [localQr, setLocalQr] = useState("");
-  useEffect(() => { if (localUrl) QRCode.toDataURL(localUrl, { margin: 1, width: 220 }).then(setLocalQr).catch(() => {}); }, [localUrl]);
+  useEffect(() => { let dead = false; setLocalQr(""); if (localUrl) QRCode.toDataURL(localUrl, { margin: 1, width: 220 }).then(qr => { if (!dead) setLocalQr(qr); }).catch(() => {}); return () => { dead = true; }; }, [localUrl]);
 
   const newCode = () => { if (confirm(tr("Ny kode afbryder alle parrede telefoner og monitors. Fortsæt?"))) setCode(makeCode()); };
 
   useEffect(() => {
     let dead = false;
     setMonitorQr("");
-    if (code) QRCode.toDataURL(`${location.origin}/view?code=${code}&monitor=${encodeURIComponent(monitor)}`, { margin: 1, width: 220 }).then((url) => { if (!dead) setMonitorQr(url); }).catch(() => {});
+    if (code && enabled) QRCode.toDataURL(`${location.origin}/view?code=${code}&monitor=${encodeURIComponent(monitor)}`, { margin: 1, width: 220 }).then((url) => { if (!dead) setMonitorQr(url); }).catch(() => {});
     return () => { dead = true; };
-  }, [code, monitor]);
+  }, [code, monitor, enabled]);
 
   const panel = (
     <div className="flex flex-col items-center gap-3 p-3 text-center">
@@ -166,7 +167,7 @@ export function RemoteHost({ showId, state, onCmd, getAudio, renderPanel, onBack
         <div role="group" aria-label="Stage monitor connection" className="flex gap-2">{([['online', 'Online · Internet'], ['local', 'Offline · Local Wi-Fi']] as const).map(([value, label]) => <button key={value} aria-pressed={connectionMode === value} className={`flex-1 rounded px-3 py-2 text-sm font-bold ${connectionMode === value ? 'bg-standby text-standby-foreground' : 'bg-secondary'}`} onClick={() => { setConnectionMode(value); localStorage.setItem('stagecue.monitor.connection', value); }}>{label}</button>)}</div>
         <select aria-label="Stage monitor role" value={monitor} onChange={e => setMonitor(e.target.value)} className="rounded border border-input bg-input p-2"><option value="">Shared</option>{state.monitors?.map(m => <option key={m.id} value={m.id}>{m.name}</option>)}</select>
         {connectionMode === 'local' && !local ? <p role="status" className="text-sm text-muted-foreground">Local Wi-Fi hosting requires the Windows app. On another device, use the PC's network address, not localhost.</p> : (() => {
-          const href = connectionMode === 'local' ? localUrl : code ? `/view?code=${code}${monitor ? `&monitor=${encodeURIComponent(monitor)}` : ''}` : '';
+          const href = connectionMode === 'local' ? localUrl : code && enabled ? `/view?code=${code}&monitor=${encodeURIComponent(monitor)}` : '';
           const image = connectionMode === 'local' ? localQr : monitorQr;
           return <><p role="status" className="text-sm">{connectionMode === 'local' ? `${local?.n ?? 0} monitors connected on local Wi-Fi` : `${Object.values(roleCount).reduce((n, value) => n + value, 0)} stage monitors connected online · ${status}`}</p>{href && <a href={href} target="_blank" rel="noreferrer" className="break-all text-sm font-bold text-standby underline">Open stage monitor</a>}{image && <img src={image} width={200} height={200} alt="Stage monitor QR code" className="mx-auto" />}<Button variant="secondary" disabled={!href || (connectionMode === 'online' && !enabled)} onClick={() => navigator.clipboard.writeText(connectionMode === 'local' ? href : new URL(href, location.origin).href).catch(() => {})}>Copy monitor link</Button><p className="text-xs text-muted-foreground">{connectionMode === 'local' ? 'PC and monitors must use the same network. No internet required. Existing internet and backup connections are not disconnected.' : 'Internet is required on both PC and monitor. Changing this selection changes the link you share; existing connections stay connected.'}</p></>;
         })()}

@@ -1665,7 +1665,7 @@ function Inspector(props: {
                 <div className="mb-1 flex items-center justify-between text-xs font-bold text-muted-foreground">
                   {tr("Besked")} {i + 1}
                   <span className="flex gap-2">
-                    <button className="text-go" onClick={() => props.onTestMidi(m)}>{tr("Send")}</button>
+                    <button className="text-go" onClick={() => props.onTestMidi(m)}>{m.kind === "lfo" ? "Start LFO" : tr("Send")}</button>
                     <button className="text-destructive" onClick={() => set({ messages: cue.messages.filter((x) => x.id !== m.id) })}>{tr("Fjern")}</button>
                   </span>
                 </div>
