@@ -856,44 +856,43 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: "Redo", keys: shortcutText("redo"), onClick: redoEdit, disabled: locked || !history.future.length },
           { label: "Duplicate cue", keys: shortcutText("duplicate"), onClick: duplicateSelected, disabled: locked || !selectedId },
           "sep",
-          ...(["audio", "video", "image", "midi", "osc", "fade", "stop", "memo", "dmx", "group"] as CueType[]).map((t) => ({ label: tr("Nyt {0}-cue", t), onClick: () => addCue(t), disabled: locked })),
+          ...TYPES.map((t) => ({ label: `New ${tr(TYPE_LABEL[t])} cue`, onClick: () => addCue(t), disabled: locked })),
+          { label: "New Click / Count-in cue…", onClick: () => setClickOpen(true), disabled: locked },
           "sep",
           { label: tr("🔍 Find & erstat…"), keys: shortcutText("findReplace"), onClick: () => setFrOpen(true), disabled: locked },
-          "sep",
-          { label: locked ? tr("Lås show op") : tr("Lås show til live"), keys: shortcutText("lock"), onClick: toggleLock },
-          { label: tr("🛡️ Tjek show før start"), onClick: () => void runPreflight() },
         ] },
-        { label: tr("Værktøjer"), items: [
-          { label: tr("Projektion & mapping"), onClick: () => setProjectionFull(true) },
-          { label: tr("Projektor / skærm 1"), onClick: () => openScreen(1) },
-          { label: tr("Projektor / skærm 2"), onClick: () => openScreen(2) },
-          { label: tr("⏱️ Click / Optælling…"), onClick: () => setClickOpen(true), disabled: locked },
+        { label: "Live", items: [
+          { label: tr("🛡️ Tjek show før start"), onClick: () => void runPreflight() },
+          { label: locked ? tr("Lås show op") : tr("Lås show til live"), keys: shortcutText("lock"), onClick: toggleLock },
+          "sep",
           { label: tr("🕒 Timecode (MTC / LTC)…"), onClick: () => setTcOpen(true) },
-          { label: tr("💡 DMX Monitor"), onClick: () => { setWin("dmx", { open: true, min: false }); focusWin("dmx"); } },
-          { label: tr("💡 DMX arbejdsflade"), onClick: () => setDmxFull(true) },
-          { label: tr("🎛️ Lydbræt (jingles)"), onClick: () => { setWin("cart", { open: true, min: false }); focusWin("cart"); } },
-          { label: tr("⛶ Lydbræt i fuldskærm"), onClick: () => setCartFull(true) },
-          { label: tr("🔍 Find & erstat…"), keys: shortcutText("findReplace"), onClick: () => setFrOpen(true), disabled: locked },
-          { label: tr("📋 Importér setliste…"), onClick: () => setImportOpen(true), disabled: locked },
-          { label: tr("⌨️ Genveje…"), keys: shortcutText("helpOverview"), onClick: () => setKeysOpen(true) },
-          { label: tr("👋 Velkomst-guide"), onClick: () => setTour(true) },
+          { label: backup ? tr("🛡️ Stop Hot-Standby (bliv master)") : tr("🛡️ Kør som Hot-Standby backup-PC (Pro)…"), disabled: guest, onClick: () => { if (backup) setBackup(false); else if (needPro("hotStandby")) setBackup(true); } },
         ] },
         { label: "Monitor Manager", items: [
           { label: "Manage monitor roles…", disabled: locked, onClick: () => setMonitorManager(true) },
           { label: "Monitor overview", onClick: () => { setWin("monitors", { open: true, min: false }); focusWin("monitors"); } },
           { label: "Connections · Online / Offline…", disabled: guest, onClick: () => { setWin("remote", { open: true, min: false }); focusWin("remote"); } },
         ] },
+        { label: tr("Værktøjer"), items: [
+          { label: tr("Projektion & mapping"), onClick: () => setProjectionFull(true) },
+          { label: tr("Projektor / skærm 1"), onClick: () => openScreen(1) },
+          { label: tr("Projektor / skærm 2"), onClick: () => openScreen(2) },
+          "sep",
+          { label: tr("💡 DMX arbejdsflade"), onClick: () => setDmxFull(true) },
+          { label: tr("⛶ Lydbræt i fuldskærm"), onClick: () => setCartFull(true) },
+        ] },
         { label: tr("Visning"), items: [
-          { label: tr("Nulstil layout"), onClick: () => setWins(defaultWins()), disabled: locked },
-          { label: "📱 Stage monitor overview", checked: wins.monitors.open, disabled: locked, onClick: () => (wins.monitors.open ? setWin("monitors", { open: false }) : (setWin("monitors", { open: true, min: false }), focusWin("monitors"))) },
-          "sep",
-          ...([["free", "Vinduer: Frit flydende"], ["grid", "Vinduer: Gitter-snap"], ["magnet", "Vinduer: Magnetisk kant-snap"], ["both", "Vinduer: Gitter + magnet"]] as const).map(([m, label]) => ({ label, checked: snap === m, onClick: () => { trackFeature(`window.${m}`); changeSnap(m); } })),
-          "sep",
           ...(Object.keys(COLS) as ColKey[]).map((k) => ({ label: COLS[k], checked: view[k], onClick: () => toggleCol(k) })),
         ] },
-        { label: tr("Vinduer"), items: (Object.keys(WIN_TITLES) as WinKey[]).map((k) => ({ label: WIN_TITLES[k], checked: wins[k].open, disabled: locked, onClick: () => (wins[k].open ? setWin(k, { open: false }) : (setWin(k, { open: true, min: false }), focusWin(k))) })) },
+        { label: tr("Vinduer"), items: [
+          ...(Object.keys(WIN_TITLES) as WinKey[]).filter((k) => k !== "monitors" && k !== "remote").map((k) => ({ label: WIN_TITLES[k], checked: wins[k].open, disabled: locked, onClick: () => (wins[k].open ? setWin(k, { open: false }) : (setWin(k, { open: true, min: false }), focusWin(k))) })),
+          "sep",
+          ...([["free", "Window snap: Free floating"], ["grid", "Window snap: Grid"], ["magnet", "Window snap: Magnetic edges"], ["both", "Window snap: Grid + magnetic edges"]] as const).map(([m, label]) => ({ label, checked: snap === m, onClick: () => { trackFeature(`window.${m}`); changeSnap(m); } })),
+          "sep",
+          { label: tr("Nulstil layout"), onClick: () => setWins(defaultWins()), disabled: locked },
+        ] },
         { label: tr("Indstillinger"), items: [
-          { label: tr("Lyd, MIDI, I/O-navne & monitorer…"), onClick: () => setSettings(true), disabled: locked },
+          { label: "Audio, MIDI & show settings…", onClick: () => setSettings(true), disabled: locked },
           "sep",
           ...[0, 300, 500, 1000].map((ms) => ({ label: ms ? tr("Dobbelt-GO-spærre: {0} s", ms / 1000) : tr("Dobbelt-GO-spærre: fra"), checked: goGuard === ms, onClick: () => { setGoGuard(ms); localStorage.setItem("stagecue.goguard", String(ms)); } })),
           "sep",
@@ -902,11 +901,11 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           ...([["elapsed", "Tidsboks: Aktiv spilletid"], ["lastgo", "Tidsboks: Siden sidste GO"], ["none", "Tidsboks: Kun nedtælling"]] as const).map(([m, label]) => ({ label, checked: timeMode === m, onClick: () => { setTimeMode(m); localStorage.setItem("stagecue.timebox", m); } })),
           "sep",
           ...([["hms", "Tidsformat: Timer:minutter:sekunder"], ["sec", "Tidsformat: Kun sekunder"]] as const).map(([f, label]) => ({ label, checked: timeFmt === f, onClick: () => { trackFeature(`timefmt.${f}`); setTimeFmt(f); localStorage.setItem("stagecue.timefmt", f); } })),
-          "sep",
-          { label: backup ? tr("🛡️ Stop Hot-Standby (bliv master)") : tr("🛡️ Kør som Hot-Standby backup-PC (Pro)…"), disabled: guest, onClick: () => { if (backup) setBackup(false); else if (needPro("hotStandby")) setBackup(true); } },
         ] },
         { label: tr("Hjælp"), items: [
-          { label: tr("⌨️ Tastaturgenveje"), keys: "Ctrl+K", onClick: () => setKeysOpen(true) },
+          { label: tr("⌨️ Tastaturgenveje"), keys: shortcutText("helpOverview"), onClick: () => setKeysOpen(true) },
+          { label: tr("👋 Velkomst-guide"), onClick: () => setTour(true) },
+          "sep",
           { label: tr("💡 Foreslå ændring / fejl"), onClick: () => openExternal("/support#ticket") },
           { label: tr("Support"), onClick: () => openExternal("/support") },
           { label: tr("Vilkår"), onClick: () => openExternal("/terms") },
@@ -1095,6 +1094,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                 + {tr(TYPE_LABEL[t])}
               </button>
             ))}
+            <button onClick={() => setClickOpen(true)} title="Create a Click / Count-in cue" className="rounded border-l-4 bg-secondary px-3 py-1.5 text-sm font-semibold hover:bg-accent" style={{ borderLeftColor: show.typeColors.audio || DEFAULT_TYPE_COLORS.audio }}>+ Click</button>
             <Button variant="secondary" onClick={addSong} className="ml-auto">{tr("+ Sang")}</Button>
           </div>}
           <div className="border-b border-border p-2"><input value={songQuery} onChange={(e) => setSongQuery(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") setSongQuery(""); }} placeholder={tr("🔍 Søg i sange, cues, numre, stikord og noter…")} aria-label={tr("Søg i cues")} className="w-full rounded border border-input bg-input px-2 py-1 text-sm" /></div>
@@ -1919,8 +1919,8 @@ function PatchSection({ show, setShow, midiPorts, outputs }: { show: Show; setSh
   );
 }
 
-type SetTab = "audio" | "midi" | "patch" | "prefs" | "monitors" | "look" | "dmx" | "general";
-const SET_TABS: [SetTab, string][] = loc([["audio", "🔊 Lyd"], ["midi", "🎹 MIDI"], ["patch", "🔀 Patch-matrix"], ["prefs", "⚙️ Preferences"], ["monitors", "📱 Scenemonitors"], ["look", "🎨 Udseende"], ["dmx", "💡 DMX / Lys"], ["general", "💾 Generelt & Panic"]], ["1"]);
+type SetTab = "audio" | "midi" | "patch" | "prefs" | "look" | "dmx" | "general";
+const SET_TABS: [SetTab, string][] = loc([["audio", "🔊 Lyd"], ["midi", "🎹 MIDI"], ["patch", "🔀 Patch-matrix"], ["prefs", "⚙️ Preferences"], ["look", "🎨 Udseende"], ["dmx", "💡 DMX / Lys"], ["general", "💾 Generelt & Panic"]], ["1"]);
 const PREF_SKIP = new Set(["id", "type", "messages", "children", "fileId", "fileName", "monitorNotes", "number", "ref", "startTime", "endTime", "markers", "outputId", "target", "targetId"]);
 const PREF_LABEL: Record<string, string> = loc({ name: "Navn", follow: "Efter cue", preWait: "Pre-wait (s)", postWait: "Post-wait (s)", volume: "Volumen (dB)", pan: "Pan", fadeIn: "Fade ind (s)", fadeOut: "Fade ud (s)", loop: "Loop", duration: "Varighed (s)", channel: "Kanal", host: "IP", port: "Port", address: "Adresse" });
 /** Default MIDI messages for new MIDI cues: type, channel and data values. */
@@ -1965,7 +1965,6 @@ const SET_SCOPE: Record<SetTab, string> = {
   midi: "Names are saved in the show file. The ports listed are the ones on this computer.",
   patch: "Saved in the show file – on another computer you only choose the equipment once.",
   prefs: "Saved in the show file.",
-  monitors: "Saved in the show file.",
   look: "Saved in the show file.",
   dmx: "Saved in the show file.",
   general: "Automatic saving and cloud backup belong to this computer. The panic fade is saved in the show file.",
@@ -2019,7 +2018,6 @@ function Settings(props: {
         <p className="text-xs text-muted-foreground">{tr("Showfilen (.stagecue) indeholder hele showet i én fil: cues, lys, lyd, video og billeder. Åbn den på en anden computer, og alt følger med.")}</p>
         </>}
         {tab === "dmx" && <DmxSettingsSection show={show} setShow={setShow} />}
-        {tab === "monitors" && <div className="mb-5"><MonitorProfiles show={show} onChange={setShow} /></div>}
         {tab === "audio" && <>
         <div className="mb-5 flex items-center gap-3 rounded border border-border bg-muted/30 p-3 text-xs text-muted-foreground"><img src="/asio-compatible.svg" alt="ASIO compatible" className="h-8 w-auto" /><span>{tr("ASIO Technology by Steinberg Media Technologies GmbH. ASIO is a trademark of Steinberg Media Technologies GmbH, registered in Europe and other countries.")}</span></div>
         <BusSection show={show} setShow={setShow} outputs={props.outputs} />
