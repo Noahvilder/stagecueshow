@@ -1,9 +1,11 @@
 import { NumericInput } from "./NumericInput";
+import { editHistory, reduceEdits } from "@/lib/show/editHistory";
+import { duplicateCue as copyCue } from "@/lib/show/duplicateCue";
 import { useNavigate } from "@tanstack/react-router";
 import { loadShow, saveShow, saveShowToCloud, cloudSyncOn, setCloudSync } from "@/lib/show/localShows";
 import { loadGuestShow, saveGuestShow } from "@/lib/show/guestShow";
 import { rememberHandle, recallHandle, canWrite } from "@/lib/show/fileHandles";
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useReducer, useRef, useState, type ReactNode } from "react";
 import { OSC_TEMPLATES, sendOsc, isVirtualMidi } from "@/lib/show/osc";
 import { Engine, listAudioOutputs, type ActiveRow } from "@/lib/show/engine";
 import { putAudio, getAudio } from "@/lib/show/audioStore";
@@ -95,9 +97,10 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const lang = useAppLang();
   const tr: TrFn = (x, ...a) => trApp(x, lang, ...a);
   const engineRef = useRef<Engine | null>(null);
-  const [show, setShowRaw] = useState<Show>(emptyShow);
-  // Every change passes through here, so each cue always carries a stored number that moving it cannot change.
-  const setShow = useCallback((v: Show | ((s: Show) => Show)) => setShowRaw((prev) => ensureNumbers(typeof v === "function" ? v(prev) : v)), []);
+  const [history, dispatchEdit] = useReducer(reduceEdits, undefined, () => editHistory(emptyShow()));
+  const show = history.present;
+  const setShow = useCallback((value: Show | ((s: Show) => Show)) => dispatchEdit({ type: "edit", value }), []);
+  const resetShow = useCallback((value: Show) => dispatchEdit({ type: "reset", value }), []);
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState<"ok" | "saving" | "error">("ok");
   const [standbyId, setStandbyId] = useState<string | null>(null);
@@ -138,7 +141,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const needPro = useCallback((f: ProFeature) => { if (pro) return true; setProAsk(f); return false; }, [pro]);
   const [shortcuts, setShortcuts] = useState<ShortcutMap>(DEFAULT_SHORTCUTS);
   useEffect(() => setShortcuts(loadShortcuts()), []);
-  const scRef = useRef<{ map: ShortcutMap; add: (t: CueType) => void; mute: () => void; stop: () => void; save: () => void; saveAs: () => void; open: () => void; shift?: (d: -1 | 1) => void; findReplace?: () => void; toggleLock?: () => void }>({ map: DEFAULT_SHORTCUTS, add: () => {}, mute: () => {}, stop: () => {}, save: () => {}, saveAs: () => {}, open: () => {} });
+  const scRef = useRef<{ map: ShortcutMap; add: (t: CueType) => void; mute: () => void; stop: () => void; save: () => void; saveAs: () => void; open: () => void; shift?: (d: -1 | 1) => void; findReplace?: () => void; undo?: () => void; redo?: () => void; duplicate?: () => void; toggleLock?: () => void }>({ map: DEFAULT_SHORTCUTS, add: () => {}, mute: () => {}, stop: () => {}, save: () => {}, saveAs: () => {}, open: () => {} });
   const [view, setView] = useState<ViewPrefs>(DEFAULT_VIEW);
   useEffect(() => { setView(loadView()); }, []);
   useEffect(() => applyTips(view.tips), [view.tips]);
@@ -235,7 +238,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   useEffect(() => {
     (guest ? Promise.resolve(loadGuestShow()).then((sh) => sh ? { name: sh.name, data: sh } : null) : loadShow(showId)).then((data) => {
       if (!data) { setError(tr("Kunne ikke hente show: ikke fundet")); return; }
-      try { const sh = parseShow(JSON.stringify({ ...emptyShow(), ...(data.data as object), name: data.name })); setShow(sh); applyLayout(sh); } catch { setShow({ ...emptyShow(), name: data.name }); }
+      try { const sh = parseShow(JSON.stringify({ ...emptyShow(), ...(data.data as object), name: data.name })); resetShow(sh); applyLayout(sh); } catch { resetShow({ ...emptyShow(), name: data.name }); }
       setLoaded(true);
     });
     if (!guest) engine()
@@ -454,19 +457,11 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       const t = e.target as HTMLElement;
       if (document.querySelector('[data-cue-guide="true"]')) return;
       if (t.closest("[data-shortcut-capture]")) return;
-      if (e.altKey && !e.ctrlKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && !(e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement)) { e.preventDefault(); scRef.current.shift?.(e.key === "ArrowUp" ? -1 : 1); return; }
-      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
-        const key = e.key.toLowerCase();
-        if (key === "s") { e.preventDefault(); if (e.shiftKey) scRef.current.saveAs(); else scRef.current.save(); return; }
-        if (key === "o") { e.preventDefault(); scRef.current.open(); return; }
-        if (key === "h") { e.preventDefault(); scRef.current.findReplace?.(); return; }
-      }
-      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !t.closest("input, textarea, select, [contenteditable]")) { e.preventDefault(); setKeysOpen((o) => !o); return; }
       const combo = comboOf(e);
       const a = findAction(scRef.current.map, combo);
       if (!a) return;
       const typing = !!t.closest("input, textarea, select, [contenteditable]");
-      if (typing && !(e.ctrlKey || e.metaKey)) return;
+      if (typing && (["undo", "redo", "duplicate", "shiftUp", "shiftDown"].includes(a) || !(e.ctrlKey || e.metaKey))) return;
       e.preventDefault();
       if (a === "go") { if (!e.repeat) go(); }
       else if (a === "panic") panic();
@@ -474,7 +469,16 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       else if (a === "next") step(1);
       else if (a === "prev") step(-1);
       else if (a === "lock") scRef.current.toggleLock?.();
-      else if (a === "help") setKeysOpen((o) => !o);
+      else if (a === "help" || a === "helpOverview") setKeysOpen((o) => !o);
+      else if (a === "undo" && !e.repeat) scRef.current.undo?.();
+      else if (a === "redo" && !e.repeat) scRef.current.redo?.();
+      else if (a === "duplicate" && !e.repeat) scRef.current.duplicate?.();
+      else if (a === "save") scRef.current.save();
+      else if (a === "saveAs") scRef.current.saveAs();
+      else if (a === "open") scRef.current.open();
+      else if (a === "findReplace") scRef.current.findReplace?.();
+      else if (a === "shiftUp") scRef.current.shift?.(-1);
+      else if (a === "shiftDown") scRef.current.shift?.(1);
       else if (a === "mute") scRef.current.mute();
       else if (a.startsWith("add:") && !e.repeat) scRef.current.add(a.slice(4) as CueType);
     };
@@ -525,6 +529,19 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   };
   const nameRef = useRef<HTMLInputElement>(null);
   const renameShow = () => { nameRef.current?.focus(); nameRef.current?.select(); };
+  const undoEdit = () => { if (!locked) dispatchEdit({ type: "undo" }); };
+  const redoEdit = () => { if (!locked) dispatchEdit({ type: "redo" }); };
+  const duplicateSelected = () => {
+    if (locked || !selectedId) return;
+    const result = copyCue(show, selectedId);
+    if (!result) return;
+    setShow(result.show);
+    setSelectedId(result.id);
+  };
+  const shortcutText = (action: ShortcutAction) => shortcuts[action] ? prettyCombo(shortcuts[action]) : "";
+  scRef.current.undo = undoEdit;
+  scRef.current.redo = redoEdit;
+  scRef.current.duplicate = duplicateSelected;
   scRef.current.map = shortcuts;
   scRef.current.add = (t) => addCue(t);
   scRef.current.shift = (d: -1 | 1) => { if (!locked && selectedId) setShow((s) => shiftCue(s, selectedId, d)); };
@@ -753,7 +770,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         if ((await getAudio(id))?.size !== blob.size) await putAudio(id, blob.slice(0, blob.size, mediaType(names.get(id))));
       }
       engine().panic(0);
-      setShow(s);
+      resetShow(s);
       applyLayout(s);
       setStandbyId(null);
       setSelectedId(null);
@@ -824,9 +841,9 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     <div className="flex h-screen flex-col overflow-hidden bg-background font-sans text-foreground">
       {(() => { const menus: Menu[] = [
         { label: tr("Filer"), items: [
-          { label: tr("Åbn show…"), keys: "Ctrl+O", onClick: () => void openShow(), disabled: locked },
-          { label: tr("Gem show"), keys: "Ctrl+S", onClick: exportShow },
-          { label: tr("Gem som…"), keys: "Ctrl+Shift+S", onClick: () => { trackFeature("file.save_as"); void saveAs(); } },
+          { label: tr("Åbn show…"), keys: shortcutText("open"), onClick: () => void openShow(), disabled: locked },
+          { label: tr("Gem show"), keys: shortcutText("save"), onClick: exportShow },
+          { label: tr("Gem som…"), keys: shortcutText("saveAs"), onClick: () => { trackFeature("file.save_as"); void saveAs(); } },
           { label: "Rename show…", onClick: renameShow, disabled: locked },
           { label: missing.length ? tr("🔎 Find {0} manglende lydfiler…", missing.length) : tr("🔎 Find manglende lydfiler…"), onClick: () => void relink(), disabled: !missing.length },
           "sep",
@@ -835,11 +852,15 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: tr("Tilbage til shows"), onClick: () => { engine().panic(0); navigate({ to: guest ? "/" : "/hub" }); } },
         ] },
         { label: tr("Rediger"), items: [
+          { label: "Undo", keys: shortcutText("undo"), onClick: undoEdit, disabled: locked || !history.past.length },
+          { label: "Redo", keys: shortcutText("redo"), onClick: redoEdit, disabled: locked || !history.future.length },
+          { label: "Duplicate cue", keys: shortcutText("duplicate"), onClick: duplicateSelected, disabled: locked || !selectedId },
+          "sep",
           ...(["audio", "video", "image", "midi", "osc", "fade", "stop", "memo", "dmx", "group"] as CueType[]).map((t) => ({ label: tr("Nyt {0}-cue", t), onClick: () => addCue(t), disabled: locked })),
           "sep",
-          { label: tr("🔍 Find & erstat…"), keys: "Ctrl+H", onClick: () => setFrOpen(true), disabled: locked },
+          { label: tr("🔍 Find & erstat…"), keys: shortcutText("findReplace"), onClick: () => setFrOpen(true), disabled: locked },
           "sep",
-          { label: locked ? tr("Lås show op") : tr("Lås show til live"), keys: "Ctrl+L", onClick: toggleLock },
+          { label: locked ? tr("Lås show op") : tr("Lås show til live"), keys: shortcutText("lock"), onClick: toggleLock },
           { label: tr("🛡️ Tjek show før start"), onClick: () => void runPreflight() },
         ] },
         { label: tr("Værktøjer"), items: [
@@ -852,9 +873,9 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           { label: tr("💡 DMX arbejdsflade"), onClick: () => setDmxFull(true) },
           { label: tr("🎛️ Lydbræt (jingles)"), onClick: () => { setWin("cart", { open: true, min: false }); focusWin("cart"); } },
           { label: tr("⛶ Lydbræt i fuldskærm"), onClick: () => setCartFull(true) },
-          { label: tr("🔍 Find & erstat…"), keys: "Ctrl+H", onClick: () => setFrOpen(true), disabled: locked },
+          { label: tr("🔍 Find & erstat…"), keys: shortcutText("findReplace"), onClick: () => setFrOpen(true), disabled: locked },
           { label: tr("📋 Importér setliste…"), onClick: () => setImportOpen(true), disabled: locked },
-          { label: tr("⌨️ Genveje…"), keys: "?", onClick: () => setKeysOpen(true) },
+          { label: tr("⌨️ Genveje…"), keys: shortcutText("helpOverview"), onClick: () => setKeysOpen(true) },
           { label: tr("👋 Velkomst-guide"), onClick: () => setTour(true) },
         ] },
         { label: "Monitor Manager", items: [
@@ -2262,25 +2283,18 @@ function ShortcutManager({ map, onChange, onClose }: { map: ShortcutMap; onChang
   return (
     <Modal title={tr("Genvejs-manager")} onClose={onClose}>
       <p className="mb-3 text-sm text-muted-foreground">{tr("Klik på en genvej og tryk den tast (eller kombination) du vil bruge. Backspace fjerner den. Enkelt-taster virker ikke mens du skriver i et felt.")}</p>
-      <div data-shortcut-capture className="grid max-h-[60vh] grid-cols-[1fr_auto] gap-x-6 gap-y-1 overflow-auto">
+      <div data-shortcut-capture className="grid max-h-[60vh] grid-cols-[1fr_auto_auto] gap-x-6 gap-y-1 overflow-auto">
         {(Object.keys(SHORTCUT_LABEL) as ShortcutAction[]).map((a) => (
           <Fragment key={a}>
             <span className="py-1">{SHORTCUT_LABEL[a]}</span>
             <button onClick={() => setCapture(a)} className={`min-w-28 rounded border px-2 py-1 font-mono text-sm ${capture === a ? "border-standby bg-standby/20 text-standby" : "border-border bg-secondary"}`}>{capture === a ? tr("Tryk en tast…") : prettyCombo(map[a])}</button>
+            <button onClick={() => onChange(assign(map, a, DEFAULT_SHORTCUTS[a] ?? null))} className="rounded bg-secondary px-2 text-xs" aria-label={`Reset ${SHORTCUT_LABEL[a]} to default`}>Reset</button>
           </Fragment>
         ))}
       </div>
       <div className="mt-4 flex justify-between">
         <button onClick={() => onChange({ ...DEFAULT_SHORTCUTS })} className="rounded bg-secondary px-3 py-1.5 text-sm">{tr("Nulstil til standard")}</button>
         <span className="text-sm text-muted-foreground">{tr("MIDI-controllere sættes op i vinduet \"MIDI-controller\".")}</span>
-      </div>
-      <div className="mt-4 border-t border-border pt-3">
-        <h3 className="mb-1 text-xs font-bold uppercase tracking-widest text-muted-foreground">{tr("Faste genveje")}</h3>
-        <div className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 text-sm">
-          {([["Gem show", "Ctrl+S"], ["Gem som…", "Ctrl+Shift+S"], ["Åbn show-fil", "Ctrl+O"], ["Find & erstat", "Ctrl+H"], ["Flyt valgt cue op / ned", "Alt+↑ / Alt+↓"], ["Vis denne oversigt", "?"]] as const).map(([l, k]) => (
-            <Fragment key={l}><span>{tr(l)}</span><span className="font-mono text-muted-foreground">{k}</span></Fragment>
-          ))}
-        </div>
       </div>
     </Modal>
   );

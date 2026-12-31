@@ -97,3 +97,8 @@
 - [x] Monitor Manager, internet/local links and local viewer rendering implemented; connection cleanup and QR freshness corrected.
 - [ ] Run deferred browser checks and automated tests only when the owner requests them; the existing internet-viewer test remains unverified after the scroll compatibility correction.
 - [ ] Verify real Windows MIDI and local Wi-Fi on owner's equipment (requires Windows release and equipment).
+
+## 0.2.0: Editing, then console overview
+- [x] 31: Undo/Redo show edits (Ctrl+Z / Ctrl+Y), bounded per-open-show history and editable shortcuts.
+- [x] 32: Duplicate selected cue (Ctrl+D), independent cue/message IDs and shared media references.
+- [ ] Console overview: agree the desired layout and changes with the owner before changing it.
