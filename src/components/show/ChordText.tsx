@@ -22,9 +22,9 @@ function ChordLines({ src }: { src: string }) {
       {lines.map((l, i) => !l.segs.length || (l.segs.length === 1 && !l.segs[0]?.text && !l.segs[0]?.chord) ? <div key={i} className="h-[1em]" /> : (
         <div key={i} className="flex flex-wrap items-end">
           {l.segs.map((s, j) => (
-            <span key={j} className={`inline-flex flex-col ${l.chordsOnly ? "mr-[1em]" : ""}`}>
+            <span key={j} className={`inline-flex max-w-full flex-col ${l.chordsOnly ? "mr-[1em]" : ""}`}>
               {l.hasChords && <span className="min-h-[1em] whitespace-pre pr-[0.3em] text-[0.75em] font-black text-[var(--monitor-chord,var(--standby))]">{s.chord || "\u00a0"}</span>}
-              {!l.chordsOnly && <span className="whitespace-pre text-[var(--monitor-text,var(--foreground))]">{s.text || "\u00a0"}</span>}
+              {!l.chordsOnly && <span className="whitespace-pre-wrap break-words text-[var(--monitor-text,var(--foreground))]">{s.text || "\u00a0"}</span>}
             </span>
           ))}
         </div>

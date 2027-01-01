@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { monitorFrame, type MonitorRow } from '@/lib/show/monitors';
 import { ChordText } from './ChordText';
 
@@ -15,16 +15,45 @@ export function MonitorScreen({ rows, idx, monitor, nextLabel = 'Scene', prefs =
   const frame = monitorFrame(rows, idx, monitor);
   const main = useRef<HTMLDivElement>(null);
   const screen = useRef<HTMLElement>(null);
-  const [scale, setScale] = useState(1);
+  const [barSize, setBarSize] = useState(20);
+  const [textSize, setTextSize] = useState(prefs.size);
+  const fit = useCallback(() => {
+    const box = screen.current;
+    const area = main.current;
+    if (!box) return;
+    const w = box.clientWidth;
+    const h = box.clientHeight;
+    if (w <= 0 || h <= 0) return;
+    setBarSize(Math.round(Math.min(28, Math.max(14, Math.min(w, h) * 0.042))));
+    const factor = prefs.size / DISPLAY_DEFAULT.size;
+    if (!area || frame.view.blank || !frame.view.text || !frame.body.trim()) {
+      setTextSize(Math.round(Math.min(160, Math.max(12, Math.min(48, Math.max(18, w * 0.06)) * factor))));
+      return;
+    }
+    const fits = () => {
+      if (area.scrollHeight > area.clientHeight + 1 || area.scrollWidth > area.clientWidth + 1) return false;
+      for (const pre of area.querySelectorAll('pre')) if (pre.scrollWidth > pre.clientWidth + 1) return false;
+      return true;
+    };
+    let lo = 14;
+    let hi = Math.min(72, Math.max(28, Math.round(w * 0.11)));
+    let best = lo;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      area.style.fontSize = `${mid}px`;
+      if (fits()) { best = mid; lo = mid + 1; } else { hi = mid - 1; }
+    }
+    const finalPx = Math.round(Math.min(160, Math.max(12, best * factor)));
+    area.style.fontSize = `${finalPx}px`;
+    setTextSize(finalPx);
+  }, [frame.body, frame.view.blank, frame.view.text, prefs.size]);
+  useLayoutEffect(() => { fit(); }, [fit, frame.view.header, frame.view.next, frame.current?.id, prefs.line, monitor]);
   useEffect(() => {
     if (!screen.current || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry && entry.contentRect.width > 0 && entry.contentRect.height > 0)
-        setScale(Math.min(entry.contentRect.width / 1280, entry.contentRect.height / 720));
-    });
+    const observer = new ResizeObserver(() => fit());
     observer.observe(screen.current);
     return () => observer.disconnect();
-  }, []);
+  }, [fit]);
   useEffect(() => { if (main.current) main.current.scrollTop = 0; }, [frame.current?.id, monitor]);
   useEffect(() => {
     if (!prefs.speed || frame.view.blank) return;
@@ -33,14 +62,14 @@ export function MonitorScreen({ rows, idx, monitor, nextLabel = 'Scene', prefs =
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [prefs.speed, frame.current?.id, frame.view.blank]);
-  const style = { background: frame.view.blank ? '#000000' : prefs.bg, color: prefs.text, '--monitor-text': prefs.text, '--monitor-chord': prefs.chord, fontSize: prefs.size * scale, lineHeight: prefs.line } as CSSProperties;
+  const style = { background: frame.view.blank ? '#000000' : prefs.bg, color: prefs.text, '--monitor-text': prefs.text, '--monitor-chord': prefs.chord, lineHeight: prefs.line } as CSSProperties;
   return <section ref={screen} data-testid="stage-screen" className="flex h-full min-h-0 w-full flex-col overflow-hidden" style={style}>
     {!frame.view.blank && <>
-      {frame.view.header && <header className="shrink-0 border-b border-current/20 px-[0.6em] py-[0.3em] text-[0.7em] font-bold" style={{ color: prefs.chord }}>{frame.current?.song ?? '—'}</header>}
-      <div ref={main} data-testid="stage-text" className="min-h-0 flex-1 overflow-auto px-[0.6em] py-[0.4em] [&_.leading-tight]:leading-[inherit]" onWheel={onManualScroll} onTouchStart={onManualScroll} onPointerDown={onManualScroll}>
+      {frame.view.header && <header className="shrink-0 border-b border-current/20 px-3 py-1.5 font-bold" style={{ color: prefs.chord, fontSize: barSize }}>{frame.current?.song ?? '—'}</header>}
+      <div ref={main} data-testid="stage-text" className="min-h-0 flex-1 overflow-auto px-3 py-2 [&_.leading-tight]:leading-[inherit]" style={{ fontSize: textSize }} onWheel={onManualScroll} onTouchStart={onManualScroll} onPointerDown={onManualScroll}>
         {frame.view.text && <ChordText src={frame.body} size="text-[1em]" />}
       </div>
-      {frame.view.next && frame.next && <footer className="shrink-0 border-t border-current/20 px-[0.6em] py-[0.3em] text-[0.65em]">Next {nextLabel.trim() || 'Scene'}: <b>{frame.next.song}</b></footer>}
+      {frame.view.next && frame.next && <footer className="shrink-0 border-t border-current/20 px-3 py-1.5" style={{ fontSize: barSize }}>Next {nextLabel.trim() || 'Scene'}: <b>{frame.next.song}</b></footer>}
     </>}
   </section>;
 }
