@@ -1,4 +1,7 @@
 import { NumericInput } from "./NumericInput";
+import { MediaFilePicker } from "./MediaFilePicker";
+import { ShowLock } from "./ShowLock";
+import { HealthBar } from "./HealthBar";
 import { editHistory, reduceEdits } from "@/lib/show/editHistory";
 import { duplicateCue as copyCue } from "@/lib/show/duplicateCue";
 import { useNavigate } from "@tanstack/react-router";
@@ -102,7 +105,8 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const engineRef = useRef<Engine | null>(null);
   const [history, dispatchEdit] = useReducer(reduceEdits, undefined, () => editHistory(emptyShow()));
   const show = history.present;
-  const setShow = useCallback((value: Show | ((s: Show) => Show)) => dispatchEdit({ type: "edit", value }), []);
+  const lockRef = useRef(false);
+  const setShow = useCallback((value: Show | ((s: Show) => Show)) => { if (!lockRef.current) dispatchEdit({ type: "edit", value }); }, []);
   const resetShow = useCallback((value: Show) => dispatchEdit({ type: "reset", value }), []);
   const [loaded, setLoaded] = useState(false);
   const [saved, setSaved] = useState<"ok" | "saving" | "error">("ok");
@@ -142,6 +146,10 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [learning, setLearning] = useState<PedalAction | null>(null);
   const [lastMidi, setLastMidi] = useState<MidiIn | null>(null);
   const [locked, setLocked] = useState(false);
+  const [lockPrompt, setLockPrompt] = useState(false);
+  const lockCode = useRef<string | null>(null);
+  const lockUi = useRef(false);
+  lockUi.current = locked || lockPrompt;
   const [cartFull, setCartFull] = useState(false);
   const [dmxFull, setDmxFull] = useState(false);
   const [projectionFull, setProjectionFull] = useState(false);
@@ -314,7 +322,20 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const pfRest = useMemo(() => (pf ?? []).filter((x) => x.code !== "numberOrder"), [pf]);
   const pfCount = pfRest.length + orderIssues.length + diags.length;
   const patchCue = (id: string, p: Partial<Cue>) => setShow((s) => ({ ...s, songs: s.songs.map((sg) => (sg.cues.some((c) => c.id === id) ? { ...sg, cues: sg.cues.map((c) => (c.id === id ? ({ ...c, ...p } as Cue) : c)) } : sg)) }));
-  const toggleLock = () => { if (!locked) void runPreflight(); setLocked((l) => !l); };
+  const toggleLock = () => setLockPrompt(true);
+  const lockShow = (code: string) => {
+    engine().panic(0);
+    engine().stopPfl();
+    engine().operatorLocked = true;
+    lockCode.current = code; lockRef.current = true;
+    setLocked(true); setLockPrompt(false);
+  };
+  const unlockShow = (code: string) => {
+    if (code !== lockCode.current) return false;
+    lockCode.current = null; lockRef.current = false;
+    engine().operatorLocked = false; setLocked(false); setLockPrompt(false);
+    return true;
+  };
   const prevWarn = useRef<string[]>([]);
   useEffect(() => {
     const fixed = prevWarn.current.filter((x) => !warnings.includes(x));
@@ -381,7 +402,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const lastGoAt = useRef<number | null>(null);
   const lastEsc = useRef<number | null>(null);
   const go = useCallback(() => {
-    if (standbyIdx < 0 || backup) return;
+    if (lockRef.current || standbyIdx < 0 || backup) return;
     const t = performance.now();
     if (!acceptGo(lastGoAt.current, t, goGuard)) return;
     trackFeature("pult.go", true);
@@ -396,7 +417,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   /** Timecode trigger: fire a specific cue as if it were on standby. */
   const fireById = (id: string) => {
     const i = flat.findIndex((c) => c.id === id);
-    if (i < 0 || backup) return;
+    if (lockRef.current || i < 0 || backup) return;
     engine().go(playFlat, i);
     setLiveId(id);
     setLastGo(performance.now());
@@ -462,7 +483,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
 
   const step = useCallback(
     (d: number) => {
-      if (!flat.length) return;
+      if (lockRef.current || !flat.length) return;
       const i = Math.max(0, Math.min(flat.length - 1, (standbyIdx < 0 ? flat.length : standbyIdx) + d));
       setStandbyId(flat[i]!.id);
     },
@@ -471,6 +492,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (lockUi.current) return;
       const t = e.target as HTMLElement;
       if (document.querySelector('[data-cue-guide="true"]')) return;
       if (t.closest("[data-shortcut-capture]")) return;
@@ -505,6 +527,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
 
   const midiRef = useRef<(b: number[]) => void>(() => {});
   midiRef.current = (b) => {
+    if (lockRef.current) return;
     const ev = parseMidiIn(b);
     if (!ev) return;
     setLastMidi(ev);
@@ -832,6 +855,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     songs: show.songs.map((s) => ({ id: s.id, name: s.name, cues: s.cues.map((c) => ({ id: c.id, name: c.name, type: c.type, color: cueColor(show, c), ...monitorFields(c, c.id === liveId ? liveReveal : 0), stikord: c.stikord ?? "", hasAudio: c.type === "audio" && !!c.fileId, ...(c.click ? { click: c.click } : {}) })) })),
   }), [show, standbyId, active, midiPorts, muted, locked, liveId, liveReveal, lastGo, speakerRun, txLog]);
   const onRemote = (c: RemoteCmd) => {
+    if (lockRef.current) return;
     if (c.t === "go") go();
     else if (c.t === "panic") panic();
     else if (c.t === "stopAll") hardStop();
@@ -856,6 +880,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background font-sans text-foreground">
+      <div className="contents" inert={locked}>
       {(() => { const menus: Menu[] = [
         { label: tr("Filer"), items: [
           { label: tr("Åbn show…"), keys: shortcutText("open"), onClick: () => void openShow(), disabled: locked },
@@ -951,7 +976,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         <button onClick={() => toggleMute()} className={`rounded px-3 py-1.5 text-sm font-bold ${muted ? "bg-destructive text-destructive-foreground" : "bg-secondary"}`} title={tr("Mute alle lydudgange")}>{muted ? tr("🔇 PA MUTED") : "🔊 PA"}</button>
         <button onClick={() => void runPreflight()} title={tr("Tjek lydfiler, udgange, MIDI og cues før showet starter")} className="rounded bg-secondary px-3 py-1.5 text-sm font-bold">🛡️ {tr("Tjek show")}</button>
         <button onClick={() => setKeysOpen(true)} title={tr("Vis alle tastaturgenveje (?)")} aria-label={tr("Genveje")} className="rounded bg-secondary px-3 py-1.5 text-sm font-black">?</button>
-        <button onClick={toggleLock} title={tr("Lås mod utilsigtede ændringer under live-afvikling (Ctrl+L)")} className={`rounded px-3 py-1.5 text-sm font-black ${locked ? "bg-standby text-background" : "bg-secondary"}`}>{locked ? tr("🔒 LÅST TIL LIVE") : tr("🔓 Lås show")}</button>
+        <button onClick={toggleLock} title="Lock the entire console with a session code" className={`rounded px-3 py-1.5 text-sm font-black ${locked ? "bg-standby text-background" : "bg-secondary"}`}>{locked ? "🔒 Show locked" : "🔓 Lock show"}</button>
         {tcOpen && <TimecodePanel engine={engine} outputs={outputs.filter((o) => o.id).map((o) => ({ deviceId: o.id, label: o.label }))} goId={lastGo} targets={flat.filter((c) => c.tc?.trim()).map((c) => ({ id: c.id, name: c.name, tc: c.tc! }))} onTrigger={fireById} onClose={() => setTcOpen(false)} />}
         {clickOpen && <ClickGenerator onClose={() => setClickOpen(false)} onCreate={createClickCue} />}
         {importOpen && <SetlistImport onClose={() => setImportOpen(false)} onImport={importSetlist} />}
@@ -1069,7 +1094,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           <button
             data-tour="go"
             onClick={go}
-            disabled={!standby}
+            disabled={locked || !standby}
             title={tr("Kør næste cue i setlisten (Mellemrum)")}
             className="h-[clamp(5rem,30cqw,8rem)] rounded-xl bg-go text-[clamp(2rem,16cqw,3.75rem)] font-black tracking-widest text-go-foreground shadow-[0_0_40px_-8px_var(--go)] transition active:scale-[0.98] disabled:opacity-30"
           >
@@ -1355,6 +1380,9 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
           onTestMidi={(port) => engine().sendMidi({ id: "t", port, kind: "noteon", channel: 1, data1: 60, data2: 127 })}
         />
       )}
+      <HealthBar engine={engineRef.current} audioIssue={diags.some((d) => d.code === "audioOutGone")} midiIssue={diags.some((d) => d.code.startsWith("midi"))} midiKnown={!!engineRef.current?.midi} midiCount={midiPorts.length + midiIns.length} onDetails={() => void runPreflight()} />
+      </div>
+      {(locked || lockPrompt) && <ShowLock key={locked ? "unlock" : "lock"} locked={locked} onLock={lockShow} onUnlock={unlockShow} onClose={() => setLockPrompt(false)} />}
     </div>
   );
 }
@@ -1566,7 +1594,8 @@ function ClickExport({ fileId, name, click }: { fileId: string; name: string; cl
 }
 
 /** The tab last chosen in the Cue Inspector, so picking another cue keeps it. */
-let inspectorTab: "type" | "general" | "notes" = "general";
+type InspectorTab = "type" | "general" | "timing" | "advanced" | "notes";
+let inspectorTab: InspectorTab = "general";
 
 function Inspector(props: {
   cue: Cue; show: Show; flat: Cue[]; midiPorts: string[]; outputs: Output[];
@@ -1593,9 +1622,9 @@ function Inspector(props: {
   const set = (p: Record<string, unknown>) => onChange(p as Partial<Cue>);
   const tr = useTrApp();
   const typeTab: Record<string, string> = { video: tr("Video"), image: tr("Billede"), audio: tr("🔊 Lyd"), midi: "🎹 MIDI", osc: "🌐 OSC", fade: tr("📉 Fade"), stop: tr("⏹ Stop"), pause: tr("⏸ Pause"), wait: tr("⏱ Vent"), memo: "📱 Monitor", dmx: tr("💡 Lys"), group: tr("🗂 Gruppe") };
-  const [tab, setTabState] = useState<"type" | "general" | "notes">(props.guidedSection ? "type" : inspectorTab);
+  const [tab, setTabState] = useState<InspectorTab>(props.guidedSection ? "type" : inspectorTab);
   const setTab = (t: typeof tab) => { inspectorTab = t; setTabState(t); };
-  const tabs: [typeof tab, string][] = [["general", tr("⚙️ Generelt")], ["type", typeTab[cue.type] ?? "Cue"], ["notes", "Operator notes"]];
+  const tabs: [typeof tab, string][] = [["general", "General"], ["type", typeTab[cue.type] ?? "Cue"], ["timing", "Timing"], ["advanced", "Advanced"], ["notes", "Operator notes"]];
   return (
     <div className="cue-inspector flex flex-col gap-3">
       {!props.guidedSection && <>
@@ -1618,8 +1647,8 @@ function Inspector(props: {
         <Field label={tr("Manuskript-ref (side/replik)")}><input className={inputCls} placeholder={tr("fx s. 34")} value={cue.ref ?? ""} onChange={(e) => set({ ref: e.target.value })} /></Field>
       </div>
       <Field label={tr("Stikord (hvornår skal der trykkes GO?)")}><input className={inputCls} placeholder={tr("fx Efter guitarsolo")} value={cue.stikord ?? ""} onChange={(e) => set({ stikord: e.target.value })} /></Field>
-      <Field label={tr("Timecode-trigger (HH:MM:SS:FF, tom = fra)")}><input className={inputCls + " font-mono"} placeholder="01:00:12:00" value={cue.tc ?? ""} onChange={(e) => set({ tc: e.target.value.replace(/[^0-9:;.]/g, "") })} /></Field>
-
+      </>}
+      {tab === "timing" && <>
       <div className="border-y border-border py-3">
         <div className="mb-2 text-xs font-bold uppercase tracking-widest text-standby">{tr("Afvikling")}</div>
         {props.inGroup ? <Field label={props.inPlaylist ? tr("Ekstra pause før dette nummer (sekunder)") : tr("Start efter gruppe-GO (sekunder, 0 = straks)")}><Num value={cue.preWait} onChange={(n) => set({ preWait: Math.max(0, n) })} /></Field> : <>
@@ -1638,6 +1667,10 @@ function Inspector(props: {
         </div></>}
       </div>
 
+      </>}
+      {tab === "advanced" && <>
+      <Field label={tr("Timecode-trigger (HH:MM:SS:FF, tom = fra)")}><input className={inputCls + " font-mono"} placeholder="01:00:12:00" value={cue.tc ?? ""} onChange={(e) => set({ tc: e.target.value.replace(/[^0-9:;.]/g, "") })} /></Field>
+
       <Field label={tr("Farve (kun dette cue)")}>
         <div className="flex items-center gap-2">
           {["#ef4444","#f59e0b","#eab308","#22c55e","#3b82f6","#a855f7","#ec4899"].map((col) => <button key={col} title={tr("Vælg farve")} onClick={() => set({ color: col })} className="h-6 w-6 rounded-full border border-border" style={{ backgroundColor: col }} />)}
@@ -1646,13 +1679,17 @@ function Inspector(props: {
         </div>
       </Field>
 
+      {props.onSaveDefault && <div className="flex flex-wrap items-center gap-2 rounded border border-dashed border-border p-2 text-xs">
+        <span className="text-muted-foreground">{tr("Standard for nye cues af typen")} {tr(TYPE_LABEL[cue.type])}{show.cueDefaults?.[cue.type] ? ` (${tr("sat")})` : ""}:</span>
+        <button type="button" onClick={() => props.onSaveDefault?.(cue)} className="rounded bg-secondary px-2 py-1 font-semibold hover:bg-accent">{tr("Gem dette cue som standard")}</button>
+        {show.cueDefaults?.[cue.type] && <button type="button" onClick={() => props.onResetDefault?.(cue.type)} className="text-muted-foreground underline">{tr("Nulstil til fabriksindstillinger")}</button>}
+      </div>}
       </>}
       {(props.guidedSection === "type" || tab === "type") && <>
       {cue.type === "audio" && (
         <>
           <Field label={tr("Lydfil")}>
-            <input type="file" accept="audio/*" className="text-sm" onChange={(e) => e.target.files?.[0] && props.onFile(e.target.files[0])} />
-            <div className="mt-1 truncate text-xs text-muted-foreground">{cue.fileName || tr("Ingen fil valgt")}</div>
+            <MediaFilePicker accept="audio/*" name={cue.fileName || ""} onFile={props.onFile} />
           </Field>
           {props.guidedSection && <Field label={tr("Lydudgang")}><select aria-label={tr("Lydudgang")} className={inputCls} value={cue.outputId} onChange={(e) => set({ outputId: e.target.value })}>
             {slots(show, "audio").map((sl, i) => <option key={`slot-${i}`} value={slotRef(i + 1)}>{slotLabel(i + 1, sl, "audio")}</option>)}
@@ -1792,11 +1829,7 @@ function Inspector(props: {
       </>}
       {tab === "notes" && <>
       <MonitorNotes key={cue.id} cue={cue} monitors={show.monitors ?? []} onChange={onChange} />
-      {props.onSaveDefault && <div className="flex flex-wrap items-center gap-2 rounded border border-dashed border-border p-2 text-xs">
-        <span className="text-muted-foreground">{tr("Standard for nye cues af typen")} {tr(TYPE_LABEL[cue.type])}{show.cueDefaults?.[cue.type] ? ` (${tr("sat")})` : ""}:</span>
-        <button type="button" onClick={() => props.onSaveDefault?.(cue)} className="rounded bg-secondary px-2 py-1 font-semibold hover:bg-accent">{tr("Gem dette cue som standard")}</button>
-        {show.cueDefaults?.[cue.type] && <button type="button" onClick={() => props.onResetDefault?.(cue.type)} className="text-muted-foreground underline">{tr("Nulstil til fabriksindstillinger")}</button>}
-      </div>}
+
       </>}
     </div>
   );

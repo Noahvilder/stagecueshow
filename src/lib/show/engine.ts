@@ -86,6 +86,9 @@ export class Engine {
     this.visuals[screen - 1]!.enablePixels(enabled);
   }
   private ctxs = new Map<string, AudioContext>();
+  /** Operator pause lock: all firing paths, including remote/timecode/test, share this gate. */
+  operatorLocked = false;
+  audioHealth() { return [...this.ctxs.values()].map((ctx) => ctx.state); }
   private buffers = new Map<string, AudioBuffer>();
   private players = new Map<string, Player>();
   private timers = new Set<ReturnType<typeof setTimeout>>();
@@ -155,7 +158,10 @@ export class Engine {
   }
   /** Play a 1 s 1 kHz test tone on the chosen channel(s), to check which outputs reach the mixer. */
   async testTone(outputId: string, ch: number, mono: boolean) {
+    if (this.operatorLocked) return;
+    const generation = this.transportGeneration;
     const c = await this.ctx(outputId);
+    if (this.operatorLocked || generation !== this.transportGeneration) return;
     const o = c.createOscillator(); o.frequency.value = 1000;
     const g = c.createGain(); const t = c.currentTime;
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.25, t + 0.02);
@@ -166,9 +172,12 @@ export class Engine {
   private pflSrc: AudioBufferSourceNode | null = null;
   /** Pre-listen a file on the PFL output without firing the cue. Resolves when playback ends. */
   async pfl(fileId: string, outputId: string, ch: number, onEnd: () => void) {
+    if (this.operatorLocked) return;
+    const generation = this.transportGeneration;
     this.stopPfl();
     const c = await this.ctx(outputId);
     const buf = await this.buffer(fileId, c);
+    if (this.operatorLocked || generation !== this.transportGeneration) { onEnd(); return; }
     const src = c.createBufferSource(); src.buffer = buf;
     const g = c.createGain(); g.channelCount = 2; g.channelCountMode = "explicit";
     src.connect(g);
@@ -215,6 +224,7 @@ export class Engine {
   }
   /** Send one message now; an LFO message starts its sweep (shown in the active list until it ends or is stopped). */
   sendMidi(m: MidiMsg, cueId = "test", name = "CC LFO") {
+    if (this.operatorLocked) return;
     if (m.kind === "lfo") return this.startLfo(cueId, name, m);
     const to = this.midiOut(m);
     if (!to) return;
@@ -340,8 +350,10 @@ export class Engine {
 
   private async playAudio(cue: AudioCue) {
     if (!cue.fileId) return this.onError(tn("\"{0}\": ingen lydfil valgt", cue.name));
+    const generation = this.transportGeneration;
     const ctx = await this.ctx(cue.outputId);
     const buffer = await this.buffer(cue.fileId, ctx);
+    if (this.operatorLocked || generation !== this.transportGeneration) return;
     this.removePlayer(cue.id);
     const gain = ctx.createGain();
     const pan = ctx.createStereoPanner();
@@ -443,6 +455,7 @@ export class Engine {
   }
 
   async execute(cue: Cue) {
+    if (this.operatorLocked) return false;
     try {
       switch (cue.type) {
         case "video":
@@ -559,6 +572,7 @@ export class Engine {
 
   /** Fire cue at index i, honouring pre-wait, then follow its auto-follow chain. */
   go(flat: Cue[], i: number) {
+    if (this.operatorLocked) return;
     const cue = flat[i];
     if (!cue) return;
     ++this.transportGeneration;

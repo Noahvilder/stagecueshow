@@ -113,3 +113,9 @@
 - [x] 14: Live progress, paused/indefinite status and fade progress implemented on cue rows; build checked, no browser check.
 - [x] 25: Live pre/post waits on cue rows and in Active cues; queued follow cancelled on stop, panic and new GO. Eight focused logic tests pass; no full suite or browser check.
 - [x] Remove timeline view (12) from the wish list without renumbering other items.
+
+## Console lock, Inspector and health
+- [x] 13: Session code entered twice; locking stops cues, blocks local/remote/timecode GO and editing, matching-code unlock. Focused code/engine checks pass; no browser check.
+- [x] 16: General/type, Timing and Advanced tabs; preserve selected tab and operator notes. Build checked; no browser check.
+- [x] 18: Fixed health footer with live audio state, detected MIDI, successful DMX fps and available battery status; unknown remains unknown, errors stay in notifications. Focused DMX checks pass; no hardware/browser check.
+- [x] English visible media file picker independent of browser language (audio including group/wizard, video and image); system file dialog still follows the computer language. Build checked; no browser check.

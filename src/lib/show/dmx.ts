@@ -84,6 +84,13 @@ export class DmxOut {
   settings: DmxSettings = DMX_DEFAULTS;
   onError: (m: string) => void = () => {};
   private errShown = false;
+  private sentAt: number[] = [];
+  private lastFailure = -Infinity;
+  /** Successful complete universe batches, not the configured frame-rate or receiver connectivity. */
+  outputHealth(now = performance.now()) {
+    this.sentAt = this.sentAt.filter((at) => now - at < 1000);
+    return { fps: this.sentAt.length, failed: now - this.lastFailure < 1000, hold: this.hold };
+  }
 
   configure(s: DmxSettings | undefined) {
     this.settings = { ...DMX_DEFAULTS, ...s };
@@ -136,7 +143,8 @@ export class DmxOut {
     const t = (globalThis as unknown as TauriWin).__TAURI_INTERNALS__;
     if (!t || this.hold) return;
     this.seq = (this.seq + 1) % 256;
-    for (const f of this.frames(this.seq)) t.invoke("send_udp", { host: f.host, port: f.port, data: Array.from(f.data) }).then(() => { this.errShown = false; }, (e) => {
+    void Promise.all(this.frames(this.seq).map((f) => t.invoke("send_udp", { host: f.host, port: f.port, data: Array.from(f.data) }))).then(() => { this.errShown = false; this.sentAt = this.sentAt.filter((at) => performance.now() - at < 1000); this.sentAt.push(performance.now()); }, (e) => {
+      this.lastFailure = performance.now();
       if (!this.errShown) { this.errShown = true; this.onError(tn("DMX kunne ikke sendes: {0}", String(e))); }
     });
   }

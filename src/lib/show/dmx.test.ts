@@ -1,7 +1,24 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { encodeArtNet, encodeSacn, parseQuick, DmxOut, sacnHost, dmxAddr, dmxLabel, dmxSplit, universeCount, DMX_DEFAULTS } from "./dmx";
 
 describe("dmx", () => {
+  it("reports only successful recent frame batches, and flags send failures", async () => {
+    const invoke = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal("__TAURI_INTERNALS__", { invoke });
+    const clock = vi.spyOn(performance, "now").mockReturnValue(1000);
+    const d = new DmxOut();
+    try {
+      expect(d.outputHealth(1000).fps).toBe(0);
+      d.set(1, 100);
+      await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+      expect(d.outputHealth(1000)).toEqual({ fps: 1, failed: false, hold: false });
+      expect(d.outputHealth(2001).fps).toBe(0);
+      clock.mockReturnValue(2001); invoke.mockRejectedValueOnce(new Error("disconnected"));
+      d.set(1, 0);
+      await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+      expect(d.outputHealth(2001)).toEqual({ fps: 0, failed: true, hold: false });
+    } finally { d.dispose(); clock.mockRestore(); vi.unstubAllGlobals(); }
+  });
   it("Art-Net header, universe and data", () => {
     const lv = new Uint8Array(512); lv[0] = 255; lv[511] = 7;
     const p = encodeArtNet(lv, 2);
