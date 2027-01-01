@@ -852,7 +852,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       setShow({ ...show, songs: show.songs.map((s) => ({ ...s, cues: s.cues.map(upd) })) });
     }
   };
-  const mainRun = active.filter((a) => a.state !== "pre" && a.duration && isFinite(a.duration)).sort((a, b) => b.duration! - b.elapsed - (a.duration! - a.elapsed))[0];
+  const mainRun = active.filter((a) => a.state !== "pre" && a.state !== "post" && a.duration && isFinite(a.duration)).sort((a, b) => b.duration! - b.elapsed - (a.duration! - a.elapsed))[0];
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background font-sans text-foreground">
@@ -1165,7 +1165,10 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                 {cues.map((c) => {
                   const idx = flat.indexOf(c);
                   const isStandby = c.id === standbyId;
-                  const isRunning = active.some((a) => a.cueId === c.id);
+                  const cueRuns = active.filter((a) => a.cueId === c.id);
+                  const isRunning = cueRuns.length > 0;
+                  const progress = cueRuns.find((a) => a.state === "run" || a.state === "paused") ?? cueRuns[0];
+                  const pct = progress?.duration && isFinite(progress.duration) ? Math.max(0, Math.min(100, progress.elapsed / progress.duration * 100)) : 0;
                   return (
                     <div
                       key={c.id}
@@ -1186,7 +1189,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                       onClick={() => { setSelectedId(c.id); setSelectedSongId(song.id); setStandbyId(c.id); }}
                       onDoubleClick={() => { setStandbyId(c.id); }}
                       data-cue-id={c.id}
-                      style={{ borderLeftColor: cueColor(show, c), gridTemplateColumns: gridCols(view).replaceAll("_", " ") }}
+                      style={{ borderLeftColor: cueColor(show, c), gridTemplateColumns: gridCols(view).replaceAll("_", " "), backgroundImage: pct > 0 ? `linear-gradient(to right, color-mix(in srgb, var(--${progress?.state === "pre" || progress?.state === "post" ? "standby" : "go"}) 18%, transparent) ${pct}%, transparent ${pct}%)` : undefined }}
                       className={`grid cursor-pointer select-none items-center gap-2 border-b border-l-4 border-border px-2 py-0.5 text-sm leading-tight ${
                         selectedId === c.id ? "bg-accent" : "bg-card hover:bg-secondary"
                       } ${dropKey === c.id ? "border-t-4 border-t-standby" : ""} ${isStandby ? "outline outline-2 -outline-offset-2 outline-standby" : ""}`}
@@ -1196,6 +1199,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                       {view.number && <span className="font-mono text-sm text-muted-foreground" title={c.ref ? tr("Manuskript: {0}", c.ref) : undefined}>{c.number || idx + 1}</span>}
                       <div className="min-w-0">
                         <div className="break-words font-semibold">{c.name}</div>
+                        {cueRuns.length > 0 && <div className="flex flex-wrap gap-x-3 font-mono text-xs tabular-nums">{cueRuns.map((a) => <span key={a.key} className={a.state === "pre" || a.state === "post" ? "text-standby" : "text-go"}>{a.state === "pre" || a.state === "post" ? `⏱ ${a.state === "pre" ? "Pre" : "Post"}: ${Math.max(0, (a.duration ?? 0) - a.elapsed).toFixed(1)}s` : `${a.state === "paused" ? "❚❚ Paused" : "▶ Running"} · ${a.duration && isFinite(a.duration) ? `${Math.max(0, a.duration - a.elapsed).toFixed(1)}s left` : "∞"}`}</span>)}</div>}
                         {view.details && <div className="break-words text-xs text-muted-foreground">{summary(c, midiPorts, show, rowPrefs)}</div>}
                         {view.stikord && c.stikord && <div className="break-words text-xs font-bold text-standby">⏱ {c.stikord}</div>}
                         {view.monitors && (() => { const ch = monitorChanges(monitorFields(c, Infinity), show.monitors ?? []); return ch.length ? <div className="flex flex-wrap gap-1 pt-0.5">{ch.map((id) => { const name = id ? show.monitors?.find((m) => m.id === id)?.name ?? "" : "All monitors"; return <button key={id} type="button" title={`New text for ${name} on this cue – open the monitor`} onClick={(e) => { e.stopPropagation(); setSelectedId(c.id); setMonFull({ monitor: id, cueId: c.id }); }} className="rounded bg-secondary px-1.5 text-[11px] font-semibold text-muted-foreground hover:bg-accent hover:text-foreground">📱 {name}</button>; })}</div> : null; })()}
@@ -1448,11 +1452,11 @@ function ActiveBar({ row, color, onStop }: { row: ActiveRow; color: string; onSt
     <div className="relative overflow-hidden rounded border border-border bg-secondary">
       <div className="absolute inset-y-0 left-0 opacity-40" style={{ width: `${pct}%`, backgroundColor: color }} />
       <div className="relative flex items-center gap-2 px-2 py-1.5 text-sm">
-        <span className="font-bold">{row.state === "pre" ? "⏱" : row.state === "paused" ? "❚❚" : "▶"}</span>
+        <span className="font-bold">{row.state === "pre" || row.state === "post" ? `⏱ ${row.state === "pre" ? "Pre" : "Post"}` : row.state === "paused" ? "❚❚" : "▶"}</span>
         <span className="min-w-0 flex-1 break-words font-semibold">{row.name}</span>
         <span className="font-mono tabular-nums">{fmt(row.elapsed)}</span>
-        <span className="font-mono tabular-nums text-standby">-{fmt((row.duration ?? 0) - row.elapsed)}</span>
-        {row.type === "audio" && (
+        <span className="font-mono tabular-nums text-standby">{row.duration && isFinite(row.duration) ? `-${fmt(Math.max(0, row.duration - row.elapsed))}` : "∞"}</span>
+        {(row.type === "audio" || row.state === "pre" || row.state === "post") && (
           <button onClick={onStop} className="px-1 text-destructive" aria-label={tr("Stop")}>■</button>
         )}
       </div>

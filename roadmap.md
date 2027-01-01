@@ -108,3 +108,8 @@
 ## v0.1.12
 - [x] Version 0.1.12 set in Tauri config, Cargo manifest and regenerated Cargo lock; existing GitHub Actions workflow creates the signed Windows installer and update manifest.
 - [ ] Build and install the Windows release (requires GitHub Actions and owner's Windows PC).
+
+## Cue progress and wait countdowns
+- [x] 14: Live progress, paused/indefinite status and fade progress implemented on cue rows; build checked, no browser check.
+- [x] 25: Live pre/post waits on cue rows and in Active cues; queued follow cancelled on stop, panic and new GO. Eight focused logic tests pass; no full suite or browser check.
+- [x] Remove timeline view (12) from the wish list without renumbering other items.

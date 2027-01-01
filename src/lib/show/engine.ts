@@ -53,7 +53,7 @@ export interface ActiveRow {
   cueId: string;
   name: string;
   type: string;
-  state: "pre" | "run" | "paused";
+  state: "pre" | "post" | "run" | "paused";
   elapsed: number;
   duration: number | null;
 }
@@ -90,7 +90,9 @@ export class Engine {
   private players = new Map<string, Player>();
   private timers = new Set<ReturnType<typeof setTimeout>>();
   private pending = new Map<string, { cueId: string; name: string; type: string; start: number; dur: number }>();
+  private follows = new Map<string, { name: string; type: string; nextId: string; start: number; dur: number }>();
   private waits = new Map<string, { name: string; start: number; dur: number }>();
+  private timedRuns = new Map<string, { name: string; type: string; start: number; dur: number }>();
   /** Running CC LFOs, keyed by cue and message. */
   private lfos = new Map<string, { cueId: string; name: string; start: number; dur: number; timer: ReturnType<typeof setInterval>; finish?: () => void }>();
   /** Running playlists: group id → run token (a new GO or a stop invalidates the old run). */
@@ -455,6 +457,7 @@ export class Engine {
           break;
         case "dmx":
           dmx.run(cue);
+          this.trackRun(cue, cue.fade);
           break;
         case "osc": {
           const err = this.shadow ? null : await sendOsc(cue);
@@ -463,8 +466,10 @@ export class Engine {
         }
         case "fade":
           this.targets(cue.target).forEach((p) => this.fade(p, dbToGain(cue.volume), cue.duration, cue.stopAfter));
+          this.trackRun(cue, cue.duration);
           break;
         case "stop":
+          this.cancelQueued(cue.target);
           this.visuals.forEach((v) => v.stop(cue.target, cue.duration));
           this.targets(cue.target).forEach((p) =>
             cue.duration > 0 ? this.fade(p, 0, cue.duration, true) : this.removePlayer(p.cue.id),
@@ -478,8 +483,9 @@ export class Engine {
           break;
         case "wait": {
           const key = cue.id;
-          this.waits.set(key, { name: cue.name, start: performance.now(), dur: cue.duration });
-          this.later(cue.duration, () => this.waits.delete(key));
+          const wait = { name: cue.name, start: performance.now(), dur: cue.duration };
+          this.waits.set(key, wait);
+          this.later(cue.duration, () => { if (this.waits.get(key) === wait) this.waits.delete(key); });
           break;
         }
         case "memo":
@@ -503,9 +509,9 @@ export class Engine {
 
   /** Stop a playlist from advancing and drop its queued next item. */
   private endPlaylist(id: string) {
-    if (!this.groups.delete(id)) return false;
+    const stopped = this.groups.delete(id);
     this.pending.forEach((_, k) => { if (k.startsWith(id + ">")) this.pending.delete(k); });
-    return true;
+    return stopped;
   }
 
   /** Play a group's children one after another; shuffle draws a new order for every round. */
@@ -555,6 +561,9 @@ export class Engine {
   go(flat: Cue[], i: number) {
     const cue = flat[i];
     if (!cue) return;
+    ++this.transportGeneration;
+    this.follows.clear();
+    this.pending.forEach((_, k) => { if (!k.includes(">")) this.pending.delete(k); });
     this.onTx(flat.length === 1 ? { k: "fire", id: cue.id } : { k: "go", id: cue.id });
     this.advance(flat, i);
   }
@@ -565,14 +574,23 @@ export class Engine {
     const generation = this.transportGeneration;
     const run = async () => {
       if (generation !== this.transportGeneration) return;
+      if (cue.preWait > 0 && !this.pending.has(cue.id)) return;
       this.pending.delete(cue.id);
-      const success = await this.execute(cue);
-      if (!success || generation !== this.transportGeneration) return;
       const next = flat[i + 1];
-      if (!next || cue.follow === "manual") return;
-      const delay = cue.follow === "withStart" ? cue.postWait : this.durationOf(cue) + cue.postWait;
-      if (!isFinite(delay)) return;
-      this.later(delay, () => this.advance(flat, i + 1));
+      const follow = next && cue.follow !== "manual" ? { name: cue.name, type: cue.type, nextId: next.id, start: Infinity, dur: Math.max(0, cue.postWait) } : null;
+      if (follow) this.follows.set(cue.id, follow);
+      const success = await this.execute(cue);
+      if (!follow || !next) return;
+      if (this.follows.get(cue.id) !== follow) return;
+      if (!success || generation !== this.transportGeneration) { this.follows.delete(cue.id); return; }
+      const beforePost = cue.follow === "withStart" ? 0 : this.durationOf(cue);
+      if (!isFinite(beforePost)) { this.follows.delete(cue.id); return; }
+      follow.start = performance.now() + beforePost * 1000;
+      this.later(beforePost + follow.dur, () => {
+        if (generation !== this.transportGeneration || this.follows.get(cue.id) !== follow) return;
+        this.follows.delete(cue.id);
+        this.advance(flat, i + 1);
+      });
     };
     if (cue.preWait > 0) {
       this.pending.set(cue.id, { cueId: cue.id, name: cue.name, type: cue.type, start: performance.now(), dur: cue.preWait });
@@ -588,7 +606,9 @@ export class Engine {
     this.timers.forEach(clearTimeout);
     this.timers.clear();
     this.pending.clear();
+    this.follows.clear();
     this.waits.clear();
+    this.timedRuns.clear();
     this.stopLfos("all");
     for (const p of [...this.players.values()]) {
       if (fadeSec > 0 && !p.paused) this.fade(p, 0, fadeSec, true);
@@ -602,11 +622,26 @@ export class Engine {
   }
   /** Stopping a playlist also stops every item in it. */
   private halt(id: string) {
+    this.cancelQueued(id);
     if (this.endPlaylist(id)) this.playlists.get(id)?.children.forEach((ch) => this.halt(ch.id));
     this.visuals.forEach((v) => v.stop(id));
     this.pending.forEach((p, k) => { if (p.cueId === id) this.pending.delete(k); });
     this.stopLfos([id]);
     this.removePlayer(id);
+  }
+
+  private cancelQueued(id: string) {
+    this.follows.forEach((f, k) => { if (id === "all" || k === id || f.nextId === id) this.follows.delete(k); });
+    this.pending.forEach((p, k) => { if (id === "all" || p.cueId === id || k.startsWith(id + ">")) this.pending.delete(k); });
+    if (id === "all") { this.waits.clear(); this.timedRuns.clear(); }
+    else { this.waits.delete(id); this.timedRuns.delete(id); }
+  }
+
+  private trackRun(cue: Cue, dur: number) {
+    if (!(dur > 0 && isFinite(dur))) return;
+    const run = { name: cue.name, type: cue.type, start: performance.now(), dur };
+    this.timedRuns.set(cue.id, run);
+    this.later(dur, () => { if (this.timedRuns.get(cue.id) === run) this.timedRuns.delete(cue.id); });
   }
 
   snapshot(): ActiveRow[] {
@@ -615,11 +650,14 @@ export class Engine {
     this.pending.forEach((p, k) =>
       rows.push({ key: "pre" + k, cueId: p.cueId, name: p.name, type: p.type, state: "pre", elapsed: (now - p.start) / 1000, duration: p.dur }),
     );
+    this.follows.forEach((f, k) => {
+      if (f.dur > 0 && now >= f.start) rows.push({ key: "post" + k, cueId: k, name: f.name, type: f.type, state: "post", elapsed: Math.min(f.dur, (now - f.start) / 1000), duration: f.dur });
+    });
     this.players.forEach((p) => {
       let el = p.paused ? p.offset : p.offset + p.ctx.currentTime - p.startedCtx;
       const len = p.end - p.start;
       if (p.cue.loop) el %= len;
-      rows.push({ key: p.cue.id, cueId: p.cue.id, name: p.cue.name, type: "audio", state: p.paused ? "paused" : "run", elapsed: el, duration: len });
+      rows.push({ key: p.cue.id, cueId: p.cue.id, name: p.cue.name, type: "audio", state: p.paused ? "paused" : "run", elapsed: el, duration: p.cue.loop ? null : len });
     });
     this.waits.forEach((w, k) =>
       rows.push({ key: "w" + k, cueId: k, name: w.name, type: "wait", state: "run", elapsed: (now - w.start) / 1000, duration: w.dur }),
@@ -627,6 +665,7 @@ export class Engine {
     this.lfos.forEach((l, k) =>
       rows.push({ key: "lfo" + k, cueId: l.cueId, name: l.name, type: "midi", state: "run", elapsed: (now - l.start) / 1000, duration: l.dur || null }),
     );
+    this.timedRuns.forEach((r, k) => rows.push({ key: "timed" + k, cueId: k, name: r.name, type: r.type, state: "run", elapsed: Math.min(r.dur, (now - r.start) / 1000), duration: r.dur }));
     return rows;
   }
 }
