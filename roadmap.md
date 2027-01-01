@@ -92,6 +92,7 @@
 - [x] Hjemmesiden er cookie-fri: Meta-pixel, Google-måling og cookie-banner er fjernet; privatlivspolitikken er opdateret.
 
 ## Concert: LFO and monitors
+- [x] Monitor live position follows actual cue starts through auto-follow and pre/post waits, without adding backup transport events.
 - [x] CC LFO controls and existing stopping paths implemented; live start and indefinite-duration behaviour explained in the editor.
 - [x] Monitor cue role editor, visibility choices and shared screen rendering implemented.
 - [x] Monitor Manager, internet/local links and local viewer rendering implemented; connection cleanup and QR freshness corrected.

@@ -235,6 +235,10 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       engineRef.current = new Engine();
       engineRef.current.onError = (m) => setError(m);
       engineRef.current.onTx = (e) => setTxLog((l) => pushTx(l, e));
+      engineRef.current.onCueStart = (cue) => {
+        setLiveId(cue.id);
+        setLastGo(performance.now());
+      };
       dmx.onError = (m) => setError(m);
       engineRef.current.onMidiLog = (dir, port, bytes) => {
         if (monPausedRef.current) return;
@@ -408,8 +412,6 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     trackFeature("pult.go", true);
     lastGoAt.current = t;
     engine().go(playFlat, standbyIdx);
-    setLiveId(playFlat[standbyIdx]!.id);
-    setLastGo(performance.now());
     const n = nextStandbyIndex(playFlat, standbyIdx);
     setStandbyId(n >= 0 ? playFlat[n]!.id : null);
   }, [playFlat, standbyIdx, backup, goGuard]);
@@ -419,8 +421,6 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     const i = flat.findIndex((c) => c.id === id);
     if (lockRef.current || i < 0 || backup) return;
     engine().go(playFlat, i);
-    setLiveId(id);
-    setLastGo(performance.now());
     const n = nextStandbyIndex(playFlat, i);
     setStandbyId(n >= 0 ? playFlat[n]!.id : null);
   };
@@ -442,8 +442,6 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       const i = playFlat.findIndex((c) => c.id === e.id);
       if (i < 0) return;
       engine().go(playFlat, i);
-      setLiveId(e.id);
-      setLastGo(performance.now());
     } else {
       const cue = deepCues(flat).find((c) => c.id === e.id);
       if (cue) engine().go([cue], 0);

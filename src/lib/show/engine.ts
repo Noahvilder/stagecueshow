@@ -104,6 +104,8 @@ export class Engine {
   private playlists = new Map<string, GroupCue>();
   /** Operator transport actions (GO, stop, panic), so a backup PC can follow along. */
   onTx: (e: Omit<TxEvent, "n">) => void = () => {};
+  /** Playback position, including auto-follow; never a new operator transport event. */
+  onCueStart: (cue: Cue) => void = () => {};
   /** Backup PC while it follows the master: play along, but send no MIDI/OSC so nothing is doubled. */
   shadow = false;
   midi: MIDIAccess | null = null;
@@ -594,6 +596,7 @@ export class Engine {
       const follow = next && cue.follow !== "manual" ? { name: cue.name, type: cue.type, nextId: next.id, start: Infinity, dur: Math.max(0, cue.postWait) } : null;
       if (follow) this.follows.set(cue.id, follow);
       const success = await this.execute(cue);
+      if (success && generation === this.transportGeneration) this.onCueStart(cue);
       if (!follow || !next) return;
       if (this.follows.get(cue.id) !== follow) return;
       if (!success || generation !== this.transportGeneration) { this.follows.delete(cue.id); return; }

@@ -33,6 +33,19 @@ describe("live cue waits", () => {
     expect(engine.snapshot().find(r => r.state === "post")).toMatchObject({ duration: 2, elapsed: 1 });
   });
 
+  it.each(["afterEnd", "withStart"] as const)("updates the live monitor position through %s without duplicating transport events", async follow => {
+    const started = vi.fn(); const transport = vi.fn();
+    engine.onCueStart = started; engine.onTx = transport;
+    const cues = chain(); cues[0] = { ...cues[0]!, follow };
+    engine.go(cues, 0);
+    expect(started).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(started.mock.calls.map(([cue]) => cue.id)).toEqual(["first"]);
+    await vi.advanceTimersByTimeAsync(follow === "withStart" ? 2000 : 5000);
+    expect(started.mock.calls.map(([cue]) => cue.id)).toEqual(["first", "next"]);
+    expect(transport).toHaveBeenCalledTimes(1);
+  });
+
   it.each(["stop", "stopAll", "panic", "newGo"] as const)("cancels post-wait and its queued next cue on %s", async action => {
     const execute = vi.spyOn(engine, "execute");
     engine.go(chain(), 0);
