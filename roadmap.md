@@ -123,4 +123,4 @@
 
 - [x] Jævn tilpasning af show-pc-vinduer og monitors; små/store/separate vinduer og lokal monitor afprøvet, 342 tests består.
 - [x] Version 0.1.13 i appopsætning og Cargo-lockfil.
-- [ ] Udgiv hjemmesiden.
+- [x] Udgivelse af hjemmesiden bestilt; platformen færdiggør deploy.
