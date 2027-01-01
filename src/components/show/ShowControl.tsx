@@ -1342,7 +1342,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
 </FloatingWindow>
 </div>
 
-      {sceneOpen && <Dialog open onOpenChange={setSceneOpen}><DialogContent className="z-[100010]" aria-describedby={undefined}><DialogHeader><DialogTitle>{tr("Opret Akt/Scene")}</DialogTitle></DialogHeader><form onSubmit={(e) => {
+      {sceneOpen && <Dialog open onOpenChange={setSceneOpen}><DialogContent className="z-[100010]" aria-describedby={undefined} onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()}><DialogHeader><DialogTitle>{tr("Opret Akt/Scene")}</DialogTitle></DialogHeader><form onSubmit={(e) => {
         e.preventDefault(); if (!sceneName.trim() || locked) return;
         const id = uid(); setShow((s) => ({ ...s, songs: [...s.songs, { id, name: sceneName.trim(), cues: [] }] })); setSelectedSongId(id); setSelectedId(null); setSceneOpen(false);
       }}><label className="block space-y-2 text-sm font-semibold">{tr("Navn")}<input autoFocus aria-label={tr("Akt/Scene-navn")} className={inputCls} value={sceneName} onChange={(e) => setSceneName(e.target.value)} /></label><div className="mt-4 flex justify-end gap-2"><Button type="button" variant="ghost" onClick={() => setSceneOpen(false)}>{tr("Annuller")}</Button><Button type="submit" disabled={!sceneName.trim()}>{tr("Opret Akt/Scene")}</Button></div></form></DialogContent></Dialog>}
@@ -2065,7 +2065,7 @@ function Settings(props: {
     <input className="w-44 rounded border border-border bg-background px-2 py-1 text-sm" placeholder={tr("Kaldenavn, fx Headphones")} title={tr("Dit eget navn for porten – gemmes i showet")} value={show.ioAliases?.[kind]?.[key] ?? ""} onChange={(e) => setAlias(kind, key, e.target.value)} />
   );
   return (
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-background/80 p-6" onClick={props.onClose}>
+    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-background/80 p-6">
       <div className="show-settings flex h-[85vh] w-full max-w-4xl overflow-hidden rounded-lg border border-border bg-card" onClick={(e) => e.stopPropagation()}>
         <nav className="flex w-52 shrink-0 flex-col border-r border-border bg-background p-3">
           {SET_TABS.map(([k, label]) => <button key={k} onClick={() => setTab(k)} aria-current={tab === k ? "page" : undefined} className={`border-b border-l-2 border-b-border px-3 py-3 text-left text-sm font-semibold ${tab === k ? "border-l-standby bg-secondary text-foreground" : "border-l-transparent text-muted-foreground hover:bg-secondary hover:text-foreground"}`}>{tr(label)}</button>)}
@@ -2073,7 +2073,7 @@ function Settings(props: {
         <div className="min-w-0 flex-1 overflow-y-auto p-6">
         <div className="mb-5 flex items-center justify-between gap-3 border-b border-border pb-4">
           <h2 className="text-2xl font-bold">{tr(SET_TABS.find((t) => t[0] === tab)?.[1] ?? "Indstillinger")}</h2>
-          <Btn onClick={props.onClose}>{tr("Luk")}</Btn>
+          <button type="button" onClick={props.onClose} aria-label="Close" className="rounded bg-secondary px-3 py-1.5">✕</button>
         </div>
         <p className="mb-5 text-xs text-muted-foreground" data-testid="settings-scope">{SET_SCOPE[tab]}</p>
 

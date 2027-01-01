@@ -45,7 +45,7 @@ export function FindReplace({ show, outputs, midiPorts, onApply, onGo, onClose }
     : <select value={v} onChange={(e) => { set(e.target.value); setDone(null); }} className="w-full rounded border border-input bg-input px-2 py-1">{opts.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}</select>;
 
   return (
-    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm" onClick={onClose}>
+    <div className="fixed inset-0 z-[100000] flex items-center justify-center bg-background/70 p-4 backdrop-blur-sm">
       <div className="flex max-h-[85vh] w-full max-w-xl flex-col gap-3 overflow-hidden rounded-lg border border-border bg-card p-4" onClick={(e) => e.stopPropagation()} data-shortcut-capture>
         <div className="flex items-center justify-between"><h2 className="text-lg font-black">🔍 {tr("Find & erstat")}</h2><button onClick={onClose} title={tr("Luk")}>✕</button></div>
         <div className="flex flex-wrap gap-1">{MODES.map(([m, l]) => <button key={m} onClick={() => { setMode(m); const d = m === "midiCh" ? "1" : ""; setFrom(d); setTo(d); setDone(null); }} className={`rounded px-2 py-1 text-sm font-semibold ${mode === m ? "bg-primary text-primary-foreground" : "bg-secondary"}`}>{tr(l)}</button>)}</div>

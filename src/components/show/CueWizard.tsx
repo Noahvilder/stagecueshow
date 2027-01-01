@@ -42,7 +42,7 @@ export function CueWizard(props: {
     catch { setError(tr("Cuet kunne ikke gemmes. Prøv igen.")); setBusy(false); }
   };
   return <Dialog open onOpenChange={(open) => { if (!open && !busy) props.onClose(); }}>
-    <DialogContent data-cue-guide="true" aria-describedby="cue-guide-progress" className="z-[100010] flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden bg-card">
+    <DialogContent onInteractOutside={(e) => e.preventDefault()} onEscapeKeyDown={(e) => e.preventDefault()} data-cue-guide="true" aria-describedby="cue-guide-progress" className="z-[100010] flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-2xl flex-col overflow-hidden bg-card">
       <DialogHeader className="border-b border-border pb-4 pr-6">
         <DialogTitle>{props.editing ? tr("Rediger cue") : tr("Opret cue")} · {STEPS[step]}</DialogTitle>
         <DialogDescription id="cue-guide-progress">Step {step + 1} {tr("af")} {STEPS.length}</DialogDescription>

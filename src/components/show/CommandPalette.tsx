@@ -29,15 +29,16 @@ export function CommandPalette({ menus }: { menus: Menu[] }) {
     <>
       <button onClick={() => setOpen(true)} title={tr("Søg efter funktioner og indstillinger (Ctrl+F)")} className="ml-auto self-center rounded px-3 text-[13px] text-muted-foreground hover:bg-secondary hover:text-foreground">{tr("🔍 Søg")} <span className="font-mono text-xs">{tr("Ctrl+F")}</span></button>
       {open && (
-        <div className="fixed inset-0 z-[100001] flex items-start justify-center bg-background/70 pt-24" onMouseDown={() => setOpen(false)}>
+        <div className="fixed inset-0 z-[100001] flex items-start justify-center bg-background/70 pt-24">
           <div className="w-full max-w-xl overflow-hidden rounded-lg border border-border bg-card shadow-2xl" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between border-b border-border px-4 py-2"><span className="text-sm font-semibold">Search</span><button type="button" onClick={() => setOpen(false)} aria-label="Close" className="rounded px-2 py-1 text-muted-foreground">✕</button></div>
             <input
               ref={inp}
               value={q}
               onChange={(e) => { setQ(e.target.value); setSel(0); }}
               onKeyDown={(e) => {
                 e.stopPropagation();
-                if (e.key === "Escape") setOpen(false);
+                if (e.key === "Escape") e.preventDefault();
                 else if (e.key === "ArrowDown") { e.preventDefault(); setSel((s) => Math.min(hits.length - 1, s + 1)); }
                 else if (e.key === "ArrowUp") { e.preventDefault(); setSel((s) => Math.max(0, s - 1)); }
                 else if (e.key === "Enter") go(hits[sel]);

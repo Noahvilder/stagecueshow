@@ -124,3 +124,8 @@
 - [x] Jævn tilpasning af show-pc-vinduer og monitors; små/store/separate vinduer og lokal monitor afprøvet, 342 tests består.
 - [x] Version 0.1.13 i appopsætning og Cargo-lockfil.
 - [x] Udgivelse af hjemmesiden bestilt; platformen færdiggør deploy.
+
+## v0.1.14
+- [x] Console popup windows require an explicit close/cancel action; background clicks and Escape no longer dismiss Settings, Find & Replace, Click, Pro, cue guide, scene creation or command search. Ordinary dropdown menus remain unchanged.
+- [x] Version bumped to 0.1.14 in the desktop configuration and Cargo manifest.
+- [ ] Build/install the Windows release (requires GitHub Actions and owner’s Windows PC).
