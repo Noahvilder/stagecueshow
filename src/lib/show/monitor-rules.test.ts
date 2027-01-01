@@ -25,6 +25,24 @@ describe('concert monitor rules', () => {
   it('never shows next GO even in legacy monitor settings', () => {
     expect(monitorViewAt([{ monitorView: { '': { go: true } } }], 0).go).toBe(false);
   });
+  it('Follow Shared uses shared text and checkmarks even after earlier personal text', () => {
+    const rows = [
+      { ...row('a', 'Shared before'), monitorNotes: { bass: 'Personal before' }, monitorView: { '': { next: true }, bass: { blank: true } } },
+      { ...row('b'), monitorView: { bass: { followShared: true } } },
+      row('c', 'Updated for everyone'),
+    ];
+    expect(monitorFrame(rows, 1, 'bass').body).toBe('Shared before');
+    expect(monitorFrame(rows, 1, 'bass').view).toMatchObject({ next: true, blank: false });
+    expect(monitorFrame(rows, 2, 'bass').body).toBe('Updated for everyone');
+  });
+  it('allows personal text and checkmarks again when Follow Shared is disabled', () => {
+    const rows = [
+      { ...row('a', 'Shared'), monitorView: { bass: { followShared: true } } },
+      { ...row('b', 'Everyone'), monitorNotes: { bass: 'Bass only' }, monitorView: { bass: { followShared: false, next: false, blank: true } } },
+    ];
+    expect(monitorFrame(rows, 1, 'bass').body).toBe('Bass only');
+    expect(monitorFrame(rows, 1, 'bass').view.blank).toBe(true);
+  });
   it('shows the next scene only when enabled and skips cues in the current scene', () => {
     const rows = [row('a'), row('b'), row('c', '', 'Act 2')];
     expect(monitorFrame(rows, 0).next?.song).toBe('Act 2');

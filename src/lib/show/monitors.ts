@@ -44,6 +44,17 @@ export function monitorFields(c: Cue, elapsed = 0): { text: string; notes: strin
 }
 
 type ViewMap = Record<string, MonitorViewSet>;
+/** An explicit follow choice survives empty cues, until this role is edited again. */
+export function followsShared(flat: { monitorView?: ViewMap; monitorNotes?: Record<string, string> }[], idx: number, id?: string): boolean {
+  if (!id) return false;
+  for (let i = Math.min(idx, flat.length - 1); i >= 0; i--) {
+    const row = flat[i];
+    const own = row?.monitorView?.[id];
+    if (own) return own.followShared === true;
+    if (row?.monitorNotes?.[id]?.trim()) return false;
+  }
+  return false;
+}
 export interface MonitorView { text: boolean; go: boolean; next: boolean; header: boolean; blank: boolean }
 export const DEFAULT_VIEW: MonitorView = { text: true, go: false, next: false, header: true, blank: false };
 export const VIEW_PARTS: { key: keyof MonitorView; label: string }[] = [
@@ -54,6 +65,7 @@ export const VIEW_PARTS: { key: keyof MonitorView; label: string }[] = [
 ];
 /** What monitor `id` shows at cue `idx`: the latest choice made at or before it – the monitor's own entry on a cue wins over that cue's shared one – else everything on. */
 export function monitorViewAt(flat: { monitorView?: ViewMap }[], idx: number, id?: string): MonitorView {
+  if (followsShared(flat, idx, id)) id = undefined;
   for (let i = Math.min(idx, flat.length - 1); i >= 0; i--) {
     const m = flat[i]?.monitorView;
     const v = (id ? m?.[id] : undefined) ?? m?.[""];
@@ -66,7 +78,8 @@ export function monitorBefore(show: Show, cueId: string, id?: string): { view: M
   const rows = show.songs.flatMap((s) => s.cues.map((c) => ({ id: c.id, ...monitorFields(c, Infinity) })));
   const at = rows.findIndex((r) => r.id === cueId);
   if (at <= 0) return { view: DEFAULT_VIEW, text: "" };
-  return { view: monitorViewAt(rows, at - 1, id), text: monitorBody(rows[stickyIndex(rows, at - 1, id)], id) };
+  const textId = followsShared(rows, at - 1, id) ? undefined : id;
+  return { view: monitorViewAt(rows, at - 1, id), text: monitorBody(rows[stickyIndex(rows, at - 1, textId)], textId) };
 }
 
 /** How many seconds of a live group have "revealed" children – snapped to the last child start so state only changes at child starts. */
@@ -111,7 +124,8 @@ export type MonitorRow = { id: string; name: string; song: string; text?: string
 /** Same frame selection for console, internet and local monitor. Never exposes the operator's GO phrase. */
 export function monitorFrame(rows: MonitorRow[], idx: number, id?: string) {
   const current = rows[idx];
-  const source = rows[stickyIndex(rows, idx, id)];
+  const textId = followsShared(rows, idx, id) ? undefined : id;
+  const source = rows[stickyIndex(rows, idx, textId)];
   const next = rows.slice(Math.max(0, idx + 1)).find((r) => r.song !== current?.song);
-  return { current, body: monitorBody(source, id), view: monitorViewAt(rows, idx, id), next };
+  return { current, body: monitorBody(source, textId), view: monitorViewAt(rows, idx, id), next };
 }

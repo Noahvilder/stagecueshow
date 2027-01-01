@@ -179,7 +179,7 @@ export interface Show {
 }
 
 /** Parts of a stage monitor screen; a missing key means shown, `blank` means a black screen. */
-export interface MonitorViewSet { text?: boolean; go?: boolean; next?: boolean; header?: boolean; blank?: boolean }
+export interface MonitorViewSet { text?: boolean; go?: boolean; next?: boolean; header?: boolean; blank?: boolean; followShared?: boolean }
 
 export interface MonitorProfile {
   id: string;
