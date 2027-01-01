@@ -102,5 +102,5 @@
 - [x] 31: Undo/Redo show edits (Ctrl+Z / Ctrl+Y), bounded per-open-show history and editable shortcuts.
 - [x] 32: Duplicate selected cue (Ctrl+D), independent cue/message IDs and shared media references.
 - [x] Console overview: menus and quick buttons chosen by the owner; implement the agreed menu grouping, remove duplicate entries and add + Click alongside all existing cue buttons.
-- [ ] Console overview: window placement, Inspector tabs and cue-row information (not part of this menu pass).
+- [x] Console overview: start layout sized to the screen without overlap, Inspector with General first and the chosen tab kept between cues, and per-type cue-row details under View (per device). Not tried in the browser; no tests written, at the owner's request.
 - [ ] Help additions: manual update check, approved What's new content and versioned About (separate functionality, not part of this menu pass).

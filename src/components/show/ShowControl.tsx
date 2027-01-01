@@ -34,6 +34,9 @@ import { monitorChanges, monitorFields, revealedAt } from "@/lib/show/monitors";
 import { MonitorFocus, MonitorWall } from "./MonitorWall";
 import { GRID, snapRect, type SnapMode } from "@/lib/show/snap";
 import { TAB_TUNINGS, tabTemplate } from "@/lib/show/tabs";
+import { startLayout, type StartWin } from "@/lib/show/winLayout";
+import { ROW_PARTS, loadRowPrefs, saveRowPrefs, rowOn, rowText, toggleRow, type RowPrefs, type RowType } from "@/lib/show/rowInfo";
+import { lfoOf } from "@/lib/show/lfo";
 import { COLS, DEFAULT_VIEW, applyTips, gridCols, loadView, saveView, type ColKey, type ViewPrefs } from "@/lib/show/view";
 import { ClickGenerator } from "./ClickGenerator";
 import { TimecodePanel } from "./TimecodePanel";
@@ -118,6 +121,19 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
   const [liveId, setLiveId] = useState<string | null>(null);
   const [now, setNow] = useState(0);
   const [wins, setWins] = useState(defaultWins);
+  const deskRef = useRef<HTMLDivElement>(null);
+  /** Default windows with the four main ones laid out side by side for this screen. */
+  const freshWins = () => {
+    const d = defaultWins();
+    const el = deskRef.current;
+    const r = startLayout(el?.clientWidth || window.innerWidth, el?.clientHeight || window.innerHeight - 90);
+    for (const k of Object.keys(r) as StartWin[]) d[k] = { ...d[k], ...r[k] };
+    return d;
+  };
+  const [rowPrefs, setRowPrefs] = useState<RowPrefs>({});
+  const [rowDialog, setRowDialog] = useState(false);
+  useEffect(() => { setRowPrefs(loadRowPrefs()); }, []);
+  const toggleRowPart = (t: RowType, part: string) => setRowPrefs((p) => { const n = toggleRow(p, t, part); saveRowPrefs(n); return n; });
   const [snap, setSnapMode] = useState<SnapMode>("free");
   useEffect(() => { const m = localStorage.getItem("stagecue.snap"); if (m) setSnapMode(m as SnapMode); }, []);
   const [songQuery, setSongQuery] = useState("");
@@ -193,6 +209,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
     try {
       const w = guest ? null : localStorage.getItem(WIN_KEY);
       if (w) { const j = JSON.parse(w); for (const k in j) if (j[k]) j[k].popped = false; setWins({ ...defaultWins(), ...j }); }
+      else setWins(freshWins());
       const p = localStorage.getItem(PEDAL_KEY);
       if (p) setPedals(JSON.parse(p));
       const n = localStorage.getItem("stagecue.notesize");
@@ -883,13 +900,15 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         ] },
         { label: tr("Visning"), items: [
           ...(Object.keys(COLS) as ColKey[]).map((k) => ({ label: COLS[k], checked: view[k], onClick: () => toggleCol(k) })),
+          "sep",
+          { label: "Cue row details…", onClick: () => setRowDialog(true) },
         ] },
         { label: tr("Vinduer"), items: [
           ...(Object.keys(WIN_TITLES) as WinKey[]).filter((k) => k !== "monitors" && k !== "remote").map((k) => ({ label: WIN_TITLES[k], checked: wins[k].open, disabled: locked, onClick: () => (wins[k].open ? setWin(k, { open: false }) : (setWin(k, { open: true, min: false }), focusWin(k))) })),
           "sep",
           ...([["free", "Window snap: Free floating"], ["grid", "Window snap: Grid"], ["magnet", "Window snap: Magnetic edges"], ["both", "Window snap: Grid + magnetic edges"]] as const).map(([m, label]) => ({ label, checked: snap === m, onClick: () => { trackFeature(`window.${m}`); changeSnap(m); } })),
           "sep",
-          { label: tr("Nulstil layout"), onClick: () => setWins(defaultWins()), disabled: locked },
+          { label: tr("Nulstil layout"), onClick: () => setWins(freshWins()), disabled: locked },
         ] },
         { label: tr("Indstillinger"), items: [
           { label: "Audio, MIDI & show settings…", onClick: () => setSettings(true), disabled: locked },
@@ -1005,6 +1024,16 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
         </div>
       )}
       <HelpTips />
+      {rowDialog && <Modal title="Cue row details" onClose={() => setRowDialog(false)}>
+        <p className="mb-3 text-sm text-muted-foreground">Choose what each cue type shows on its row in the cue list. Saved on this device only.</p>
+        <div className="grid max-h-[60vh] gap-3 overflow-auto sm:grid-cols-2">
+          {(Object.keys(ROW_PARTS) as RowType[]).map((t) => <fieldset key={t} className="rounded border border-border p-2">
+            <legend className="px-1 text-sm font-bold">{TYPE_LABEL[t]}</legend>
+            {Object.entries(ROW_PARTS[t]).map(([part, label]) => <label key={part} className="flex items-center gap-2 py-0.5 text-sm"><input type="checkbox" checked={rowOn(rowPrefs, t, part)} onChange={() => toggleRowPart(t, part)} />{label}</label>)}
+          </fieldset>)}
+        </div>
+        <div className="mt-3"><Btn onClick={() => { setRowPrefs({}); saveRowPrefs({}); }}>Reset to defaults</Btn></div>
+      </Modal>}
       {monitorManager && <Modal title="Monitor Manager" onClose={() => setMonitorManager(false)}><MonitorProfiles show={show} onChange={setShow} /></Modal>}
       {tour && <WelcomeGuide onClose={closeTour} />}
       {backup && <HotStandby showId={showId} showName={show.name} cloud={!guest && !isOffline()} onState={onMaster} onAudible={setBackupAudible} onTakeOver={(auto) => { setBackup(false); if (auto) setError(tr("Master-pulten svarer ikke – denne PC har overtaget showet")); }} />}
@@ -1029,7 +1058,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
       </div>
       <input ref={relinkInput} type="file" hidden multiple {...({ webkitdirectory: "" } as any)} onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ""; void relinkFiles(fs.map((f) => ({ name: f.name, get: async () => f }))); }} />
 
-<div className="relative min-h-0 flex-1 overflow-hidden">
+<div ref={deskRef} className="relative min-h-0 flex-1 overflow-hidden">
 <FloatingWindow locked={locked} title={tr("Scene · Nu & Næste")} state={wins.stage} onChange={(p) => setWin("stage", p)} onFocus={() => focusWin("stage")} accent>
 <label className="flex items-center gap-2 px-3 py-2 text-xs"><input type="checkbox" checked={autoStop} disabled={locked} onChange={(e) => { setAutoStop(e.target.checked); localStorage.setItem("stagecue.autostop", e.target.checked ? "1" : "0"); }} />Auto-stop between scenes</label>
 <SpeakerTimer locked={locked} onStopAll={hardStop} onRun={setSpeakerRun} />
@@ -1167,7 +1196,7 @@ export function ShowControl({ showId, guest = false }: { showId: string; guest?:
                       {view.number && <span className="font-mono text-sm text-muted-foreground" title={c.ref ? tr("Manuskript: {0}", c.ref) : undefined}>{c.number || idx + 1}</span>}
                       <div className="min-w-0">
                         <div className="break-words font-semibold">{c.name}</div>
-                        {view.details && <div className="break-words text-xs text-muted-foreground">{summary(c, midiPorts, show)}</div>}
+                        {view.details && <div className="break-words text-xs text-muted-foreground">{summary(c, midiPorts, show, rowPrefs)}</div>}
                         {view.stikord && c.stikord && <div className="break-words text-xs font-bold text-standby">⏱ {c.stikord}</div>}
                         {view.monitors && (() => { const ch = monitorChanges(monitorFields(c, Infinity), show.monitors ?? []); return ch.length ? <div className="flex flex-wrap gap-1 pt-0.5">{ch.map((id) => { const name = id ? show.monitors?.find((m) => m.id === id)?.name ?? "" : "All monitors"; return <button key={id} type="button" title={`New text for ${name} on this cue – open the monitor`} onClick={(e) => { e.stopPropagation(); setSelectedId(c.id); setMonFull({ monitor: id, cueId: c.id }); }} className="rounded bg-secondary px-1.5 text-[11px] font-semibold text-muted-foreground hover:bg-accent hover:text-foreground">📱 {name}</button>; })}</div> : null; })()}
                       </div>
@@ -1354,27 +1383,35 @@ function followLabel(c: Cue) {
   return pre + (c.follow === "withStart" ? tn("⏩ Auto (start)") : tn("⏩ Auto (slut)")) + (c.postWait ? `+${c.postWait}s` : "");
 }
 
-function summary(c: Cue, ports: string[], show?: Show): string {
+function summary(c: Cue, ports: string[], show?: Show, rows: RowPrefs = {}): string {
   switch (c.type) {
     case "group":
       return `${c.children.length} ${isPlaylist(c) ? `cues ${c.mode === "shuffle" ? tn("i tilfældig rækkefølge") : tn("efter hinanden")}${c.loop ? tn(" · gentages") : ""}` : tn("cues samtidig")}: ${c.children.map((x) => x.name).join(", ")}`;
     case "video":
     case "image":
-      return `${c.fileName || "ingen fil"} · ${c.type === "image" ? c.duration > 0 ? `${c.duration}s` : "behold" : c.loop ? "loop" : "video"}`;
+      return rowText(rows, c.type, [["file", c.fileName || "ingen fil"], ["mode", c.type === "image" ? c.duration > 0 ? `${c.duration}s` : "behold" : c.loop ? "loop" : "video"]]);
     case "audio":
-      return `${c.fileName || "ingen fil"} · ${c.volume}dB${c.loop ? " · loop" : ""}`;
+      return rowText(rows, "audio", [["file", c.fileName || "ingen fil"], ["volume", `${c.volume}dB`], ["loop", c.loop && "loop"]]);
     case "midi":
       return c.messages.map((m) => {
         const hw = show ? resolveOut(show, "midi", m.port) : m.port;
         const missing = hw ? !ports.includes(hw) : false;
-        return `${m.port || "?"}${missing ? "⚠" : ""} ${midiKindInfo(m.kind).label} ch${m.channel} ${m.data1}${midiKindInfo(m.kind).d2 ? "/" + m.data2 : ""}`;
+        const k = midiKindInfo(m.kind);
+        const lfo = m.kind === "lfo" ? lfoOf(m) : null;
+        return rowText(rows, "midi", [
+          ["port", `${m.port || "?"}${missing ? "⚠" : ""}`],
+          ["kind", k.label],
+          ["channel", k.channel && `Ch: ${m.channel}`],
+          ["number", k.d1 && `${k.d1.label.split(" (")[0]}: ${m.data1}`],
+          ["value", lfo ? `Value: ${lfo.min}–${lfo.max}` : k.d2 && `${k.d2.label}: ${m.data2}`],
+        ], " ") || k.label;
       }).join(" · ");
     case "osc":
-      return `${c.host}:${c.port} ${c.address} ${c.args}`;
+      return rowText(rows, "osc", [["host", `${c.host}:${c.port}`], ["address", c.address], ["args", c.args]], " ");
     case "fade":
-      return `${c.target === "all" ? tn("alle") : tn("mål")} → ${c.volume}dB over ${c.duration}s`;
+      return rowText(rows, "fade", [["target", c.target === "all" ? tn("alle") : tn("mål")], ["level", `→ ${c.volume}dB`], ["time", `${c.duration}s`]], " ");
     case "stop":
-      return `${c.target === "all" ? tn("alle") : tn("mål")} · fade ${c.duration}s`;
+      return rowText(rows, "stop", [["target", c.target === "all" ? tn("alle") : tn("mål")], ["time", `fade ${c.duration}s`]]);
     case "pause":
       return c.target === "all" ? tn("alle") : tn("mål");
     case "wait":
@@ -1524,6 +1561,9 @@ function ClickExport({ fileId, name, click }: { fileId: string; name: string; cl
   );
 }
 
+/** The tab last chosen in the Cue Inspector, so picking another cue keeps it. */
+let inspectorTab: "type" | "general" | "notes" = "general";
+
 function Inspector(props: {
   cue: Cue; show: Show; flat: Cue[]; midiPorts: string[]; outputs: Output[];
   onChange: (p: Partial<Cue>) => void; onDelete: () => void; onStandby: () => void; onFire: () => void;
@@ -1549,8 +1589,9 @@ function Inspector(props: {
   const set = (p: Record<string, unknown>) => onChange(p as Partial<Cue>);
   const tr = useTrApp();
   const typeTab: Record<string, string> = { video: tr("Video"), image: tr("Billede"), audio: tr("🔊 Lyd"), midi: "🎹 MIDI", osc: "🌐 OSC", fade: tr("📉 Fade"), stop: tr("⏹ Stop"), pause: tr("⏸ Pause"), wait: tr("⏱ Vent"), memo: "📱 Monitor", dmx: tr("💡 Lys"), group: tr("🗂 Gruppe") };
-  const [tab, setTab] = useState<"type" | "general" | "notes">("type");
-  const tabs: [typeof tab, string][] = [["type", typeTab[cue.type] ?? "Cue"], ["general", tr("⚙️ Generelt")], ["notes", "Operator notes"]];
+  const [tab, setTabState] = useState<"type" | "general" | "notes">(props.guidedSection ? "type" : inspectorTab);
+  const setTab = (t: typeof tab) => { inspectorTab = t; setTabState(t); };
+  const tabs: [typeof tab, string][] = [["general", tr("⚙️ Generelt")], ["type", typeTab[cue.type] ?? "Cue"], ["notes", "Operator notes"]];
   return (
     <div className="cue-inspector flex flex-col gap-3">
       {!props.guidedSection && <>
