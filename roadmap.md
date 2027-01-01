@@ -120,3 +120,7 @@
 - [x] 16: General/type, Timing and Advanced tabs; preserve selected tab and operator notes. Build checked; no browser check.
 - [x] 18: Fixed health footer with live audio state, detected MIDI, successful DMX fps and available battery status; unknown remains unknown, errors stay in notifications. Focused DMX checks pass; no hardware/browser check.
 - [x] English visible media file picker independent of browser language (audio including group/wizard, video and image); system file dialog still follows the computer language. Build checked; no browser check.
+
+- [x] Jævn tilpasning af show-pc-vinduer og monitors; små/store/separate vinduer og lokal monitor afprøvet, 342 tests består.
+- [x] Version 0.1.13 i appopsætning og Cargo-lockfil.
+- [ ] Udgiv hjemmesiden.

@@ -35,7 +35,7 @@ export function FloatingWindow(props: {
     d.body.className = "bg-background text-foreground m-0 h-screen overflow-hidden";
     d.body.innerHTML = "";
     const root = d.createElement("div");
-    root.className = "@container h-full overflow-auto break-words";
+    root.className = "h-full overflow-hidden";
     d.body.appendChild(root);
     // Forward keyboard shortcuts (GO, stop, …) to the main pult.
     const fwd = (e: KeyboardEvent) => {
@@ -67,7 +67,7 @@ export function FloatingWindow(props: {
 
   if (props.docked) return <section aria-label={tr(props.title)} className={`@container flex min-h-0 min-w-0 flex-col border-b border-border bg-card ${props.dockedClassName ?? ""}`}>
     <h2 className="border-b border-border bg-muted px-3 py-2 text-xs font-bold uppercase text-muted-foreground">{tr(props.title)}</h2>
-    <div className="min-h-0 flex-1 overflow-auto break-words">{props.children}</div>
+    <AdaptiveWindowContent>{props.children}</AdaptiveWindowContent>
   </section>;
 
   const begin = (e: React.PointerEvent, mode: "move" | "resize") => {
@@ -116,14 +116,38 @@ export function FloatingWindow(props: {
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-3 text-center text-xs text-muted-foreground">
               <span>⧉ {tr("Åbnet i separat vindue")}</span>
               <button onClick={() => onChange({ popped: false })} className="rounded border border-border px-2 py-1 text-foreground hover:bg-muted">⤶ {tr("Gendan i pulten")}</button>
-              {host && createPortal(props.children, host)}
+              {host && createPortal(<AdaptiveWindowContent>{props.children}</AdaptiveWindowContent>, host)}
             </div>
           ) : (
-            <div className="@container min-h-0 flex-1 overflow-auto break-words">{props.children}</div>
+            <AdaptiveWindowContent>{props.children}</AdaptiveWindowContent>
           )}
           {!props.locked && <div onPointerDown={(e) => begin(e, "resize")} className="absolute bottom-0 right-0 h-4 w-4 cursor-se-resize" style={{ background: "linear-gradient(135deg, transparent 50%, var(--muted-foreground) 50%)" }} aria-label={tr("Ændr størrelse")} />}
         </>
       )}
     </div>
   );
+}
+
+/** Keep controls readable while giving smaller windows more effective content space. */
+function AdaptiveWindowContent({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const element = ref.current;
+    const Observer = element?.ownerDocument.defaultView?.ResizeObserver;
+    if (!element || !Observer) return;
+    const observer = new Observer(([entry]) => {
+      if (entry && entry.contentRect.width > 0 && entry.contentRect.height > 0)
+        setSize({ w: entry.contentRect.width, h: entry.contentRect.height });
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const scale = size ? Math.max(0.72, Math.min(1, size.w / 480, size.h / 360)) : 1;
+  return <div ref={ref} className="min-h-0 flex-1 h-full overflow-hidden" data-testid="adaptive-window">
+    <div className="@container overflow-auto break-words" data-testid="adaptive-content"
+      style={size ? { zoom: scale, width: size.w / scale, height: size.h / scale } : { height: "100%" }}>
+      {children}
+    </div>
+  </div>;
 }

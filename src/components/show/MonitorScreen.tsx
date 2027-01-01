@@ -1,4 +1,4 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { monitorFrame, type MonitorRow } from '@/lib/show/monitors';
 import { ChordText } from './ChordText';
 
@@ -14,6 +14,17 @@ export function readDisplay(raw: string | null): DisplayPrefs {
 export function MonitorScreen({ rows, idx, monitor, nextLabel = 'Scene', prefs = DISPLAY_DEFAULT, onManualScroll }: { rows: MonitorRow[]; idx: number; monitor?: string | undefined; nextLabel?: string; prefs?: DisplayPrefs; onManualScroll?: () => void }) {
   const frame = monitorFrame(rows, idx, monitor);
   const main = useRef<HTMLDivElement>(null);
+  const screen = useRef<HTMLElement>(null);
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    if (!screen.current || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry && entry.contentRect.width > 0 && entry.contentRect.height > 0)
+        setScale(Math.min(entry.contentRect.width / 1280, entry.contentRect.height / 720));
+    });
+    observer.observe(screen.current);
+    return () => observer.disconnect();
+  }, []);
   useEffect(() => { if (main.current) main.current.scrollTop = 0; }, [frame.current?.id, monitor]);
   useEffect(() => {
     if (!prefs.speed || frame.view.blank) return;
@@ -22,14 +33,14 @@ export function MonitorScreen({ rows, idx, monitor, nextLabel = 'Scene', prefs =
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [prefs.speed, frame.current?.id, frame.view.blank]);
-  const style = { background: frame.view.blank ? '#000000' : prefs.bg, color: prefs.text, '--monitor-text': prefs.text, '--monitor-chord': prefs.chord, fontSize: prefs.size, lineHeight: prefs.line } as CSSProperties;
-  return <section data-testid="stage-screen" className="flex h-full min-h-0 w-full flex-col overflow-hidden" style={style}>
+  const style = { background: frame.view.blank ? '#000000' : prefs.bg, color: prefs.text, '--monitor-text': prefs.text, '--monitor-chord': prefs.chord, fontSize: prefs.size * scale, lineHeight: prefs.line } as CSSProperties;
+  return <section ref={screen} data-testid="stage-screen" className="flex h-full min-h-0 w-full flex-col overflow-hidden" style={style}>
     {!frame.view.blank && <>
-      {frame.view.header && <header className="shrink-0 border-b border-current/20 px-6 py-3 text-[0.7em] font-bold" style={{ color: prefs.chord }}>{frame.current?.song ?? '—'}</header>}
-      <div ref={main} data-testid="stage-text" className="min-h-0 flex-1 overflow-auto px-6 py-4 [&_.leading-tight]:leading-[inherit]" onWheel={onManualScroll} onTouchStart={onManualScroll} onPointerDown={onManualScroll}>
+      {frame.view.header && <header className="shrink-0 border-b border-current/20 px-[0.6em] py-[0.3em] text-[0.7em] font-bold" style={{ color: prefs.chord }}>{frame.current?.song ?? '—'}</header>}
+      <div ref={main} data-testid="stage-text" className="min-h-0 flex-1 overflow-auto px-[0.6em] py-[0.4em] [&_.leading-tight]:leading-[inherit]" onWheel={onManualScroll} onTouchStart={onManualScroll} onPointerDown={onManualScroll}>
         {frame.view.text && <ChordText src={frame.body} size="text-[1em]" />}
       </div>
-      {frame.view.next && frame.next && <footer className="shrink-0 border-t border-current/20 px-6 py-3 text-[0.65em]">Next {nextLabel.trim() || 'Scene'}: <b>{frame.next.song}</b></footer>}
+      {frame.view.next && frame.next && <footer className="shrink-0 border-t border-current/20 px-[0.6em] py-[0.3em] text-[0.65em]">Next {nextLabel.trim() || 'Scene'}: <b>{frame.next.song}</b></footer>}
     </>}
   </section>;
 }
