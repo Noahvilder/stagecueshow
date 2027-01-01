@@ -95,7 +95,7 @@
 - [x] CC LFO controls and existing stopping paths implemented; live start and indefinite-duration behaviour explained in the editor.
 - [x] Monitor cue role editor, visibility choices and shared screen rendering implemented.
 - [x] Monitor Manager, internet/local links and local viewer rendering implemented; connection cleanup and QR freshness corrected.
-- [ ] Run deferred browser checks and automated tests only when the owner requests them; the existing internet-viewer test remains unverified after the scroll compatibility correction.
+- [x] Owner-requested regression: 327 tests pass, including internet viewer and LFO end values at duration/Stop/Stop all/Panic. Browser checks pass for menus, all 13 buttons, non-overlapping start layout, Inspector tabs, undo/redo/duplicate, row details, Monitor Manager and role preview. Local viewer checked with simulated WebSocket, including chords/tabs, blank, lost signal and phone display. Physical connections and online QR/reconnect are not verified end-to-end.
 - [ ] Verify real Windows MIDI and local Wi-Fi on owner's equipment (requires Windows release and equipment).
 
 ## 0.2.0: Editing, then console overview
@@ -104,3 +104,7 @@
 - [x] Console overview: menus and quick buttons chosen by the owner; implement the agreed menu grouping, remove duplicate entries and add + Click alongside all existing cue buttons.
 - [x] Console overview: start layout sized to the screen without overlap, Inspector with General first and the chosen tab kept between cues, and per-type cue-row details under View (per device). Not tried in the browser; no tests written, at the owner's request.
 - [ ] Help additions: manual update check, approved What's new content and versioned About (separate functionality, not part of this menu pass).
+
+## v0.1.12
+- [x] Version 0.1.12 set in Tauri config, Cargo manifest and regenerated Cargo lock; existing GitHub Actions workflow creates the signed Windows installer and update manifest.
+- [ ] Build and install the Windows release (requires GitHub Actions and owner's Windows PC).

@@ -79,6 +79,18 @@ describe('CC LFO transport safety', () => {
     engine.shadow = true; await engine.execute(cue()); await vi.advanceTimersByTimeAsync(1000);
     expect(out.send).not.toHaveBeenCalled(); expect(engine.snapshot()).toEqual([]);
   });
+  it.each(['duration', 'target', 'all', 'button', 'panic'] as const)('sends the chosen end value once at %s', async stop => {
+    engine.sendMidi(message({ lfo: { ...defaultLfo(), endValue: 64, duration: stop === 'duration' ? .1 : 0 } }), 'lfo-cue');
+    await vi.advanceTimersByTimeAsync(100);
+    if (stop === 'target' || stop === 'all') await engine.execute({ ...newCue('stop'), type: 'stop', duration: 0, target: stop === 'all' ? 'all' : 'lfo-cue' });
+    else if (stop === 'button') engine.stopCue('lfo-cue');
+    else if (stop === 'panic') engine.panic(0);
+    expect(out.send).toHaveBeenLastCalledWith([0xb2, 74, 64]);
+    const calls = out.send.mock.calls.length;
+    await vi.advanceTimersByTimeAsync(2000);
+    engine.stopCue('lfo-cue');
+    expect(out.send).toHaveBeenCalledTimes(calls);
+  });
   it('stops an LFO child when its playlist is stopped', async () => {
     await engine.execute({ ...newCue('group'), type: 'group', id: 'group', mode: 'sequence', children: [cue()] });
     await vi.advanceTimersByTimeAsync(100); engine.stopCue('group');

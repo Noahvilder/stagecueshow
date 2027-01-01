@@ -6,7 +6,7 @@ const peer = vi.hoisted(() => ({ handlers: {} as Record<string, (data: unknown) 
 vi.mock('peerjs', () => ({ Peer: class {
   disconnected = false;
   on(event: string, cb: () => void) { if (event === 'open') queueMicrotask(cb); }
-  connect() { return { open: true, send: peer.send, on(event: string, cb: (data: unknown) => void) { peer.handlers[event] = cb; if (event === 'open') queueMicrotask(() => cb(null)); } }; }
+  connect() { return { open: true, send: peer.send, close() {}, on(event: string, cb: (data: unknown) => void) { peer.handlers[event] = cb; if (event === 'open') queueMicrotask(() => cb(null)); } }; }
   destroy() {} reconnect() {}
 } }));
 vi.mock('@/lib/track', () => ({ trackFeature: vi.fn() }));
